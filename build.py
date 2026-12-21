@@ -982,7 +982,63 @@ def _ensure_debug_keystore(signer):
     return keystore
 
 
+# BEGIN BALATRO DISCORD RPC BUILD HELPER
+# Optional hook maintained by the Balatro Discord RPC integration.
+def _balatro_discord_rpc_before_sign():
+    import os as _rpc_os
+    import subprocess as _rpc_subprocess
+    import sys as _rpc_sys
+
+    _rpc_mode = _rpc_os.environ.get("BALATRO_DISCORD_RPC", "auto").strip().lower()
+    if _rpc_mode in ("0", "false", "off", "no", "disabled"):
+        print("[Balatro Discord RPC] Disabled by BALATRO_DISCORD_RPC.")
+        return
+    if _rpc_mode not in ("auto", "1", "true", "on", "yes", "required"):
+        raise RuntimeError("[Balatro Discord RPC] Invalid BALATRO_DISCORD_RPC value: " + _rpc_mode)
+
+    _rpc_repo = _rpc_os.path.dirname(_rpc_os.path.abspath(__file__))
+    _rpc_root = _rpc_os.path.join(_rpc_repo, "discord-rpc")
+    _rpc_aar = _rpc_os.path.join(_rpc_root, "vendor", "discord_partner_sdk.aar")
+    if not _rpc_os.path.isfile(_rpc_aar):
+        if _rpc_mode in ("1", "true", "on", "yes", "required"):
+            raise RuntimeError(
+                "[Balatro Discord RPC] SDK AAR is required but missing: " + _rpc_aar
+                + "\nStage the official Discord SDK with discord-rpc/tools/prepare_discord.py."
+            )
+        print("[Balatro Discord RPC] Official SDK AAR not staged; skipping optional APK injection.")
+        return
+
+    _rpc_script = _rpc_os.path.join(_rpc_root, "tools", "build_hook.py")
+    if not _rpc_os.path.isfile(_rpc_script):
+        raise RuntimeError("[Balatro Discord RPC] Build hook is missing: " + _rpc_script)
+    _rpc_command = [
+        _rpc_sys.executable, _rpc_script,
+        "--repo-root", _rpc_repo,
+        "--apk", _rpc_os.path.join(WORKDIR, "balatro.apk"),
+        "--workdir", WORKDIR,
+        "--java", str(JAVA_BIN),
+    ]
+    _rpc_apktool = _rpc_os.environ.get("BALATRO_DISCORD_RPC_APKTOOL")
+    if _rpc_apktool:
+        _rpc_command.extend(["--apktool", _rpc_apktool])
+    _rpc_apktool_jar = _rpc_os.environ.get("BALATRO_DISCORD_RPC_APKTOOL_JAR")
+    if _rpc_apktool_jar:
+        _rpc_command.extend(["--apktool-jar", _rpc_apktool_jar])
+    _rpc_aapt2 = _rpc_os.environ.get("BALATRO_DISCORD_RPC_AAPT2")
+    if IS_TERMUX:
+        _rpc_aapt2 = str(_setup_termux_aapt2())
+    if _rpc_aapt2:
+        _rpc_command.extend(["--aapt2", _rpc_aapt2])
+
+    print("[Balatro Discord RPC] Injecting native Android integration before signing...")
+    _rpc_subprocess.run(_rpc_command, cwd=_rpc_repo, check=True)
+    print("[Balatro Discord RPC] APK payload injected; continuing with the upstream signer.")
+# END BALATRO DISCORD RPC BUILD HELPER
+
 def _sign_apk(signer):
+    # BEGIN BALATRO DISCORD RPC BUILD HOOK
+    _balatro_discord_rpc_before_sign()
+    # END BALATRO DISCORD RPC BUILD HOOK
     if not IS_TERMUX:
         _java(signer, ["-a", "balatro.apk"])
         return
