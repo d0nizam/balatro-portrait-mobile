@@ -151,6 +151,13 @@ def sdk_library_paths(sdk_root: Path, abi: str) -> list[Path]:
     return sorted(unique)
 
 
+def prepare_build_directory(build_dir: Path) -> None:
+    """Start from a clean CMake tree so stale failed configurations cannot persist."""
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+    build_dir.mkdir(parents=True, exist_ok=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aar", required=True, type=Path, help="Discord discord_partner_sdk.aar downloaded from Developer Portal")
@@ -185,6 +192,7 @@ def main() -> None:
             fail(f"The AAR does not include libdiscord_partner_sdk.so for {abi}. Available libraries: {[p.name for p in sdk_libs]}")
 
         build_dir = build_root / f"cmake-{abi}"
+        prepare_build_directory(build_dir)
         configure = [
             args.cmake, "-S", str(ROOT / "native"), "-B", str(build_dir),
             f"-DCMAKE_TOOLCHAIN_FILE={toolchain}",

@@ -608,6 +608,15 @@ class PatchTests(unittest.TestCase):
                 toolchain,
             )
 
+    def test_native_builder_clears_stale_cmake_tree_before_configure(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            build_dir = Path(temp_dir) / "cmake-arm64-v8a"
+            build_dir.mkdir()
+            (build_dir / "CMakeCache.txt").write_text("stale toolchain path", encoding="utf-8")
+            build_native.prepare_build_directory(build_dir)
+            self.assertTrue(build_dir.is_dir())
+            self.assertFalse((build_dir / "CMakeCache.txt").exists())
+
     def test_native_builder_detects_termux_android_host(self):
         with mock.patch.object(build_native.sys, "platform", "android"), \
              mock.patch.dict(build_native.os.environ, {}, clear=True):
