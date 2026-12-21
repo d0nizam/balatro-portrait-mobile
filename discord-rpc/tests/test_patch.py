@@ -587,6 +587,38 @@ class PatchTests(unittest.TestCase):
             names = {path.name for path in build_native.sdk_library_paths(root, "arm64-v8a")}
             self.assertEqual(names, {"libdiscord_partner_sdk.so", "libcommon.so"})
 
+    def test_native_builder_wraps_ndk_toolchain_for_android_host(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            ndk = root / "ndk"
+            toolchain = ndk / "build" / "cmake" / "android.toolchain.cmake"
+            toolchain.parent.mkdir(parents=True)
+            toolchain.write_text("# NDK toolchain", encoding="utf-8")
+            build_root = root / "build"
+
+            wrapper = build_native.ndk_cmake_toolchain(ndk, build_root, android_host=True)
+            self.assertEqual(wrapper, build_root / "termux-host-toolchain.cmake")
+            text = wrapper.read_text(encoding="utf-8")
+            self.assertIn('if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Android")', text)
+            self.assertIn('set(CMAKE_HOST_SYSTEM_NAME "Linux")', text)
+            self.assertIn('set(CMAKE_HOST_SYSTEM_NAME "${_balatro_host_system_name}")', text)
+            self.assertIn(f'include("{toolchain.resolve().as_posix()}")', text)
+            self.assertEqual(
+                build_native.ndk_cmake_toolchain(ndk, root / "plain", android_host=False),
+                toolchain,
+            )
+
+    def test_native_builder_detects_termux_android_host(self):
+        with mock.patch.object(build_native.sys, "platform", "android"), \
+             mock.patch.dict(build_native.os.environ, {}, clear=True):
+            self.assertTrue(build_native.running_on_android_host())
+        with mock.patch.object(build_native.sys, "platform", "linux"), \
+             mock.patch.dict(build_native.os.environ, {"PREFIX": "/data/data/com.termux/files/usr"}, clear=True):
+            self.assertTrue(build_native.running_on_android_host())
+        with mock.patch.object(build_native.sys, "platform", "linux"), \
+             mock.patch.dict(build_native.os.environ, {"PREFIX": "/usr"}, clear=True):
+            self.assertFalse(build_native.running_on_android_host())
+
     def test_native_cpp_syntax_against_api_shaped_stub_when_compiler_is_available(self):
         compiler = shutil.which("clang++") or shutil.which("g++")
         if not compiler:
