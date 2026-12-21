@@ -373,7 +373,8 @@ class PatchTests(unittest.TestCase):
                 auto_setup.DOWNLOAD_DIRS = (downloads,)
                 args = argparse.Namespace(termux=False, reference_apk=None)
                 with mock.patch.object(auto_setup, "DEFAULT_STAGED_AAR", root / "missing.aar"), \
-                     mock.patch.object(auto_setup, "DEFAULT_STAGED_METADATA", root / "missing.json"):
+                     mock.patch.object(auto_setup, "DEFAULT_STAGED_METADATA", root / "missing.json"), \
+                     mock.patch.object(auto_setup, "stdin_is_interactive", return_value=False):
                     with self.assertRaisesRegex(SystemExit, "Discord Developer Portal"):
                         auto_setup.build_command(args)
                     os.environ["BALATRO_DISCORD_SDK_URL"] = "https://example.invalid/sdk.aar"
@@ -417,6 +418,129 @@ class PatchTests(unittest.TestCase):
                 self.assertIn("--reference-apk", command)
                 self.assertIn(str(reference), command)
                 self.assertNotIn("--termux", command)
+            finally:
+                auto_setup.DOWNLOAD_DIRS = old_dirs
+                for key, value in old_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    def test_auto_setup_opens_portal_and_waits_for_downloaded_sdk(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            downloads = Path(temp_dir) / "downloads"
+            downloads.mkdir()
+            sdk = downloads / "DiscordSocialSdk-1.0.zip"
+            old_env = {key: os.environ.get(key) for key in auto_setup.ENV_KEYS}
+            old_dirs = auto_setup.DOWNLOAD_DIRS
+            slept = []
+            try:
+                for key in auto_setup.ENV_KEYS:
+                    os.environ.pop(key, None)
+                auto_setup.DOWNLOAD_DIRS = (downloads,)
+
+                def fake_sleep(seconds):
+                    slept.append(seconds)
+                    sdk.write_bytes(b"zip")
+
+                out = io.StringIO()
+                with mock.patch.object(auto_setup, "open_sdk_portal", return_value=True) as opener, \
+                     mock.patch.object(auto_setup.time, "sleep", side_effect=fake_sleep), \
+                     mock.patch("sys.stdout", out):
+                    found = auto_setup.acquire_sdk_from_portal(timeout_seconds=5)
+                self.assertEqual(found, sdk)
+                opener.assert_called_once_with()
+                self.assertEqual(len(slept), 1)
+                text = out.getvalue()
+                self.assertIn("Opened Discord Developer Portal", text)
+                self.assertIn("DiscordSocialSdk*.zip", text)
+                self.assertIn(str(downloads), text)
+            finally:
+                auto_setup.DOWNLOAD_DIRS = old_dirs
+                for key, value in old_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    def test_auto_setup_portal_fallback_and_timeout(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            downloads = Path(temp_dir) / "downloads"
+            downloads.mkdir()
+            old_env = {key: os.environ.get(key) for key in auto_setup.ENV_KEYS}
+            old_dirs = auto_setup.DOWNLOAD_DIRS
+            try:
+                for key in auto_setup.ENV_KEYS:
+                    os.environ.pop(key, None)
+                auto_setup.DOWNLOAD_DIRS = (downloads,)
+                out = io.StringIO()
+                with mock.patch.object(auto_setup, "open_sdk_portal", return_value=False), \
+                     mock.patch("sys.stdout", out):
+                    with self.assertRaisesRegex(SystemExit, "Timed out waiting"):
+                        auto_setup.acquire_sdk_from_portal(timeout_seconds=0)
+                text = out.getvalue()
+                self.assertIn("Open this URL in your browser", text)
+                self.assertIn(auto_setup.SDK_PORTAL_URL, text)
+            finally:
+                auto_setup.DOWNLOAD_DIRS = old_dirs
+                for key, value in old_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    def test_auto_setup_portal_requires_a_downloads_folder(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            missing = Path(temp_dir) / "missing-downloads"
+            old_dirs = auto_setup.DOWNLOAD_DIRS
+            try:
+                auto_setup.DOWNLOAD_DIRS = (missing,)
+                with mock.patch.object(auto_setup, "open_sdk_portal") as opener:
+                    with self.assertRaisesRegex(SystemExit, "termux-setup-storage"):
+                        auto_setup.acquire_sdk_from_portal(timeout_seconds=0)
+                opener.assert_not_called()
+            finally:
+                auto_setup.DOWNLOAD_DIRS = old_dirs
+
+    def test_auto_setup_prefers_termux_open_url_for_portal(self):
+        completed = mock.Mock(returncode=0)
+        with mock.patch.object(
+            auto_setup.shutil, "which", return_value="/usr/bin/termux-open-url"
+        ), mock.patch.object(auto_setup.subprocess, "run", return_value=completed) as run, \
+             mock.patch.object(auto_setup.webbrowser, "open") as browser:
+            self.assertTrue(auto_setup.open_sdk_portal())
+        self.assertEqual(run.call_args.args[0], ["/usr/bin/termux-open-url", auto_setup.SDK_PORTAL_URL])
+        browser.assert_not_called()
+
+    def test_auto_setup_interactive_build_uses_sdk_downloaded_from_portal(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            downloads = root / "downloads"
+            downloads.mkdir()
+            sdk = downloads / "DiscordSocialSdk.zip"
+            reference = root / "lovely-base.apk"
+            reference.write_bytes(b"apk")
+            old_env = {key: os.environ.get(key) for key in auto_setup.ENV_KEYS}
+            old_dirs = auto_setup.DOWNLOAD_DIRS
+            try:
+                for key in auto_setup.ENV_KEYS:
+                    os.environ.pop(key, None)
+                auto_setup.DOWNLOAD_DIRS = (downloads,)
+
+                def fake_acquire():
+                    sdk.write_bytes(b"zip")
+                    return sdk
+
+                args = argparse.Namespace(termux=False, reference_apk=None)
+                with mock.patch.object(auto_setup, "stdin_is_interactive", return_value=True), \
+                     mock.patch.object(auto_setup, "acquire_sdk_from_portal", side_effect=fake_acquire) as acquire, \
+                     mock.patch.object(auto_setup, "find_reference_apk", return_value=(reference, False)), \
+                     mock.patch.object(auto_setup, "DEFAULT_STAGED_AAR", root / "missing.aar"), \
+                     mock.patch.object(auto_setup, "DEFAULT_STAGED_METADATA", root / "missing.json"):
+                    command = auto_setup.build_command(args)
+                acquire.assert_called_once_with()
+                self.assertIn("--sdk", command)
+                self.assertEqual(command[command.index("--sdk") + 1], str(sdk))
             finally:
                 auto_setup.DOWNLOAD_DIRS = old_dirs
                 for key, value in old_env.items():

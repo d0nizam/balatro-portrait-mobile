@@ -5,6 +5,10 @@ Loads optional local configuration files (~/.discord-sdk-env and
 discord-rpc/sdk.env, both outside version control), discovers a local or
 private SDK source and a reference APK, then runs prepare_discord.py.
 
+If no SDK source exists yet in an interactive terminal, it opens the official
+Discord Developer Portal download page and waits for the downloaded SDK file
+to appear in Downloads, then continues automatically.
+
 The user does not need to pass flags for this: build.py and termux-build.sh ask
 only whether Discord Rich Presence is wanted and call this script automatically.
 """
@@ -12,9 +16,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
+import time
 import urllib.request
+import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +50,8 @@ SDK_PATTERNS = (
     "discord_social_sdk*.zip",
     "discord_partner_sdk*.aar",
 )
+SDK_DOWNLOAD_WAIT_SECONDS = 900
+SDK_DOWNLOAD_POLL_SECONDS = 2.0
 
 
 def fail(message: str) -> "NoReturn":
@@ -115,6 +124,93 @@ def find_local_sdk() -> Path | None:
             if matches:
                 return max(matches, key=lambda p: p.stat().st_mtime)
     return None
+
+
+def stdin_is_interactive() -> bool:
+    try:
+        return bool(sys.stdin and sys.stdin.isatty())
+    except (AttributeError, ValueError):
+        return False
+
+
+def open_sdk_portal() -> bool:
+    """Open the official Social SDK download page with the best available opener."""
+    opener = shutil.which("termux-open-url")
+    if opener:
+        try:
+            result = subprocess.run(
+                [opener, SDK_PORTAL_URL],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+            )
+            if result.returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        return bool(webbrowser.open(SDK_PORTAL_URL, new=2))
+    except (OSError, webbrowser.Error):
+        return False
+
+
+def wait_for_downloaded_sdk(
+    timeout_seconds: float | None = None,
+    poll_seconds: float = SDK_DOWNLOAD_POLL_SECONDS,
+) -> Path | None:
+    """Poll Downloads until an SDK archive appears or the timeout expires."""
+    timeout = SDK_DOWNLOAD_WAIT_SECONDS if timeout_seconds is None else timeout_seconds
+    deadline = time.monotonic() + max(0.0, float(timeout))
+    interval = max(0.05, float(poll_seconds))
+    while True:
+        sdk = find_local_sdk()
+        if sdk is not None:
+            return sdk
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(interval, remaining))
+
+
+def acquire_sdk_from_portal(timeout_seconds: float | None = None) -> Path:
+    """Open the portal, wait for the SDK file in Downloads, and return its path."""
+    folders = [folder for folder in _download_dirs() if folder.is_dir()]
+    if not folders:
+        fail(
+            "Discord Rich Presence needs the official Discord Social SDK, but no Downloads folder was found.\n"
+            "  On Termux run 'termux-setup-storage' first (or set BALATRO_DISCORD_DOWNLOAD_DIR).\n"
+            f"  Then download it from {SDK_PORTAL_URL} into Downloads.\n"
+            "  Or rebuild and answer 'n' to Discord Rich Presence."
+        )
+
+    print("Discord Rich Presence needs the official Discord Social SDK (one-time download).")
+    if open_sdk_portal():
+        print(f"Opened Discord Developer Portal in your browser: {SDK_PORTAL_URL}")
+    else:
+        print(f"Open this URL in your browser to download it: {SDK_PORTAL_URL}")
+    print("Download the official Android C++ Social SDK ZIP and leave it in Downloads:")
+    for folder in folders:
+        print(f"  - {folder}")
+    print("Waiting for DiscordSocialSdk*.zip (or discord_partner_sdk.aar); press Ctrl+C to cancel.")
+
+    try:
+        sdk = wait_for_downloaded_sdk(timeout_seconds)
+    except KeyboardInterrupt:
+        print()
+        fail(
+            "Cancelled waiting for the Discord SDK download.\n"
+            "  Put DiscordSocialSdk*.zip (or discord_partner_sdk.aar) in Downloads and run the build again,\n"
+            "  or rebuild and answer 'n' to Discord Rich Presence."
+        )
+    if sdk is None:
+        fail(
+            "Timed out waiting for the Discord Social SDK download.\n"
+            f"  1. Download it from {SDK_PORTAL_URL}\n"
+            "  2. Put DiscordSocialSdk*.zip (or discord_partner_sdk.aar) in Downloads and run the build again.\n"
+            "  3. Or rebuild and answer 'n' to Discord Rich Presence."
+        )
+    print(f"Found downloaded Discord SDK: {sdk}")
+    return sdk
 
 
 def find_reference_apk(explicit: Path | None = None) -> tuple[Path, bool]:
@@ -194,11 +290,14 @@ def build_command(args: argparse.Namespace) -> list[str]:
         command.extend(["--sdk", str(sdk_zip)])
     elif DEFAULT_STAGED_AAR.is_file() and DEFAULT_STAGED_METADATA.is_file():
         print(f"Using previously staged Discord SDK AAR: {DEFAULT_STAGED_AAR}")
+    elif stdin_is_interactive():
+        sdk_zip = acquire_sdk_from_portal()
+        command.extend(["--sdk", str(sdk_zip)])
     else:
         fail(
             "Discord Rich Presence needs the official Discord Social SDK, but no SDK source was found.\n"
             f"  1. Download it once from Discord Developer Portal: {SDK_PORTAL_URL}\n"
-            "     and put DiscordSocialSdk*.zip (or discord_partner_sdk.aar) in ~/storage/downloads/.\n"
+            "     and put DiscordSocialSdk*.zip (or discord_partner_sdk.aar) in Downloads.\n"
             "  2. Or configure a private artifact in ~/.discord-sdk-env with\n"
             "     BALATRO_DISCORD_SDK_URL, BALATRO_DISCORD_SDK_TOKEN and BALATRO_DISCORD_SDK_SHA256.\n"
             "  3. Or rebuild and answer 'n' to Discord Rich Presence."
