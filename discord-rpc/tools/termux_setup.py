@@ -146,6 +146,46 @@ def ensure_termux_java(skip: bool = False) -> None:
     )
 
 
+def ensure_termux_cmake_runs(pkg: str | None = None, skip: bool = False) -> None:
+    """Catch a cmake/libc++ version skew after a partial Termux upgrade.
+
+    Termux's cmake package is built against the current libc++; if libc++ is
+    left behind it fails to start with a dynamic-linker error such as
+    'cannot locate symbol _ZNSt6__ndk113__hash_memoryEPKvm'. A full
+    'pkg upgrade -y' updates both packages together.
+    """
+    cmake = shutil.which("cmake")
+    if not cmake:
+        return
+
+    def probe() -> tuple[int, str]:
+        result = subprocess.run(
+            [cmake, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+        )
+        return result.returncode, (result.stderr or result.stdout or "").strip()
+
+    code, output = probe()
+    if code == 0:
+        return
+    link_error = "cannot locate symbol" in output or "CANNOT LINK EXECUTABLE" in output
+    if link_error and not skip and pkg:
+        print("\n[Termux] CMake не стартира заради несъвместим libc++ (частично обновени пакети).")
+        print("[Termux] Обновявам Termux пакетите с pkg upgrade -y…")
+        subprocess.run([pkg, "upgrade", "-y"], check=False)
+        code, output = probe()
+        if code == 0:
+            return
+    detail = output.splitlines()[-1] if output else f"exit code {code}"
+    raise SetupError(
+        "CMake не може да стартира (несъвместим libc++ или повреден пакет). "
+        "Изпълни 'pkg upgrade -y' и опитай отново. " + detail
+    )
+
+
 def install_termux_packages(skip: bool = False) -> None:
     pkg = shutil.which("pkg")
     if not pkg:
@@ -155,6 +195,7 @@ def install_termux_packages(skip: bool = False) -> None:
         if missing:
             raise SetupError("Липсват Termux инструменти: " + ", ".join(missing) + ". Премахни --no-install-termux-packages.")
         ensure_termux_java(skip=True)
+        ensure_termux_cmake_runs(pkg, skip=True)
         return
     print("\n[Termux] Обновявам пакетите и инсталирам native build инструментите…")
     subprocess.run([pkg, "update", "-y"], check=True)
@@ -163,6 +204,7 @@ def install_termux_packages(skip: bool = False) -> None:
     missing = [name for name in ("cmake", "ninja", "d8", "aapt2", "apksigner", "zipalign") if not shutil.which(name)]
     if missing:
         raise SetupError("След инсталацията липсват инструменти: " + ", ".join(missing))
+    ensure_termux_cmake_runs(pkg, skip=False)
 
 
 def _asset_candidates(release: dict[str, Any]) -> list[dict[str, Any]]:
