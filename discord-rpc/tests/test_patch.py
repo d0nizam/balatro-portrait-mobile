@@ -239,6 +239,7 @@ class PatchTests(unittest.TestCase):
                 def do_GET(self):
                     seen["path"] = self.path
                     seen["auth"] = self.headers.get("Authorization")
+                    seen["accept"] = self.headers.get("Accept")
                     if self.path == "/discord_partner_sdk.aar":
                         self.send_response(200)
                         self.send_header("Content-Type", "application/octet-stream")
@@ -267,6 +268,7 @@ class PatchTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(seen.get("auth"), "Bearer secret-test-token")
+                self.assertEqual(seen.get("accept"), "application/octet-stream")
                 self.assertTrue(output.is_file())
                 metadata_text = output.with_name("discord_sdk_info.json").read_text(encoding="utf-8")
                 self.assertNotIn("secret-test-token", result.stdout + result.stderr + metadata_text)

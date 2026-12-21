@@ -85,7 +85,9 @@ def download_sdk(url: str, token: str | None, destination_dir: Path) -> tuple[Pa
     label = _safe_url_label(url)
     headers = {
         "User-Agent": "balatro-portrait-mobile-discord-rpc-sdk-fetch",
-        "Accept": "application/octet-stream, */*",
+        # GitHub's release-asset API only returns the binary when the Accept
+        # header is exactly application/octet-stream; adding */* gets JSON.
+        "Accept": "application/octet-stream",
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
