@@ -32,7 +32,7 @@ Lua модът **не** се опитва да разговаря с Discord Gat
 | `native/` | C++20 wrapper и CMake конфигурация |
 | `android/` | Java bootstrap, извикан директно от `GameActivity.onCreate()` |
 | `tools/stage_discord_sdk.py` | Намира официалния AAR в SDK ZIP/папка/директен `.aar` или private HTTPS URL, валидира ABI и записва SHA-256 |
-| `assets/rich-presence/` | Оригинални 1024×1024 PNG икони за Discord Rich Presence (`balatro_logo`, `icon_joker`, `icon_daily`, `icon_win`, `icon_lose`) |
+| `assets/rich-presence/` | 1024×1024 PNG икони за Discord Rich Presence (`balatro_logo` от логото на играта; `icon_joker`, `icon_daily`, `icon_win`, `icon_lose` оригинални) |
 | `tools/prepare_discord.py` | SDK staging и native build; има desktop и Termux режим |
 | `tools/termux_setup.py` | Подготвя ARM64 Termux packages, NDK r25c и Google `android.jar` |
 | `tools/termux-build.sh` | Една команда за Termux: setup → native build → оригинален Balatro APK build |
@@ -232,7 +232,7 @@ hook-а, така че за връщане към upstream builder просто 
 
 ### Икони в Discord Rich Presence
 
-Модът подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). Оригиналните 1024×1024 PNG файлове са в `discord-rpc/assets/rich-presence/`.
+Модът подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). 1024×1024 PNG файловете са в `discord-rpc/assets/rich-presence/`: голямото лого е съставено от логото в текстурните файлове на играта (`resources/textures/2x/balatro.png`), а малките икони са оригинални.
 
 Качи ги еднократно в Discord Developer Portal → твоето приложение (`1584301502133051394`) → **Rich Presence → Art Assets** с точните имена на файловете (без `.png`): `balatro_logo`, `icon_joker`, `icon_daily`, `icon_win`, `icon_lose`. Discord ги прави с малки букви автоматично. Ако иконите още не са качени, текстът и таймерът продължават да работят, просто без картинка. Подробности: `discord-rpc/assets/rich-presence/README.md`.
 

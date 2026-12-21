@@ -1,8 +1,11 @@
 # Discord Rich Presence artwork
 
-These are original 1024x1024 PNG assets for the Discord Rich Presence card.
-The mod references them by asset key; Discord resolves those keys from the
-application's **Rich Presence → Art Assets** page.
+These are 1024x1024 PNG assets for the Discord Rich Presence card.
+`balatro_logo.png` is composed from the Balatro title logo texture shipped in
+the player's own copy of the game (`resources/textures/2x/balatro.png`) on a
+felt background; the four small `icon_*` images are original artwork made for
+this mod. The mod references them by asset key; Discord resolves those keys
+from the application's **Rich Presence → Art Assets** page.
 
 Upload them once to the Discord application used by the mod
 (`1584301502133051394`, or whichever Application ID the maintainer bundles)
