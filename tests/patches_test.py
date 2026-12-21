@@ -37,6 +37,22 @@ def check(name, got, want):
     print(f"ok   {name}")
 
 
+# Issue #16: Steamodded already supplies the probability number via #1# in its
+# localized blind text. The portrait blind-choice description must not re-add
+# the vanilla prefix_node next to SMODS.localize_box.
+for _target in ("portrait", "portrait-mobile"):
+    _patch = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "patches", _target,
+        "functions", "UI_definitions.lua.patch",
+    )
+    with open(_patch, encoding="utf-8") as _fh:
+        _data = _fh.read()
+    check(
+        f"{_target}: blind choice does not duplicate Steamodded #1# prefix",
+        "+      if prefix_node then table.insert(nodes, 1, prefix_node) end" not in _data,
+        True,
+    )
+
 check("Steam copy", patches.game_target({"version.jkr": b"1.0.1o-FULL\n1.0.1o\nPROD_PC_Console"}), "steam")
 check("Play copy", patches.game_target({"version.jkr": b"1.0.1o-FULL [M]\n1.0.1o\nPROD_mobile"}), "mobile")
 
