@@ -74,7 +74,7 @@ end
 
 local function joker_summary(data, config, tr)
     if not config.show_jokers or data.joker_count == nil then return nil end
-    return tr('jokers') .. ': ' .. tostring(data.joker_count) .. '/' .. tostring(data.joker_capacity or data.joker_count)
+    return '🃏 ' .. tr('jokers') .. ': ' .. tostring(data.joker_count) .. '/' .. tostring(data.joker_capacity or data.joker_count)
 end
 
 local function append_metrics(parts, data, config, tr, labels)
@@ -125,18 +125,18 @@ local function build_payload(data, config, loc)
     local timestamp = 0
 
     if data.paused then
-        details = tr('paused')
+        details = '⏸️ ' .. tr('paused')
         if config.show_ante and data.ante then append_if_fits(state_parts, game_ante .. ' ' .. tostring(data.ante)) end
         append_if_fits(state_parts, tr('playing'))
     elseif data.in_menu then
         details = tr('menu')
         append_if_fits(state_parts, tr('menu_state'))
     elseif data.game_over then
-        details = data.victory and tr('victory') or tr('defeated')
+        details = data.victory and ('🎉 ' .. tr('victory')) or ('☠️ ' .. tr('defeated'))
         if config.show_ante and data.ante then append_if_fits(state_parts, game_ante .. ' ' .. tostring(data.ante)) end
         append_metrics(state_parts, data, config, tr, labels)
     elseif data.in_shop then
-        details = tr('shop')
+        details = '🛒 ' .. tr('shop')
         if config.show_ante and data.ante then append_if_fits(state_parts, game_ante .. ' ' .. tostring(data.ante)) end
         if config.show_money and data.money ~= nil then
             append_if_fits(state_parts, game_money .. ': $' .. safe_number(data.money))

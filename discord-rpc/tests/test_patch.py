@@ -64,6 +64,17 @@ class PatchTests(unittest.TestCase):
         for term in ("Hauptmenü", "В главном меню", "メインメニュー"):
             self.assertIn(term, localization)
 
+    def test_mod_icon_and_steamodded_atlas_are_present(self):
+        import struct
+        for rel, expected in (("assets/1x/modicon.png", (32, 32)), ("assets/2x/modicon.png", (64, 64))):
+            data = (MOD_ROOT / rel).read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", rel)
+            width, height = struct.unpack(">II", data[16:24])
+            self.assertEqual((width, height), expected, rel)
+        manifest = json.loads((MOD_ROOT / "BalatroDiscordRPC.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("icon_path"), "modicon.png")
+        self.assertEqual(manifest.get("prefix"), "bdrpc")
+
     def test_cpp_uses_direct_rpc_without_user_auth(self):
         source = (ROOT / "native" / "discord_rpc_bridge.cpp").read_text(encoding="utf-8")
         self.assertIn("SetApplicationId", source)
