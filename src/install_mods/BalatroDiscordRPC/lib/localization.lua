@@ -195,6 +195,22 @@ function M.blind_name(key, config)
     return nil
 end
 
+function M.challenge_name(code, config)
+    if not code or code == '' then return nil end
+    if is_active_selection(config) then
+        if type(localize) == 'function' then
+            local ok, value = pcall(localize, code, 'challenge_names')
+            if ok and type(value) == 'string' and value ~= 'ERROR' and value ~= code then return value end
+        end
+        return nil
+    end
+    local snap = target_snapshot(config)
+    local names = snap and snap.misc and snap.misc.challenge_names
+    local value = type(names) == 'table' and names[code] or nil
+    if type(value) == 'string' and value ~= '' then return value end
+    return nil
+end
+
 -- All languages available to the game plus languages registered by mods
 -- (for example BalatroBulgarian's SMODS.Language entry). Omit helper entries.
 function M.language_options(config)

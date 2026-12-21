@@ -169,11 +169,21 @@ local function build_payload(data, config, loc)
     -- in Developer Portal -> Rich Presence -> Art Assets with these exact names).
     local large_image = 'balatro_logo'
     local large_text = tr('app_name')
+    if config.show_jokers and config.show_joker_names and type(data.joker_names) == 'table' and #data.joker_names > 0 then
+        local names = {}
+        for index = 1, math.min(4, #data.joker_names) do
+            names[#names + 1] = tostring(data.joker_names[index])
+        end
+        local list = table.concat(names, ', ')
+        if #data.joker_names > 4 then list = list .. ', …' end
+        large_text = utf8_truncate(tr('jokers') .. ': ' .. list, FIELD_LIMIT)
+    end
     local small_image = 'icon_joker'
     local small_text = tr('app_name')
-    if data.challenge == 'daily' then
+    if data.challenge then
         small_image = 'icon_daily'
-        small_text = tr('daily_challenge')
+        small_text = data.challenge_name
+            or ((data.challenge == 'daily' and tr('daily_challenge')) or tr('playing'))
     elseif data.game_over and data.victory then
         small_image = 'icon_win'
         small_text = tr('victory')

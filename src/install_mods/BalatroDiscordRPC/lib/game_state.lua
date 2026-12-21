@@ -63,6 +63,7 @@ function M.collect(config, loc)
         or game.won == true or game.game_over == true
 
     state.challenge = game.challenge
+    state.challenge_name = loc and loc.challenge_name and loc.challenge_name(state.challenge, config) or nil
     state.ante = game.round_resets and tonumber(game.round_resets.ante) or nil
     state.score = tonumber(game.chips) or 0
     state.money = tonumber(game.dollars) or 0

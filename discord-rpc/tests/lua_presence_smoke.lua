@@ -101,6 +101,7 @@ assert(updates[1][3]:find('Изхвърляния', 1, true), 'Bulgarian discard
 assert(updates[1][4] == 0, 'timer should be hidden when disabled')
 assert(updates[1][5] == 'balatro_logo', 'large image asset key should be sent')
 assert(type(updates[1][6]) == 'string' and #updates[1][6] >= 2, 'large image tooltip should be sent')
+assert(updates[1][6]:find('Жокери', 1, true), 'large image tooltip should list Joker names when enabled')
 assert(updates[1][7] == 'icon_joker', 'default small image asset key should be sent')
 assert(type(updates[1][8]) == 'string' and #updates[1][8] >= 2, 'small image tooltip should be sent')
 
