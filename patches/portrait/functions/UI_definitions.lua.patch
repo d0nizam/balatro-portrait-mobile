@@ -1137,7 +1137,7 @@
 +      local smods_scale = ((target and target.scale) or 1)*(desc_scale/0.32)
 +      if G.F_MOBILE_UI then smods_scale = smods_scale/1.5 end
 +      local nodes = SMODS.localize_box(line, {default_col = disabled and G.C.UI.TEXT_INACTIVE or (target and target.text_colour) or G.C.WHITE, shadow = not disabled, vars = (target and target.vars) or blind_choice.config.vars or {}, scale = smods_scale})
-+      if prefix_node then table.insert(nodes, 1, prefix_node) end
++      -- Steamodded text already carries its own #1# prefix; skip prefix_node (#16)
 +      return nodes
 +    end
 +
