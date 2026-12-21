@@ -353,6 +353,35 @@ class PatchTests(unittest.TestCase):
                     else:
                         os.environ[key] = value
 
+    def test_auto_setup_passes_reference_apk_on_desktop_too(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            reference = root / "lovely-base.apk"
+            reference.write_bytes(b"apk")
+            sdk = root / "discord_partner_sdk.aar"
+            sdk.write_bytes(b"aar")
+            old_env = {key: os.environ.get(key) for key in auto_setup.ENV_KEYS}
+            old_dirs = auto_setup.DOWNLOAD_DIRS
+            try:
+                for key in auto_setup.ENV_KEYS:
+                    os.environ.pop(key, None)
+                auto_setup.DOWNLOAD_DIRS = (root,)
+                os.environ["BALATRO_DISCORD_SDK_ZIP"] = str(sdk)
+                args = argparse.Namespace(termux=False, reference_apk=None)
+                with mock.patch.object(auto_setup, "find_reference_apk", return_value=(reference, False)) as finder:
+                    command = auto_setup.build_command(args)
+                finder.assert_called_once_with()
+                self.assertIn("--reference-apk", command)
+                self.assertIn(str(reference), command)
+                self.assertNotIn("--termux", command)
+            finally:
+                auto_setup.DOWNLOAD_DIRS = old_dirs
+                for key, value in old_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
     def test_build_integration_asks_discord_presence_and_auto_prepares(self):
         build_py = (REPO_ROOT / "build.py").read_text(encoding="utf-8")
         termux_build = (REPO_ROOT / "termux-build.sh").read_text(encoding="utf-8")

@@ -172,10 +172,12 @@ def build_command(args: argparse.Namespace) -> list[str]:
         command.append("--termux")
         command.extend(["--sdk-root", os.environ.get("ANDROID_HOME", str(Path.home() / "android-sdk"))])
 
+    # Desktop and Termux builds both package the same LÖVE base APK, so both
+    # need its exact libc++_shared.so for the native bridge runtime match.
     if args.reference_apk is not None:
         reference, _ = find_reference_apk(args.reference_apk)
         command.extend(["--reference-apk", str(reference)])
-    elif args.termux:
+    else:
         reference, downloaded = find_reference_apk()
         command.extend(["--reference-apk", str(reference)])
         if downloaded:
