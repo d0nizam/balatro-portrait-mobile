@@ -6,6 +6,7 @@
 - Steamodded Lua мод в `src/install_mods/BalatroDiscordRPC/`, който публикува състоянието на играта директно от Android устройството и се пакетира автоматично в `Game.love` от `build.py`.
 - Български Discord Rich Presence, който използва активната локализация на Balatro и fallback `bg.lua`/`en-us.lua`.
 - Вграден публичен Discord Application ID по подразбиране: модът работи без ръчно въвеждане; полето в настройките е само опционален override.
+- Автоматичен избор в build-а: `termux-build.sh`/`build.py` питат само `Add Discord Rich Presence? [y/N]`. При „да“ `auto_setup.py` зарежда локален env файл (`~/.discord-sdk-env`/`discord-rpc/sdk.env`), намира SDK-а (Downloads/private URL/staged AAR) и reference APK-а, подготвя native bridge-а и инжектира интеграцията; при „не“ модът не се пакетира и hook-ът се изключва.
 - Java bootstrap, закачен към `org.love2d.android.GameActivity.onCreate()` чрез smali.
 - Автоматичен build hook в `_sign_apk(signer)`: APKTool decode, manifest/Activity/native injection, rebuild, DEX append, payload validation и връщане към оригиналното подписване.
 - SHA-256 проверка, че AAR-ът, Java DEX и native `.so` са от една и съща версия на Discord SDK.

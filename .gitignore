@@ -52,4 +52,5 @@ dist/
 /build.py.balatro-discord-rpc.bak
 /discord-rpc/vendor/
 /discord-rpc/build/
+/discord-rpc/sdk.env
 # END Balatro Discord RPC local build files

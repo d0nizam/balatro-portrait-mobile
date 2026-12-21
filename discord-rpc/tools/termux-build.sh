@@ -164,9 +164,10 @@ fi
 export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
 export CMAKE_GENERATOR=Ninja
 export BALATRO_DISCORD_RPC=1
+export BALATRO_DISCORD_PREPARED=1
 
 echo "[3/4] Delegating to the original Balatro Termux build helper…"
 echo "      Forwarded options: ${BUILD_ARGS[*]:-(interactive defaults)}"
-bash "$REPO_ROOT/termux-build.sh" "${BUILD_ARGS[@]}"
+bash "$REPO_ROOT/termux-build.sh" --discord-rpc "${BUILD_ARGS[@]}"
 
 echo "[4/4] Original Termux build helper completed and handled the APK output/copy."

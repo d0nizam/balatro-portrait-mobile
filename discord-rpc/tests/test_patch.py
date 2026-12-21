@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -20,6 +21,7 @@ MOD_ROOT = REPO_ROOT / "src" / "install_mods" / "BalatroDiscordRPC"
 sys.path.insert(0, str(ROOT / "tools"))
 
 import add_dex_payload
+import auto_setup
 import build_native
 import build_hook
 import inject_apk
@@ -275,6 +277,84 @@ class PatchTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=5)
+
+    def test_auto_setup_loads_local_env_files_without_overriding_explicit_env(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            env_file = Path(temp_dir) / "sdk.env"
+            env_file.write_text(
+                'export BALATRO_DISCORD_SDK_URL="https://example.invalid/sdk.aar"\n'
+                'BALATRO_DISCORD_SDK_TOKEN="file-token"\n'
+                '# comment\nIGNORED_KEY="x"\n',
+                encoding="utf-8",
+            )
+            old_env = {key: os.environ.get(key) for key in auto_setup.ENV_KEYS}
+            old_files = auto_setup.env_files
+            try:
+                for key in auto_setup.ENV_KEYS:
+                    os.environ.pop(key, None)
+                os.environ["BALATRO_DISCORD_SDK_TOKEN"] = "explicit-token"
+                auto_setup.env_files = lambda: (env_file,)
+                loaded = auto_setup.load_local_env()
+                self.assertEqual(loaded, [str(env_file)])
+                self.assertEqual(os.environ.get("BALATRO_DISCORD_SDK_URL"), "https://example.invalid/sdk.aar")
+                self.assertEqual(os.environ.get("BALATRO_DISCORD_SDK_TOKEN"), "explicit-token")
+                self.assertNotIn("IGNORED_KEY", os.environ)
+            finally:
+                auto_setup.env_files = old_files
+                for key, value in old_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    def test_auto_setup_selects_private_url_or_local_sdk_and_explains_missing_sdk(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            downloads = root / "downloads"
+            downloads.mkdir()
+            old_env = {key: os.environ.get(key) for key in auto_setup.ENV_KEYS}
+            old_dirs = auto_setup.DOWNLOAD_DIRS
+            try:
+                for key in auto_setup.ENV_KEYS:
+                    os.environ.pop(key, None)
+                auto_setup.DOWNLOAD_DIRS = (downloads,)
+                args = argparse.Namespace(termux=False, reference_apk=None)
+                with mock.patch.object(auto_setup, "DEFAULT_STAGED_AAR", root / "missing.aar"), \
+                     mock.patch.object(auto_setup, "DEFAULT_STAGED_METADATA", root / "missing.json"):
+                    with self.assertRaisesRegex(SystemExit, "Discord Developer Portal"):
+                        auto_setup.build_command(args)
+                    os.environ["BALATRO_DISCORD_SDK_URL"] = "https://example.invalid/sdk.aar"
+                    os.environ["BALATRO_DISCORD_SDK_SHA256"] = "a" * 64
+                    command = auto_setup.build_command(args)
+                    self.assertIn("--sdk-url", command)
+                    self.assertIn("https://example.invalid/sdk.aar", command)
+                    self.assertIn("--expected-sha256", command)
+                    os.environ.pop("BALATRO_DISCORD_SDK_URL")
+                    local_aar = downloads / "DiscordSocialSdk-new.aar"
+                    local_aar.write_bytes(b"fake-aar")
+                    command = auto_setup.build_command(args)
+                    self.assertIn("--sdk", command)
+                    self.assertIn(str(local_aar), command)
+            finally:
+                auto_setup.DOWNLOAD_DIRS = old_dirs
+                for key, value in old_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    def test_build_integration_asks_discord_presence_and_auto_prepares(self):
+        build_py = (REPO_ROOT / "build.py").read_text(encoding="utf-8")
+        termux_build = (REPO_ROOT / "termux-build.sh").read_text(encoding="utf-8")
+        self.assertIn("Add Discord Rich Presence?", build_py)
+        self.assertIn("def _prepare_discord_rpc", build_py)
+        self.assertIn("include_discord_rpc", build_py)
+        self.assertIn("--discord-rpc", build_py)
+        self.assertIn("--no-discord-rpc", build_py)
+        self.assertIn("Add Discord Rich Presence?", termux_build)
+        self.assertIn("auto_setup.py --termux", termux_build)
+        self.assertIn("--discord-rpc", termux_build)
+        self.assertIn("--no-discord-rpc", termux_build)
 
     def test_private_sdk_artifact_options_are_wired(self):
         result = subprocess.run(
@@ -763,7 +843,7 @@ def _sign_apk(signer):
 
     def test_termux_wrapper_delegates_to_upstream_helper_and_forwards_build_flags(self):
         wrapper = (ROOT / "tools" / "termux-build.sh").read_text(encoding="utf-8")
-        self.assertIn('bash "$REPO_ROOT/termux-build.sh" "${BUILD_ARGS[@]}"', wrapper)
+        self.assertIn('bash "$REPO_ROOT/termux-build.sh" --discord-rpc "${BUILD_ARGS[@]}"', wrapper)
         self.assertIn('BUILD_ARGS+=("$1")', wrapper)
         self.assertIn('BUILD_ARGS+=("$@")', wrapper)
         self.assertNotIn('"$PYTHON_BIN" "$REPO_ROOT/build.py"', wrapper)

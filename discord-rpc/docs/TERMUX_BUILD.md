@@ -54,7 +54,20 @@ C++ runtime от NDK r25c. Build-ът сравнява `libc++_shared.so` от �
 
 ## Една команда за целия build
 
-От root на твоя fork:
+От root на твоя fork е достатъчно да пуснеш обичайния Termux build:
+
+```bash
+bash termux-build.sh
+```
+
+Той пита `Add Discord Rich Presence? [y/N]` заедно с останалите опции.
+При „да“ `auto_setup.py --termux` автоматично зарежда `~/.discord-sdk-env`
+(или `discord-rpc/sdk.env`), намира SDK-а и reference APK-а и подготвя native
+bridge-а преди обичайния build. При „не“ Discord модът и инжекцията се
+пропускат напълно.
+
+За ръчен/скриптов build с изрично подадени параметри може да се използва и
+обгръщащият скрипт:
 
 ```bash
 bash discord-rpc/tools/termux-build.sh \

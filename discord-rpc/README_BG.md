@@ -79,23 +79,34 @@ Application ID е публичен идентификатор, не парола
 
 **Не качвай AAR-а и proprietary SDK библиотеките в публичния fork**, освен ако актуалните условия на Discord изрично не позволяват това. Затова `.gitignore` ги изключва.
 
+### Автоматично избиране: само „Discord Rich Presence? да/не“
+
+Нормалният build вече пита един въпрос: **`Add Discord Rich Presence? [y/N]`** (в `termux-build.sh` и в интерактивния `build.py`).
+- Отговор **не** → модът не се пакетира в `Game.love` и Discord инжекцията се пропуска.
+- Отговор **да** → скриптът автоматично намира SDK-а, подготвя native bridge-а и инжектира интеграцията. Не е нужна отделна команда или флагове.
+
+Автоматичният setup (`discord-rpc/tools/auto_setup.py`) търси SDK в този ред:
+1. `BALATRO_DISCORD_SDK_ZIP` (ако е зададен);
+2. `BALATRO_DISCORD_SDK_URL` (private артефакт, с `BALATRO_DISCORD_SDK_TOKEN` и `BALATRO_DISCORD_SDK_SHA256`);
+3. свален файл в `~/storage/downloads/` (`DiscordSocialSdk*.zip`, `DiscordSocialSdk*.aar`, `discord_partner_sdk*.aar`);
+4. вече stage-нат AAR в `discord-rpc/vendor/`.
+
+Тези настройки не е нужно да се въвеждат всяка сесия: сложи ги в `~/.discord-sdk-env` или `discord-rpc/sdk.env` (и двата са gitignored; виж `discord-rpc/sdk.env.example`) и скриптът ги зарежда сам. Ако имаш зададени environment променливи, те имат приоритет.
+
 ### Частен SDK артефакт за твоя build / CI
 
-Ако поддържаш собствен build (или CI), можеш да пазиш официалния SDK AAR/ZIP в **private** GitHub repo или private release asset — извън публичния fork — и build скриптът да го тегли ефимерно:
+Ако поддържаш собствен build (или CI), пази официалния SDK AAR/ZIP в **private** GitHub repo или private release asset — извън публичния fork. Пример за `~/.discord-sdk-env`:
 
 ```bash
-export BALATRO_DISCORD_SDK_URL="https://api.github.com/repos/<owner>/<private-repo>/releases/assets/<asset-id>"
-export BALATRO_DISCORD_SDK_TOKEN="<token with read access to that private repo>"
-export BALATRO_DISCORD_SDK_SHA256="<sha256 of the staged discord_partner_sdk.aar>"
-
-bash discord-rpc/tools/termux-build.sh \
-  --reference-apk "$HOME/storage/downloads/balatro-portrait-mobile.apk" \
-  -- --steamodded
+BALATRO_DISCORD_SDK_URL="https://api.github.com/repos/<owner>/<private-repo>/releases/assets/<asset-id>"
+BALATRO_DISCORD_SDK_TOKEN="<token with read access to that private repo>"
+BALATRO_DISCORD_SDK_SHA256="<sha256 of the staged discord_partner_sdk.aar>"
 ```
 
-Същото е достъпно и през `--sdk-url URL` и `--sdk-sha256 HEX`. Токенът се чете **само** от environment променливата `BALATRO_DISCORD_SDK_TOKEN` (не от command line), не се записва в metadata/логове и не се изпраща при пренасочване към друг host. URL-ът трябва да е `https://` (или публично достъпен, ако не подаваш token). Ако URL-ът е GitHub release asset API, използвай API адреса на asset-а и token с read достъп до private repo-то.
+След това просто пусни `bash termux-build.sh` и отговори `y` на въпроса за Discord Rich Presence. Ръчните флагове `--sdk-url`/`--sdk-sha256` и `discord-rpc/tools/termux-build.sh` остават налични за напреднали/скриптове.
+Токенът се чете **само** от environment/локалния env файл, не от command line, не се записва в metadata/логове и не се изпраща при пренасочване към друг host. URL-ът трябва да е `https://` (или публично достъпен, ако не подаваш token).
 
-`stage_discord_sdk.py` и `prepare_discord.py` приемат и локален **ZIP**, извлечена **папка** или директно гол **`.aar`** файл; `termux-build.sh` авто-открива `DiscordSocialSdk*.zip` и `DiscordSocialSdk*.aar` в `~/storage/downloads/`. Приоритет: `--sdk` → `--sdk-url`/`BALATRO_DISCORD_SDK_URL` → авто-открити локални файлове → вече stage-нат AAR в `discord-rpc/vendor/`.
+`stage_discord_sdk.py` и `prepare_discord.py` приемат и локален **ZIP**, извлечена **папка** или директно гол **`.aar`** файл. За Termux reference APK-ът за `libc++_shared.so` проверката също се намира автоматично (свален `balatro-portrait-mobile.apk`, предишен build или upstream LÖVE base APK).
 
 ## 3. Изграждане директно в Termux (ARM64)
 
