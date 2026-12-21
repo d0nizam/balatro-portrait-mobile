@@ -50,7 +50,15 @@ def fail(message: str) -> "NoReturn":
 
 
 def env_files() -> tuple[Path, ...]:
-    return (Path.home() / ".discord-sdk-env", ROOT / "sdk.env")
+    downloads = Path.home() / "storage" / "downloads"
+    return (
+        Path.home() / ".discord-sdk-env",
+        ROOT / "sdk.env",
+        REPO_ROOT / "discord-sdk.env",
+        REPO_ROOT / ".discord-sdk-env",
+        downloads / "discord-sdk.env",
+        downloads / ".discord-sdk-env",
+    )
 
 
 def load_local_env() -> list[str]:

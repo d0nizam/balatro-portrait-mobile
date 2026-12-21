@@ -128,7 +128,7 @@ Android SDK лицензите от SDK Manager. Ако Android SDK/NDK/CMake в
 
 `bash termux-build.sh` (и интерактивният `python3 build.py`) питат
 `Add Discord Rich Presence? [y/N]`. При „да“ `discord-rpc/tools/auto_setup.py`
-автоматично зарежда `~/.discord-sdk-env`/`discord-rpc/sdk.env`, намира SDK-а
+автоматично зарежда `~/.discord-sdk-env`/`discord-rpc/sdk.env`/`discord-sdk.env`/`~/storage/downloads/discord-sdk.env`, намира SDK-а
 (локален ZIP/AAR в Downloads, private URL или вече stage-нат AAR), взима
 reference APK за Termux runtime проверката (локален APK, предишен build или
 upstream LÖVE base APK) и извиква `prepare_discord.py --termux`. При „не“

@@ -280,6 +280,14 @@ class PatchTests(unittest.TestCase):
                 server.server_close()
                 thread.join(timeout=5)
 
+    def test_auto_setup_env_files_include_project_and_downloads_locations(self):
+        names = [str(p).replace("\\", "/") for p in auto_setup.env_files()]
+        self.assertTrue(any(n.endswith("/.discord-sdk-env") for n in names))
+        self.assertTrue(any(n.endswith("/sdk.env") for n in names))
+        self.assertTrue(any(n.endswith("/discord-sdk.env") for n in names))
+        self.assertTrue(any("/storage/downloads/discord-sdk.env" in n for n in names))
+        self.assertTrue(any("/storage/downloads/.discord-sdk-env" in n for n in names))
+
     def test_auto_setup_loads_local_env_files_without_overriding_explicit_env(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             env_file = Path(temp_dir) / "sdk.env"
