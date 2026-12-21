@@ -939,6 +939,29 @@ def _sign_apk(signer):
         self.assertEqual(attempted, ["openjdk-17", "openjdk-21"])
         self.assertTrue(state["ready"])
 
+    def test_termux_cmake_libcxx_skew_runs_pkg_upgrade(self):
+        calls = []
+        probes = [
+            subprocess.CompletedProcess(
+                ["cmake", "--version"], 1, "",
+                'CANNOT LINK EXECUTABLE "cmake": cannot locate symbol "_ZNSt6__ndk113__hash_memoryEPKvm"',
+            ),
+            subprocess.CompletedProcess(["cmake", "--version"], 0, "cmake version 4.0.0\n", ""),
+        ]
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            if command == ["/usr/bin/cmake", "--version"]:
+                return probes.pop(0)
+            return subprocess.CompletedProcess(command, 0)
+
+        with mock.patch.object(termux_setup.shutil, "which", return_value="/usr/bin/cmake"), \
+             mock.patch.object(termux_setup.subprocess, "run", side_effect=fake_run):
+            termux_setup.ensure_termux_cmake_runs("/usr/bin/pkg", skip=False)
+
+        self.assertIn(["/usr/bin/pkg", "upgrade", "-y"], calls)
+        self.assertEqual(calls.count(["/usr/bin/cmake", "--version"]), 2)
+
     def test_termux_release_asset_selector_picks_arm64_r25c_archive(self):
         release = {
             "tag_name": termux_setup.NDK_TAG,
