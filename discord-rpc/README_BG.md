@@ -22,7 +22,7 @@ Balatro (LÖVE / Android)
         └─ Discord Social SDK → Discord Android app → Rich Presence
 ```
 
-Lua модът **не** се опитва да разговаря с Discord Gateway самостоятелно. C++ bridge използва официалния Discord Social SDK. За Android Rich Presence през RPC SDK 1.10+ не изисква OAuth `Authorize()` или `Connect()` — необходимо е Discord приложението да е инсталирано и вписано, както и играта да има Discord Application ID. Виж [официалната документация за Rich Presence](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence).
+Lua модът **не** се опитва да разговаря с Discord Gateway самостоятелно. C++ bridge използва официалния Discord Social SDK. За Android Rich Presence през RPC SDK 1.10+ не изисква OAuth `Authorize()` или `Connect()` — необходимо е Discord приложението да е инсталирано и вписано, както и вграденият в мода Discord Application ID (по подразбиране) или негов override. Виж [официалната документация за Rich Presence](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence).
 
 ## Какво влиза в пакета
 
@@ -62,15 +62,18 @@ python3 discord-rpc/tools/install_into_fork.py /path/to/balatro-portrait-mobile
 
 `build.py` пакетира файловете от `src/` в `Game.love` чрез обхождане на директорията, включително `src/install_mods/`. Така Lua модът се включва в играта при следващото изграждане на APK. Само добавянето на Lua мода обаче не е достатъчно: native SDK частта също трябва да бъде включена в Android APK shell-а. Не променяме Steamodded loader-а и не добавяме отделен инсталатор за модове.
 
-## 2. Discord Developer Portal
+## 2. Discord Application ID и Discord Developer Portal
 
-Няма публичен Maven пакет или общ package manager, който легално да изтегли този SDK без достъп до твоето Discord Developer Portal. Еднократното сваляне оттам остава единствената ръчна стъпка. След него нашият stager валидира и подготвя файла автоматично. Не въвеждай Discord пароли или токени в build скрипта.
+Модът идва с **вграден публичен Discord Application ID** по подразбиране (`1584301502133051394`) и работи без ръчно въвеждане. Полето Discord Application ID в настройките е по избор (override); ако го оставиш празно, се използва вграденият ID. Крайният потребител не трябва да създава Discord приложение, нито да въвежда ID.
+
+За да работи Rich Presence, приложението с този ID трябва да е регистрирано в Discord Developer Portal със Social SDK достъп. Това е еднократно условие за поддържащия мода.
+
+Discord Developer Portal остава нужен само за изтеглянето на официалния proprietary Android C++ Social SDK ZIP (няма публичен Maven пакет или package manager, който легално да го достави). След като SDK ZIP-ът е наличен, `prepare_discord.py` автоматично намира AAR-а вътре в него, валидира Prefab header-а, Java класовете и ABI библиотеките, записва SHA-256 и го поставя в gitignored `discord-rpc/vendor/`.
 
 1. Отвори [Discord Developer Portal](https://discord.com/developers/applications).
-2. Създай Application за Balatro Rich Presence.
-3. Активирай/поискай достъп до **Discord Social SDK** за приложението.
-4. Изтегли официалния Android C++ Social SDK ZIP от Downloads и го запази локално. Не го добавяй в Git.
-5. Копирай числовия **Application ID** от General Information. В следващата стъпка `prepare_discord.py` автоматично намира AAR-а вътре в SDK ZIP-а, валидира Prefab header-а, Java класовете и ABI библиотеките, записва SHA-256 и го поставя в gitignored `discord-rpc/vendor/`. Не е нужно ръчно да разархивираш SDK или да търсиш AAR файла.
+2. За нормален build не е нужен нов Application — вграденият ID вече е готов за ползване. Ако поддържаш собствено приложение, създай/избери Application и активирай/поискай достъп до **Discord Social SDK**.
+3. Изтегли официалния Android C++ Social SDK ZIP от Downloads и го запази локално. Не го добавяй в Git.
+4. Ако сменяш default ID, обнови `application_id` в `src/install_mods/BalatroDiscordRPC/config.lua` и `DEFAULT_APPLICATION_ID` в `lib/presence.lua`.
 
 Application ID е публичен идентификатор, не парола. Не въвеждай user token, bot token, OAuth client secret или парола никъде в този мод.
 
@@ -190,7 +193,7 @@ hook-а, така че за връщане към upstream builder просто 
 
 1. Увери се, че Discord Android е инсталиран и си вписан в него.
 2. Отвори Steamodded → Mods → Balatro Discord Rich Presence → Config.
-3. Постави числовия Discord Application ID.
+3. По желание смени Discord Application ID; по подразбиране модът вече използва вградения публичен ID, така че може да оставиш полето както е (или празно).
 4. Остави езика на **„Като езика на играта“** или избери „Български“.
 5. Включи Discord Rich Presence.
 

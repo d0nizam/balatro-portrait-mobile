@@ -1,4 +1,6 @@
--- Steamodded defaults. The mod stays inactive until a Discord Application ID is set.
+-- Steamodded defaults. The mod works out of the box with the bundled public
+-- Discord Application ID. The application_id setting is an optional override:
+-- leave it blank to fall back to DEFAULT_APPLICATION_ID in lib/presence.lua.
 return {
     enabled = true,
     application_id = "1584301502133051394",

@@ -28,7 +28,9 @@ local presence = dofile(mod_root .. 'lib/presence.lua')
 local current_game = {}
 local updates = {}
 local native = {
-    ensure = function(id) return id == '123456789012345678' end,
+    ensure = function(id)
+        return id == '123456789012345678' or id == presence.DEFAULT_APPLICATION_ID
+    end,
     update = function(name, details, state, timestamp)
         updates[#updates + 1] = {name, details, state, timestamp}
         return true
@@ -103,6 +105,16 @@ config.show_elapsed = true
 presence.reset()
 presence.tick(5, config, game_state, native, localization)
 assert(updates[#updates][4] > 0, 'timer should use a Unix timestamp when enabled')
+
+-- An empty settings field falls back to the bundled public Application ID.
+config.application_id = ''
+presence.reset()
+local updates_before = #updates
+presence.tick(5, config, game_state, native, localization)
+assert(#updates == updates_before + 1, 'empty application_id should use the bundled default ID')
+assert(type(presence.DEFAULT_APPLICATION_ID) == 'string' and #presence.DEFAULT_APPLICATION_ID >= 17,
+    'bundled default Application ID should be a numeric ID')
+config.application_id = '123456789012345678'
 
 -- Large translated Joker names must not push the Discord fields over the
 -- conservative 128-byte limit or produce malformed UTF-8 endings.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,17 @@ class PatchTests(unittest.TestCase):
         combined = localization + presence
         for term in ("Анте", "Пари", "Ръце", "Изхвърляния", "Резултат", "Жокери"):
             self.assertIn(term, combined)
+
+    def test_default_application_id_is_bundled_and_used_when_field_is_empty(self):
+        config = (MOD_ROOT / "config.lua").read_text(encoding="utf-8")
+        presence = (MOD_ROOT / "lib" / "presence.lua").read_text(encoding="utf-8")
+        config_id = re.search(r'application_id\s*=\s*"(\d{17,20})"', config)
+        default_id = re.search(r"DEFAULT_APPLICATION_ID\s*=\s*'(\d{17,20})'", presence)
+        self.assertIsNotNone(config_id, "config.lua should ship a default public Discord Application ID")
+        self.assertIsNotNone(default_id, "presence.lua should define the bundled default Application ID")
+        self.assertEqual(config_id.group(1), default_id.group(1))
+        self.assertIn("if app_id == '' then app_id = DEFAULT_APPLICATION_ID end", presence)
+        self.assertNotIn("Въведи Discord Application ID в настройките", (MOD_ROOT / "main.lua").read_text(encoding="utf-8"))
 
     def test_cpp_uses_direct_rpc_without_user_auth(self):
         source = (ROOT / "native" / "discord_rpc_bridge.cpp").read_text(encoding="utf-8")

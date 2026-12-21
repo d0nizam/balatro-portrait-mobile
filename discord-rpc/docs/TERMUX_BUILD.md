@@ -34,7 +34,11 @@ C++ runtime от NDK r25c. Build-ът сравнява `libc++_shared.so` от �
    ARM64 устройство и актуално Termux repository. Не използвай изоставения Google Play build.
 2. Изпълни `termux-setup-storage` и разреши достъпа, ако ще държиш входните файлове в `~/storage/downloads/`.
    Дръж checkout-а на fork-а в `~/` (например `~/balatro-portrait-mobile`), а не в `/sdcard`/`~/storage/shared`: споделеното хранилище е `noexec` и не е подходящо за build директория.
-3. В Discord Developer Portal създай Application и активирай Social SDK достъпа.
+3. Вграденият публичен Discord Application ID вече е в мода, така че за нормален
+   build не е нужен нов Application. Discord Developer Portal е нужен само за
+   изтегляне на официалния Social SDK ZIP (изисква приложение със Social SDK
+   достъп); ако поддържаш собствено приложение, активирай Social SDK достъпа и
+   смени default ID в мода.
 4. Изтегли официалния Discord Social SDK C++ ZIP и го запази например в
    `~/storage/downloads/DiscordSocialSdk.zip`. Не го качвай в публичния fork.
 5. Копирай оригиналния Balatro Portrait Mobile APK на телефона, например като

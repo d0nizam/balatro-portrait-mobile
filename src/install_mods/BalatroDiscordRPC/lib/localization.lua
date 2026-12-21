@@ -104,7 +104,7 @@ M.strings = {
         jokers = 'Жокери',
         run_time = 'Време',
         native_missing = 'Липсва native Discord компонентът.',
-        id_missing = 'Въведи Discord Application ID в настройките на мода.'
+        id_missing = 'Въведи валиден Discord Application ID.'
     },
     en = {
         app_name = 'Balatro',
@@ -123,7 +123,7 @@ M.strings = {
         jokers = 'Jokers',
         run_time = 'Time',
         native_missing = 'The native Discord component is missing.',
-        id_missing = 'Enter a Discord Application ID in the mod settings.'
+        id_missing = 'Enter a valid Discord Application ID.'
     }
 }
 

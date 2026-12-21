@@ -92,6 +92,10 @@ C++ runtime-а на LÖVE.
 
 ## Еднократна подготовка на Discord SDK
 
+Модът вече идва с вграден публичен Discord Application ID и не изисква ръчно
+въвеждане; Developer Portal тук е нужен само за изтегляне на proprietary SDK
+пакета.
+
 Изтегли официалния Android C++ Social SDK ZIP от Discord Developer Portal.
 Постави SDK ZIP извън публичния repository и изпълни от root на fork-а:
 

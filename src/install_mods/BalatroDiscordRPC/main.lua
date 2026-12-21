@@ -83,8 +83,8 @@ end
 
 MOD.config_tab = function()
     local lang = localization.language(CFG)
-    local app_label = lang == 'bg' and 'Идентификатор на Discord приложението' or 'Discord Application ID'
-    local app_hint = lang == 'bg' and 'Въведи числовия Application ID' or 'Enter numeric Application ID'
+    local app_label = lang == 'bg' and 'Идентификатор на Discord приложението (по избор)' or 'Discord Application ID (optional)'
+    local app_hint = lang == 'bg' and 'Остави празно за ID по подразбиране' or 'Leave blank to use the default ID'
     local language_label = lang == 'bg' and 'Език на статуса' or 'Presence language'
 
     local nodes = {
@@ -133,4 +133,4 @@ G.FUNCS.bdrpc_set_language = function(args)
     SMODS.save_mod_config(MOD)
 end
 
-log('Модът е зареден. Въведи Discord Application ID в настройките му.')
+log('Модът е зареден.')

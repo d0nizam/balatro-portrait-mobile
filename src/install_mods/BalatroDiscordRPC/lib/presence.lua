@@ -1,6 +1,11 @@
 -- Builds compact Discord status strings and controls throttling/run timestamps.
 -- Discord renders Details and State separately (128 UTF-8 bytes each).
 local M = {}
+-- Public Discord Application ID bundled with the mod. It is not a secret; all
+-- users share it out of the box. The settings field can override it, and an
+-- empty field falls back to this value.
+local DEFAULT_APPLICATION_ID = '1584301502133051394'
+M.DEFAULT_APPLICATION_ID = DEFAULT_APPLICATION_ID
 local last_async_error = nil
 local previous_payload
 local run_started_at
@@ -175,11 +180,7 @@ function M.tick(dt, config, game_state, native, loc)
     end
 
     local app_id = tostring(config.application_id or ''):match('^%s*(.-)%s*$')
-    if app_id == '' then
-        if previous_payload then native.clear(); previous_payload = nil end
-        last_application_id = nil
-        return
-    end
+    if app_id == '' then app_id = DEFAULT_APPLICATION_ID end
     if app_id ~= last_application_id then
         -- Changing the Application ID creates a new native client. Force the
         -- current activity to be published to that client immediately.
