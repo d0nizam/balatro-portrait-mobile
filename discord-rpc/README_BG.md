@@ -232,7 +232,7 @@ hook-а, така че за връщане към upstream builder просто 
 
 ### Икони в Discord Rich Presence
 
-Модът подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). 1024×1024 PNG файловете са в `discord-rpc/assets/rich-presence/`: голямото лого е съставено от логото в текстурните файлове на играта (`resources/textures/2x/balatro.png`), а малките икони са оригинални.
+Модът подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). Tooltip-ът на голямата картинка показва колодата, залога (stake) и имената на активните жокери (всичко това може да се изключва от настройките). 1024×1024 PNG файловете са в `discord-rpc/assets/rich-presence/`: голямото лого е съставено от логото в текстурните файлове на играта (`resources/textures/2x/balatro.png`), а малките икони са оригинални.
 
 Качи ги еднократно в Discord Developer Portal → твоето приложение (`1584301502133051394`) → **Rich Presence → Art Assets** с точните имена на файловете (без `.png`): `balatro_logo`, `icon_joker`, `icon_daily`, `icon_win`, `icon_lose`. Discord ги прави с малки букви автоматично. Ако иконите още не са качени, текстът и таймерът продължават да работят, просто без картинка. Подробности: `discord-rpc/assets/rich-presence/README.md`.
 

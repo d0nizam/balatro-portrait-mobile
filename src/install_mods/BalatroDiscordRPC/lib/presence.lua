@@ -168,7 +168,13 @@ local function build_payload(data, config, loc)
     -- Discord Rich Presence artwork keys (uploaded to the Discord application
     -- in Developer Portal -> Rich Presence -> Art Assets with these exact names).
     local large_image = 'balatro_logo'
-    local large_text = tr('app_name')
+    local tooltip_parts = {}
+    if config.show_deck ~= false and data.deck_name then
+        tooltip_parts[#tooltip_parts + 1] = tr('deck') .. ': ' .. tostring(data.deck_name)
+    end
+    if config.show_stake ~= false and data.stake_name then
+        tooltip_parts[#tooltip_parts + 1] = tr('stake') .. ': ' .. tostring(data.stake_name)
+    end
     if config.show_jokers and config.show_joker_names and type(data.joker_names) == 'table' and #data.joker_names > 0 then
         local names = {}
         for index = 1, math.min(4, #data.joker_names) do
@@ -176,8 +182,11 @@ local function build_payload(data, config, loc)
         end
         local list = table.concat(names, ', ')
         if #data.joker_names > 4 then list = list .. ', …' end
-        large_text = utf8_truncate(tr('jokers') .. ': ' .. list, FIELD_LIMIT)
+        tooltip_parts[#tooltip_parts + 1] = tr('jokers') .. ': ' .. list
     end
+    local large_text = #tooltip_parts > 0
+        and utf8_truncate(table.concat(tooltip_parts, ' · '), FIELD_LIMIT)
+        or tr('app_name')
     local small_image = 'icon_joker'
     local small_text = tr('app_name')
     if data.challenge then

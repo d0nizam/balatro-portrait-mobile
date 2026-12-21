@@ -103,6 +103,7 @@ MOD.config_tab = function()
         row({ toggle('bdrpc_show_score', 'show_score'), toggle('bdrpc_show_money', 'show_money') }),
         row({ toggle('bdrpc_show_hands', 'show_hands'), toggle('bdrpc_show_discards', 'show_discards') }),
         row({ toggle('bdrpc_show_jokers', 'show_jokers'), toggle('bdrpc_show_joker_names', 'show_joker_names') }),
+        row({ toggle('bdrpc_show_deck', 'show_deck'), toggle('bdrpc_show_stake', 'show_stake') }),
         row({ toggle('bdrpc_show_elapsed', 'show_elapsed') }),
         row({ label(lang == 'bg' and 'Необходима е инсталирана и вписана Discord Android апликация.' or 'The Discord Android app must be installed and signed in.') })
     }

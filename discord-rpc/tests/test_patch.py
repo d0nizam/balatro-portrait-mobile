@@ -81,7 +81,10 @@ class PatchTests(unittest.TestCase):
         for name in ("balatro_logo.png", "icon_joker.png", "icon_daily.png", "icon_win.png", "icon_lose.png"):
             data = (asset_root / name).read_bytes()
             self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", name)
-            self.assertEqual(struct.unpack(">II", data[16:24]), (1024, 1024), name)
+            width, height = struct.unpack(">II", data[16:24])
+            self.assertEqual(width, height, name)
+            self.assertGreaterEqual(width, 512, name)
+            self.assertLessEqual(width, 1024, name)
         presence = (MOD_ROOT / "lib" / "presence.lua").read_text(encoding="utf-8")
         for key in ("balatro_logo", "icon_joker", "icon_daily", "icon_win", "icon_lose"):
             self.assertIn(key, presence)

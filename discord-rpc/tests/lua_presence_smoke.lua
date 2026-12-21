@@ -49,7 +49,9 @@ local translations = {
     victory = 'Победа!',
     defeated = 'Край на играта',
     score = 'Резултат',
-    jokers = 'Жокери'
+    jokers = 'Жокери',
+    deck = 'Колода',
+    stake = 'Залог'
 }
 local localization = {
     language = function() return 'bg' end,
@@ -68,6 +70,8 @@ local config = {
     show_discards = true,
     show_jokers = true,
     show_joker_names = true,
+    show_deck = true,
+    show_stake = true,
     show_elapsed = false
 }
 local game_state = {
@@ -87,7 +91,9 @@ local game_state = {
             discards_left = 2,
             joker_count = 5,
             joker_capacity = 5,
-            joker_names = {'Жокер едно', 'Жокер две'}
+            joker_names = {'Жокер едно', 'Жокер две'},
+            deck_name = 'Red Deck',
+            stake_name = 'White Stake'
         }
     end
 }
@@ -102,6 +108,8 @@ assert(updates[1][4] == 0, 'timer should be hidden when disabled')
 assert(updates[1][5] == 'balatro_logo', 'large image asset key should be sent')
 assert(type(updates[1][6]) == 'string' and #updates[1][6] >= 2, 'large image tooltip should be sent')
 assert(updates[1][6]:find('Жокери', 1, true), 'large image tooltip should list Joker names when enabled')
+assert(updates[1][6]:find('Red Deck', 1, true), 'large image tooltip should include the deck name')
+assert(updates[1][6]:find('White Stake', 1, true), 'large image tooltip should include the stake name')
 assert(updates[1][7] == 'icon_joker', 'default small image asset key should be sent')
 assert(type(updates[1][8]) == 'string' and #updates[1][8] >= 2, 'small image tooltip should be sent')
 

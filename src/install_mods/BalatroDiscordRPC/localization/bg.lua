@@ -10,6 +10,8 @@ return {
             bdrpc_show_discards = 'Показвай оставащите изхвърляния',
             bdrpc_show_jokers = 'Показвай броя на жокерите',
             bdrpc_show_joker_names = 'Показвай имената на жокерите',
+            bdrpc_show_deck = 'Показвай колодата',
+            bdrpc_show_stake = 'Показвай залога',
             bdrpc_show_elapsed = 'Показвай времето за игра'
         }
     }

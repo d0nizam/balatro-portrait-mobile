@@ -12,5 +12,7 @@ return {
     show_discards = true,
     show_jokers = true,
     show_joker_names = true,
+    show_deck = true,
+    show_stake = true,
     show_elapsed = true
 }
