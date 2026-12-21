@@ -1,0 +1,17 @@
+{
+  "id": "BalatroDiscordRPC",
+  "name": "Balatro Discord Rich Presence",
+  "display_name": "Discord RPC",
+  "author": ["Balatro Discord RPC contributors"],
+  "description": "Native Android Discord Rich Presence for Balatro Portrait Mobile. Bulgarian-first and localization-aware.",
+  "prefix": "bdrpc",
+  "main_file": "main.lua",
+  "priority": 0,
+  "badge_colour": "5865F2",
+  "badge_text_colour": "FFFFFF",
+  "icon_path": "modicon.png",
+  "version": "0.1.0",
+  "dependencies": [
+    "Steamodded (>=1.0.0~BETA-1531zeebee)"
+  ]
+}

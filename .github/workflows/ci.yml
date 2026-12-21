@@ -50,6 +50,22 @@ jobs:
       - name: Run safe-area fixtures
         run: luajit tests/safe_area_test.lua
 
+  discord-rpc:
+    name: Discord RPC tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile Discord RPC tools
+        run: python -m py_compile discord-rpc/tools/*.py
+
+      - name: Run Discord RPC tests
+        run: python discord-rpc/tests/test_patch.py
+
   python-build:
     name: Build script check
     runs-on: ubuntu-latest

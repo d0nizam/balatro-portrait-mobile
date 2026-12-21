@@ -39,6 +39,9 @@ read_globals = {
     "CardArea", "DynaText", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
     "create_UIBox_hand_preview", "darken", "get_stake_sprite", "localize", "prep_draw",
     "scale_number", "utf8",
+    -- Balatro/Steamodded helpers used by the bundled Discord Rich Presence mod
+    -- (src/install_mods/BalatroDiscordRPC).
+    "create_option_cycle", "create_text_input", "create_toggle", "number_format", "sendErrorMessage",
 }
 
 files = {
