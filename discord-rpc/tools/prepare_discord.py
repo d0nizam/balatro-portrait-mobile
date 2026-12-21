@@ -123,33 +123,47 @@ def sdk_roots_from_env() -> list[Path]:
 
 def stage_sdk(args: argparse.Namespace) -> Path:
     aar = DEFAULT_AAR
-    if args.sdk:
-        command = [sys.executable, str(ROOT / "tools" / "stage_discord_sdk.py"), str(args.sdk.expanduser().resolve()), "--output", str(aar)]
-        if args.expected_sha256:
-            command.extend(["--expected-sha256", args.expected_sha256])
+    if args.sdk and args.sdk_url:
+        fail("Pass either --sdk or --sdk-url, not both.")
+    env_url = os.environ.get("BALATRO_DISCORD_SDK_URL", "").strip()
+    sdk_url = args.sdk_url or ("" if args.sdk else env_url)
+    expected_sha256 = args.expected_sha256 or os.environ.get("BALATRO_DISCORD_SDK_SHA256", "").strip() or None
+    if args.sdk or sdk_url:
+        stage_script = str(ROOT / "tools" / "stage_discord_sdk.py")
+        if sdk_url:
+            command = [sys.executable, stage_script, "--url", sdk_url, "--output", str(aar)]
+        else:
+            command = [sys.executable, stage_script, str(args.sdk.expanduser().resolve()), "--output", str(aar)]
+        if expected_sha256:
+            command.extend(["--expected-sha256", expected_sha256])
         if args.force:
             command.append("--force")
-        print("\n[1/3] Stage and validate official Discord SDK AAR")
+        print("\n[1/3] Stage and validate Discord SDK AAR")
         subprocess.run(command, check=True)
     elif not aar.is_file():
-        fail(f"Discord AAR not staged: {aar}. Download the official SDK from Discord Developer Portal and pass --sdk <zip-or-folder>.")
+        fail(
+            f"Discord AAR not staged: {aar}. Provide the official SDK with --sdk <zip|folder|aar>, "
+            "fetch a private artifact with --sdk-url <https-url> (or BALATRO_DISCORD_SDK_URL) and "
+            "BALATRO_DISCORD_SDK_TOKEN, or stage the AAR once in discord-rpc/vendor/."
+        )
     else:
         print(f"Using previously staged SDK AAR: {aar}")
     if not aar.is_file() or not DEFAULT_METADATA.is_file():
-        fail("SDK staging did not produce both discord_partner_sdk.aar and discord_sdk_info.json; rerun with --sdk.")
+        fail("SDK staging did not produce both discord_partner_sdk.aar and discord_sdk_info.json; rerun with --sdk or --sdk-url.")
     return aar
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sdk", type=Path, help="One-time Discord SDK ZIP/folder from Developer Portal. Omit if the AAR is already staged.")
+    parser.add_argument("--sdk", type=Path, help="One-time Discord SDK ZIP/folder/AAR from Developer Portal or a private artifact. Omit if the AAR is already staged.")
+    parser.add_argument("--sdk-url", help="HTTPS URL of a private SDK artifact (ZIP or AAR); bearer token from BALATRO_DISCORD_SDK_TOKEN. Or set BALATRO_DISCORD_SDK_URL.")
     parser.add_argument("--ndk", type=Path, help="Android NDK root. In Termux, it must be NDK r25c built for ARM64/Bionic.")
     parser.add_argument("--sdk-root", type=Path, help="Android SDK root (desktop mode), or Android home (Termux mode).")
     parser.add_argument("--install-android-tools", action="store_true", help="Desktop mode only: use sdkmanager to install NDK/CMake/platform/build-tools.")
     parser.add_argument("--cmake", help="CMake executable; auto-detected when omitted.")
     parser.add_argument("--abi", action="append", dest="abis", help="Target ABI; repeatable (default: arm64-v8a).")
     parser.add_argument("--reference-apk", type=Path, help="Base Balatro APK; Termux mode requires it to exact-match libc++_shared.so.")
-    parser.add_argument("--expected-sha256", help="Optional SHA-256 pin for the extracted Discord AAR.")
+    parser.add_argument("--expected-sha256", help="Optional SHA-256 pin for the staged Discord AAR (or BALATRO_DISCORD_SDK_SHA256).")
     parser.add_argument("--force", action="store_true", help="Allow replacing a previously staged AAR.")
     parser.add_argument("--termux", action="store_true", help="Prepare native build tools directly in Termux ARM64 (no Android Studio/desktop SDK binaries).")
     parser.add_argument("--ndk-archive", type=Path, help="Local Termux NDK r25c archive; otherwise a compatible GitHub release is downloaded.")

@@ -96,8 +96,11 @@ C++ runtime-а на LÖVE.
 въвеждане; Developer Portal тук е нужен само за изтегляне на proprietary SDK
 пакета.
 
-Изтегли официалния Android C++ Social SDK ZIP от Discord Developer Portal.
-Постави SDK ZIP извън публичния repository и изпълни от root на fork-а:
+Изтегли официалния Android C++ Social SDK ZIP от Discord Developer Portal
+(или го дръж в private repo/release asset и го подай с `--sdk-url` +
+`BALATRO_DISCORD_SDK_TOKEN`, по избор с `--expected-sha256`/`BALATRO_DISCORD_SDK_SHA256`).
+`--sdk` приема ZIP, извлечена папка или директен `.aar` файл.
+Постави SDK-а извън публичния repository и изпълни от root на fork-а:
 
 ```bash
 python3 discord-rpc/tools/prepare_discord.py \

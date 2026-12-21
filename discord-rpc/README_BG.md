@@ -31,7 +31,7 @@ Lua модът **не** се опитва да разговаря с Discord Gat
 | `src/install_mods/BalatroDiscordRPC/` | Steamodded мод и настройки на Rich Presence |
 | `native/` | C++20 wrapper и CMake конфигурация |
 | `android/` | Java bootstrap, извикан директно от `GameActivity.onCreate()` |
-| `tools/stage_discord_sdk.py` | Намира официалния AAR в SDK ZIP/папка, валидира ABI и записва SHA-256 |
+| `tools/stage_discord_sdk.py` | Намира официалния AAR в SDK ZIP/папка/директен `.aar` или private HTTPS URL, валидира ABI и записва SHA-256 |
 | `tools/prepare_discord.py` | SDK staging и native build; има desktop и Termux режим |
 | `tools/termux_setup.py` | Подготвя ARM64 Termux packages, NDK r25c и Google `android.jar` |
 | `tools/termux-build.sh` | Една команда за Termux: setup → native build → оригинален Balatro APK build |
@@ -78,6 +78,24 @@ Discord Developer Portal остава нужен само за изтеглян�
 Application ID е публичен идентификатор, не парола. Не въвеждай user token, bot token, OAuth client secret или парола никъде в този мод.
 
 **Не качвай AAR-а и proprietary SDK библиотеките в публичния fork**, освен ако актуалните условия на Discord изрично не позволяват това. Затова `.gitignore` ги изключва.
+
+### Частен SDK артефакт за твоя build / CI
+
+Ако поддържаш собствен build (или CI), можеш да пазиш официалния SDK AAR/ZIP в **private** GitHub repo или private release asset — извън публичния fork — и build скриптът да го тегли ефимерно:
+
+```bash
+export BALATRO_DISCORD_SDK_URL="https://api.github.com/repos/<owner>/<private-repo>/releases/assets/<asset-id>"
+export BALATRO_DISCORD_SDK_TOKEN="<token with read access to that private repo>"
+export BALATRO_DISCORD_SDK_SHA256="<sha256 of the staged discord_partner_sdk.aar>"
+
+bash discord-rpc/tools/termux-build.sh \
+  --reference-apk "$HOME/storage/downloads/balatro-portrait-mobile.apk" \
+  -- --steamodded
+```
+
+Същото е достъпно и през `--sdk-url URL` и `--sdk-sha256 HEX`. Токенът се чете **само** от environment променливата `BALATRO_DISCORD_SDK_TOKEN` (не от command line), не се записва в metadata/логове и не се изпраща при пренасочване към друг host. URL-ът трябва да е `https://` (или публично достъпен, ако не подаваш token). Ако URL-ът е GitHub release asset API, използвай API адреса на asset-а и token с read достъп до private repo-то.
+
+`stage_discord_sdk.py` и `prepare_discord.py` приемат и локален **ZIP**, извлечена **папка** или директно гол **`.aar`** файл; `termux-build.sh` авто-открива `DiscordSocialSdk*.zip` и `DiscordSocialSdk*.aar` в `~/storage/downloads/`. Приоритет: `--sdk` → `--sdk-url`/`BALATRO_DISCORD_SDK_URL` → авто-открити локални файлове → вече stage-нат AAR в `discord-rpc/vendor/`.
 
 ## 3. Изграждане директно в Termux (ARM64)
 

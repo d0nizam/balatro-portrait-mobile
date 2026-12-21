@@ -1,23 +1,32 @@
 #!/usr/bin/env python3
-"""Stage Discord's official Android AAR from a downloaded ZIP or extracted folder.
+"""Stage Discord's official Android AAR from a local file/folder or private URL.
 
-The script does not bypass Discord Developer Portal access or fetch proprietary
-SDK files. After the one-time download, it finds, validates, hashes and copies the
-AAR into a gitignored vendor directory so subsequent builds are repeatable.
+Inputs can be the official Discord SDK ZIP, an extracted SDK folder, a bare
+discord_partner_sdk.aar, or an HTTPS URL of a private artifact (token from the
+BALATRO_DISCORD_SDK_TOKEN environment variable). The script finds, validates,
+hashes and copies the AAR into a gitignored vendor directory so subsequent
+builds are repeatable. It never bundles or commits the proprietary SDK.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
-import shutil
+import os
 import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
 DEFAULT_DEST = Path(__file__).resolve().parents[1] / "vendor" / "discord_partner_sdk.aar"
 AAR_SUFFIX = "discord_social_sdk/lib/release/discord_partner_sdk.aar"
 REQUIRED_PREFIX = "prefab/modules/discord_partner_sdk/"
+SDK_TOKEN_ENV = "BALATRO_DISCORD_SDK_TOKEN"
+DOWNLOAD_LIMIT_BYTES = 512 * 1024 * 1024
 
 
 def fail(message: str) -> "NoReturn":
@@ -37,9 +46,91 @@ def safe_member_name(name: str) -> bool:
     return not path.is_absolute() and ".." not in path.parts
 
 
-def inspect_aar(data: bytes) -> tuple[list[str], list[str]]:
-    import io
+def _is_allowed_url(url: str) -> bool:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme == "https":
+        return True
+    return parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost", "::1")
 
+
+def _safe_url_label(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or "unknown"
+    name = PurePosixPath(parts.path).name or "sdk"
+    return f"{host}/{name}"
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Strip the bearer token when GitHub redirects to a signed asset host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _is_allowed_url(newurl):
+            fail(f"Refusing redirect to unsupported SDK URL: {_safe_url_label(newurl)}")
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            old = urllib.parse.urlsplit(req.full_url)
+            target = urllib.parse.urlsplit(new.full_url)
+            if (old.scheme, old.netloc) != (target.scheme, target.netloc):
+                new.remove_header("Authorization")
+        return new
+
+
+def download_sdk(url: str, token: str | None, destination_dir: Path) -> tuple[Path, str]:
+    """Fetch a private SDK artifact (ZIP or AAR) to a temporary file."""
+    if not _is_allowed_url(url):
+        fail("SDK URL must use https:// (http:// is accepted only for loopback testing).")
+    parts = urllib.parse.urlsplit(url)
+    if parts.username or parts.password:
+        fail("Do not put credentials in the SDK URL; use the BALATRO_DISCORD_SDK_TOKEN environment variable.")
+    label = _safe_url_label(url)
+    headers = {
+        "User-Agent": "balatro-portrait-mobile-discord-rpc-sdk-fetch",
+        "Accept": "application/octet-stream, */*",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    print(f"Downloading Discord SDK artifact from {label} ...")
+    temp_path = None
+    try:
+        with opener.open(urllib.request.Request(url, headers=headers), timeout=180) as response:
+            declared = response.headers.get("Content-Length")
+            if declared and declared.isdigit() and int(declared) > DOWNLOAD_LIMIT_BYTES:
+                fail("SDK artifact is unexpectedly large (>512 MB).")
+            with tempfile.NamedTemporaryFile(
+                prefix="balatro-discord-sdk-", suffix=".download", dir=str(destination_dir), delete=False
+            ) as output:
+                temp_path = Path(output.name)
+                total = 0
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > DOWNLOAD_LIMIT_BYTES:
+                        fail("Downloaded SDK artifact is unexpectedly large (>512 MB).")
+                    output.write(chunk)
+    except urllib.error.HTTPError as exc:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        fail(
+            f"Could not download SDK artifact ({label}): HTTP {exc.code}. "
+            f"Check the URL/access and {SDK_TOKEN_ENV}."
+        )
+    except urllib.error.URLError as exc:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        fail(f"Could not download SDK artifact ({label}): {exc.reason}")
+    except BaseException:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        raise
+    if temp_path is None:
+        fail(f"Could not download SDK artifact ({label}).")
+    return temp_path, label
+
+
+def inspect_aar(data: bytes) -> tuple[list[str], list[str]]:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
@@ -70,7 +161,11 @@ def inspect_aar(data: bytes) -> tuple[list[str], list[str]]:
     return sorted(set(abi_libraries)), header_candidates
 
 
-def find_single_aar(source: Path) -> tuple[bytes, str]:
+def _looks_like_aar(names: set[str]) -> bool:
+    return "AndroidManifest.xml" in names and any(name.startswith(REQUIRED_PREFIX) for name in names)
+
+
+def find_single_aar(source: Path, label: str | None = None) -> tuple[bytes, str]:
     """Return AAR bytes and a stable source-relative member/path label."""
     if source.is_dir():
         candidates = sorted(path for path in source.rglob("discord_partner_sdk.aar") if path.is_file())
@@ -83,10 +178,13 @@ def find_single_aar(source: Path) -> tuple[bytes, str]:
         return aar_path.read_bytes(), aar_path.relative_to(source).as_posix()
 
     if not source.is_file():
-        fail(f"SDK ZIP/folder not found: {source}")
+        fail(f"SDK ZIP/folder/AAR not found: {source}")
 
     try:
         with zipfile.ZipFile(source) as archive:
+            names = set(archive.namelist())
+            if _looks_like_aar(names):
+                return source.read_bytes(), label or source.name
             candidates = [
                 item for item in archive.infolist()
                 if not item.is_dir() and item.filename.endswith(AAR_SUFFIX)
@@ -112,20 +210,34 @@ def find_single_aar(source: Path) -> tuple[bytes, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sdk_source", type=Path, help="Discord Social SDK ZIP or extracted SDK folder")
+    parser.add_argument("sdk_source", nargs="?", type=Path, help="Discord Social SDK ZIP, extracted SDK folder, or discord_partner_sdk.aar")
+    parser.add_argument("--url", help=f"HTTPS URL of a private SDK artifact (ZIP or AAR). Bearer token is read from {SDK_TOKEN_ENV}.")
     parser.add_argument("--output", type=Path, default=DEFAULT_DEST, help=f"AAR output path (default: {DEFAULT_DEST})")
-    parser.add_argument("--expected-sha256", help="Optional expected SHA-256 for reproducible/pinned SDK staging")
+    parser.add_argument("--expected-sha256", help="Optional expected SHA-256 of the staged Discord AAR for reproducible/pinned staging")
     parser.add_argument("--force", action="store_true", help="Replace an already staged AAR")
     args = parser.parse_args()
 
-    sdk_source = args.sdk_source.expanduser().resolve()
+    if bool(args.sdk_source) == bool(args.url):
+        parser.error("provide exactly one of: sdk_source (ZIP/folder/AAR) or --url URL")
     output = args.output.expanduser().resolve()
-    data, source_member = find_single_aar(sdk_source)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = None
+    source_label = None
+    if args.url:
+        token = os.environ.get(SDK_TOKEN_ENV, "").strip() or None
+        temp_path, source_label = download_sdk(args.url.strip(), token, output.parent)
+        sdk_source = temp_path
+    else:
+        sdk_source = args.sdk_source.expanduser().resolve()
+    try:
+        data, source_member = find_single_aar(sdk_source, label=source_label)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
     abis, headers = inspect_aar(data)
     incoming_hash = hashlib.sha256(data).hexdigest()
     if args.expected_sha256 and incoming_hash.lower() != args.expected_sha256.strip().lower():
         fail(f"SHA-256 mismatch: expected {args.expected_sha256}, got {incoming_hash}")
-    output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() and not args.force:
         existing_hash = sha256_file(output)
         if existing_hash == incoming_hash:
@@ -137,7 +249,7 @@ def main() -> int:
     output.write_bytes(data)
     digest = sha256_file(output)
     metadata = {
-        "source": sdk_source.name,
+        "source": source_label or sdk_source.name,
         "source_member": source_member,
         "aar": output.name,
         "sha256": digest,

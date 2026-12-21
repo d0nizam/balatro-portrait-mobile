@@ -191,6 +191,104 @@ class PatchTests(unittest.TestCase):
             self.assertNotEqual(mismatch.returncode, 0)
             self.assertIn("SHA-256 mismatch", mismatch.stderr)
 
+    def test_sdk_stager_accepts_direct_aar_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            aar_path = root / "discord_partner_sdk.aar"
+            with zipfile.ZipFile(aar_path, "w") as aar:
+                aar.writestr("AndroidManifest.xml", b"<manifest/>")
+                aar.writestr("libs/discord_partner_sdk.jar", b"fake-jar")
+                aar.writestr("prefab/modules/discord_partner_sdk/include/discordpp.h", b"// header")
+                aar.writestr(
+                    "prefab/modules/discord_partner_sdk/libs/android.arm64-v8a/libdiscord_partner_sdk.so",
+                    b"fake-arm64-lib",
+                )
+            output = root / "vendor" / "discord_partner_sdk.aar"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "stage_discord_sdk.py"), str(aar_path), "--output", str(output)],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue(output.is_file())
+            metadata = json.loads(output.with_name("discord_sdk_info.json").read_text(encoding="utf-8"))
+            self.assertEqual(metadata["source"], "discord_partner_sdk.aar")
+            self.assertEqual(metadata["android_abis"], ["arm64-v8a"])
+
+    def test_sdk_stager_downloads_private_url_with_bearer_token_and_sha_pin(self):
+        import hashlib
+        import http.server
+        import threading
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            payload_buffer = io.BytesIO()
+            with zipfile.ZipFile(payload_buffer, "w") as aar:
+                aar.writestr("AndroidManifest.xml", b"<manifest/>")
+                aar.writestr("libs/discord_partner_sdk.jar", b"fake-jar")
+                aar.writestr("prefab/modules/discord_partner_sdk/include/discordpp.h", b"// header")
+                aar.writestr(
+                    "prefab/modules/discord_partner_sdk/libs/android.arm64-v8a/libdiscord_partner_sdk.so",
+                    b"fake-arm64-lib",
+                )
+            payload = payload_buffer.getvalue()
+            expected = hashlib.sha256(payload).hexdigest()
+            seen = {}
+
+            class Handler(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    seen["path"] = self.path
+                    seen["auth"] = self.headers.get("Authorization")
+                    if self.path == "/discord_partner_sdk.aar":
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/octet-stream")
+                        self.send_header("Content-Length", str(len(payload)))
+                        self.end_headers()
+                        self.wfile.write(payload)
+                    else:
+                        self.send_response(404)
+                        self.end_headers()
+
+                def log_message(self, *args):
+                    pass
+
+            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{server.server_address[1]}/discord_partner_sdk.aar"
+                output = root / "vendor" / "discord_partner_sdk.aar"
+                env = os.environ.copy()
+                env["BALATRO_DISCORD_SDK_TOKEN"] = "secret-test-token"
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "tools" / "stage_discord_sdk.py"), "--url", url,
+                     "--output", str(output), "--expected-sha256", expected],
+                    cwd=ROOT, env=env, text=True, capture_output=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(seen.get("auth"), "Bearer secret-test-token")
+                self.assertTrue(output.is_file())
+                metadata_text = output.with_name("discord_sdk_info.json").read_text(encoding="utf-8")
+                self.assertNotIn("secret-test-token", result.stdout + result.stderr + metadata_text)
+                metadata = json.loads(metadata_text)
+                self.assertEqual(metadata["source"], "127.0.0.1/discord_partner_sdk.aar")
+                self.assertEqual(metadata["sha256"], expected)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+
+    def test_private_sdk_artifact_options_are_wired(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "prepare_discord.py"), "--help"],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for flag in ("--sdk-url", "--expected-sha256"):
+            self.assertIn(flag, result.stdout)
+        wrapper = (ROOT / "tools" / "termux-build.sh").read_text(encoding="utf-8")
+        for token in ("--sdk-url", "--sdk-sha256", "BALATRO_DISCORD_SDK_URL",
+                      "BALATRO_DISCORD_SDK_TOKEN", "BALATRO_DISCORD_SDK_SHA256"):
+            self.assertIn(token, wrapper)
+
     def test_native_builder_collects_transitive_sdk_libraries_for_target_abi(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

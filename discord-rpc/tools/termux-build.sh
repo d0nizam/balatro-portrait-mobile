@@ -6,6 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 SDK_ZIP="${BALATRO_DISCORD_SDK_ZIP:-}"
+SDK_URL="${BALATRO_DISCORD_SDK_URL:-}"
+SDK_SHA256="${BALATRO_DISCORD_SDK_SHA256:-}"
 REFERENCE_APK="${BALATRO_DISCORD_REFERENCE_APK:-}"
 NDK_ROOT="${BALATRO_DISCORD_RPC_NDK:-}"
 NDK_ARCHIVE=""
@@ -25,7 +27,9 @@ Usage:
   bash discord-rpc/tools/termux-build.sh [options]
 
 Options:
-  --sdk ZIP|DIR              Official Discord Social SDK ZIP/folder from Developer Portal
+  --sdk ZIP|DIR|AAR          Local Discord Social SDK ZIP/folder/AAR (auto-detected in Downloads)
+  --sdk-url URL              Private HTTPS URL of SDK ZIP/AAR; token from BALATRO_DISCORD_SDK_TOKEN
+  --sdk-sha256 HEX           Expected SHA-256 of the staged discord_partner_sdk.aar
   --reference-apk APK        Original Balatro Portrait Mobile APK (for libc++ exact match)
   --ndk DIR                  Existing Termux Android NDK r25c root
   --ndk-archive FILE         Local Termux NDK r25c archive instead of GitHub download
@@ -49,6 +53,8 @@ EOF
 while (($#)); do
   case "$1" in
     --sdk) SDK_ZIP="$2"; shift 2 ;;
+    --sdk-url) SDK_URL="$2"; shift 2 ;;
+    --sdk-sha256) SDK_SHA256="$2"; shift 2 ;;
     --reference-apk) REFERENCE_APK="$2"; shift 2 ;;
     --ndk) NDK_ROOT="$2"; shift 2 ;;
     --ndk-archive) NDK_ARCHIVE="$2"; shift 2 ;;
@@ -85,11 +91,15 @@ if [[ ! -f "$REPO_ROOT/build.py" || ! -d "$REPO_ROOT/src" || ! -f "$REPO_ROOT/te
 fi
 
 # Convenience discovery for files copied through Android shared storage.
-if [[ -z "$SDK_ZIP" ]]; then
+# Precedence: explicit --sdk, then --sdk-url/env URL, then local files.
+if [[ -z "$SDK_ZIP" && -z "$SDK_URL" ]]; then
   for candidate in \
     "$HOME/storage/downloads/DiscordSocialSdk.zip" \
     "$HOME/storage/downloads/Discord-Social-SDK.zip" \
-    "$HOME/storage/downloads/discord_social_sdk.zip"; do
+    "$HOME/storage/downloads/discord_social_sdk.zip" \
+    "$HOME/storage/downloads"/DiscordSocialSdk*.zip \
+    "$HOME/storage/downloads"/DiscordSocialSdk*.aar \
+    "$HOME/storage/downloads"/discord_partner_sdk*.aar; do
     if [[ -f "$candidate" ]]; then SDK_ZIP="$candidate"; break; fi
   done
 fi
@@ -107,9 +117,14 @@ if [[ -z "$REFERENCE_APK" || ! -f "$REFERENCE_APK" ]]; then
   echo "The native step compares libc++_shared.so byte-for-byte before injection." >&2
   exit 1
 fi
-if [[ -z "$SDK_ZIP" && ! -f "$REPO_ROOT/discord-rpc/vendor/discord_partner_sdk.aar" ]]; then
-  echo "ERROR: Supply --sdk <official-Discord-Social-SDK.zip> or stage its AAR in discord-rpc/vendor/." >&2
-  echo "The official SDK must be downloaded by you from Discord Developer Portal." >&2
+if [[ -z "$SDK_ZIP" && -z "$SDK_URL" && ! -f "$REPO_ROOT/discord-rpc/vendor/discord_partner_sdk.aar" ]]; then
+  echo "ERROR: No Discord SDK source available." >&2
+  echo "  Local:           --sdk <DiscordSocialSdk.zip|sdk-folder|discord_partner_sdk.aar>" >&2
+  echo "                   (files in ~/storage/downloads/ are auto-detected)" >&2
+  echo "  Private artifact: --sdk-url <https-url> with BALATRO_DISCORD_SDK_TOKEN," >&2
+  echo "                   or set BALATRO_DISCORD_SDK_URL (+ optional BALATRO_DISCORD_SDK_SHA256)" >&2
+  echo "  Or stage the AAR once in discord-rpc/vendor/." >&2
+  echo "The official SDK is downloaded by the builder from Discord Developer Portal." >&2
   exit 1
 fi
 
@@ -120,7 +135,12 @@ echo "[1/4] Checking the existing Balatro build hook…"
 PREPARE=("$PYTHON_BIN" "$REPO_ROOT/discord-rpc/tools/prepare_discord.py" \
   --termux --sdk-root "$ANDROID_HOME_VALUE" --android-api "$ANDROID_API" \
   --reference-apk "$REFERENCE_APK")
-if [[ -n "$SDK_ZIP" ]]; then PREPARE+=(--sdk "$SDK_ZIP"); fi
+if [[ -n "$SDK_ZIP" ]]; then
+  PREPARE+=(--sdk "$SDK_ZIP")
+elif [[ -n "$SDK_URL" ]]; then
+  PREPARE+=(--sdk-url "$SDK_URL")
+fi
+if [[ -n "$SDK_SHA256" ]]; then PREPARE+=(--expected-sha256 "$SDK_SHA256"); fi
 if [[ -n "$NDK_ROOT" ]]; then PREPARE+=(--ndk "$NDK_ROOT"); fi
 if [[ -n "$NDK_ARCHIVE" ]]; then PREPARE+=(--ndk-archive "$NDK_ARCHIVE"); fi
 if [[ -n "$NDK_SHA256" ]]; then PREPARE+=(--ndk-sha256 "$NDK_SHA256"); fi

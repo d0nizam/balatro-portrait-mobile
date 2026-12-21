@@ -41,6 +41,10 @@ C++ runtime от NDK r25c. Build-ът сравнява `libc++_shared.so` от �
    смени default ID в мода.
 4. Изтегли официалния Discord Social SDK C++ ZIP и го запази например в
    `~/storage/downloads/DiscordSocialSdk.zip`. Не го качвай в публичния fork.
+   Можеш да подадеш и локален `.aar` файл, или — за собствен build/CI — да
+   държиш SDK-а в private repo/release asset и да го теглиш ефимерно с
+   `BALATRO_DISCORD_SDK_URL` + `BALATRO_DISCORD_SDK_TOKEN` (по избор
+   `BALATRO_DISCORD_SDK_SHA256`), виж `README_BG.md`.
 5. Копирай оригиналния Balatro Portrait Mobile APK на телефона, например като
    `~/storage/downloads/balatro-portrait-mobile.apk`. Той се използва само за
    проверка на C++ runtime-а.
@@ -87,7 +91,9 @@ bash discord-rpc/tools/termux-build.sh \
 ## Опции
 
 ```text
---sdk ZIP|DIR              Discord Social SDK ZIP или извлечена директория
+--sdk ZIP|DIR|AAR          Discord Social SDK ZIP, извлечена директория или discord_partner_sdk.aar
+--sdk-url URL              Private HTTPS URL на SDK ZIP/AAR (токен от BALATRO_DISCORD_SDK_TOKEN)
+--sdk-sha256 HEX           Очакван SHA-256 на stage-натия discord_partner_sdk.aar
 --reference-apk APK        Оригинален Balatro Portrait Mobile APK (задължителен)
 --ndk DIR                  Вече извлечен Termux NDK r25c
 --ndk-archive FILE         Локален NDK r25c архив
@@ -101,6 +107,12 @@ bash discord-rpc/tools/termux-build.sh \
 
 Ако SDK AAR вече е stage-нат в `discord-rpc/vendor/discord_partner_sdk.aar`,
 `--sdk` може да бъде пропуснат. Ако NDK r25c вече е инсталиран, подай `--ndk`.
+
+Приоритет на SDK източника: `--sdk` (локален файл/папка) → `--sdk-url`/`BALATRO_DISCORD_SDK_URL`
+→ авто-открити файлове в `~/storage/downloads/` → вече stage-нат AAR. Токенът
+за private URL се подава само през environment променливата
+`BALATRO_DISCORD_SDK_TOKEN`; не се записва в metadata/логове и се маха при
+пренасочване към друг host. Без токен URL-ът трябва да е публично достъпен.
 
 ## Използвани референтни проекти
 

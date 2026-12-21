@@ -26,6 +26,7 @@ python3 discord-rpc/tools/prepare_discord.py --sdk /path/to/DiscordSocialSdk.zip
 
 След това обикновеният `python3 build.py` инжектира Discord интеграцията преди подписване.
 Официалният SDK AAR се изтегля от Discord Developer Portal и остава в gitignored `discord-rpc/vendor/`.
+За собствен build/CI SDK-ът може да се тегли ефимерно от private repo/release asset чрез `BALATRO_DISCORD_SDK_URL` + `BALATRO_DISCORD_SDK_TOKEN` (+ `BALATRO_DISCORD_SDK_SHA256`) или `--sdk-url`/`--sdk-sha256`; токенът се чете само от environment и не се записва в repo/metadata. Локалните входове приемат ZIP, папка или директен `.aar`.
 Ако SDK не е stage-нат, стандартният upstream build продължава без Discord инжекция (`BALATRO_DISCORD_RPC=auto`).
 За задължителен build: `BALATRO_DISCORD_RPC=1`.
 
