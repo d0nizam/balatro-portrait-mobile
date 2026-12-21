@@ -2,8 +2,7 @@
 -- Discord renders Details and State separately (128 UTF-8 bytes each).
 local M = {}
 -- Public Discord Application ID bundled with the mod. It is not a secret; all
--- users share it out of the box. The settings field can override it, and an
--- empty field falls back to this value.
+-- users share it and no settings field is needed.
 local DEFAULT_APPLICATION_ID = '1584301502133051394'
 M.DEFAULT_APPLICATION_ID = DEFAULT_APPLICATION_ID
 local last_async_error = nil
@@ -179,11 +178,10 @@ function M.tick(dt, config, game_state, native, loc)
         return
     end
 
-    local app_id = tostring(config.application_id or ''):match('^%s*(.-)%s*$')
-    if app_id == '' then app_id = DEFAULT_APPLICATION_ID end
+    local app_id = DEFAULT_APPLICATION_ID
     if app_id ~= last_application_id then
-        -- Changing the Application ID creates a new native client. Force the
-        -- current activity to be published to that client immediately.
+        -- First tick (or re-init after quit) creates the native client.
+        -- Force the current activity to be published immediately.
         previous_payload = nil
         last_application_id = app_id
         last_update_at = 0

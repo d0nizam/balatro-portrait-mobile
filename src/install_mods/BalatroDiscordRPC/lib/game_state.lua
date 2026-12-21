@@ -13,14 +13,12 @@ local function get_blind_name(game, config, loc)
     local blind = game and game.blind
     local key = blind and blind.config and blind.config.blind and blind.config.blind.key
     if not key then return nil, nil end
-    if loc and config and config.language == 'en' and loc.blinds_en and loc.blinds_en[key] then
-        return loc.blinds_en[key], key
-    end
-    local translated = safe_localize_name('Blind', key)
+    local translated = loc and loc.blind_name and loc.blind_name(key, config)
+        or safe_localize_name('Blind', key)
     return translated or key:gsub('^bl_', ''):gsub('_', ' '), key
 end
 
-local function get_joker_info()
+local function get_joker_info(config, loc)
     local area = G and G.jokers
     if not area then return 0, 0, {} end
     local cards = area.cards or {}
@@ -30,7 +28,9 @@ local function get_joker_info()
     for _, card in ipairs(cards) do
         local center = card and card.config and card.config.center
         if center and center.key then
-            local name = safe_localize_name(center.set or 'Joker', center.key)
+            local set = center.set or 'Joker'
+            local name = loc and loc.name_text and loc.name_text(set, center.key, config)
+                or safe_localize_name(set, center.key)
             if name then names[#names + 1] = name end
         end
     end
@@ -73,7 +73,7 @@ function M.collect(config, loc)
     local round = game.current_round
     state.hands_left = round and tonumber(round.hands_left) or nil
     state.discards_left = round and tonumber(round.discards_left) or nil
-    state.joker_count, state.joker_capacity, state.joker_names = get_joker_info()
+    state.joker_count, state.joker_capacity, state.joker_names = get_joker_info(config, loc)
 
     if state.game_over then
         local win_ante = tonumber(game.win_ante)

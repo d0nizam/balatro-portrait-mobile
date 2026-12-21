@@ -83,27 +83,18 @@ end
 
 MOD.config_tab = function()
     local lang = localization.language(CFG)
-    local app_label = lang == 'bg' and 'Идентификатор на Discord приложението (по избор)' or 'Discord Application ID (optional)'
-    local app_hint = lang == 'bg' and 'Остави празно за ID по подразбиране' or 'Leave blank to use the default ID'
     local language_label = lang == 'bg' and 'Език на статуса' or 'Presence language'
+    local language_options = localization.language_options(CFG)
+    local language_index = localization.language_index(CFG)
 
     local nodes = {
         row({ label(lang == 'bg' and 'Discord Rich Presence за Android' or 'Discord Rich Presence for Android') }),
         row({ toggle('bdrpc_enabled', 'enabled') }),
-        row({ label(app_label) }),
-        row({ create_text_input({
-            w = 4.8,
-            max_length = 22,
-            prompt_text = app_hint,
-            ref_table = CFG,
-            ref_value = 'application_id',
-            text_scale = 0.35
-        }) }),
         row({ label(language_label) }),
         row({ create_option_cycle({
-            options = lang == 'bg' and { 'Като езика на играта', 'Български', 'Английски' } or { 'Game language', 'Bulgarian', 'English' },
+            options = language_options,
             opt_callback = 'bdrpc_set_language',
-            current_option = CFG.language == 'bg' and 2 or (CFG.language == 'en' and 3 or 1),
+            current_option = language_index,
             colour = G.C.BLUE,
             w = 4.8,
             scale = 0.8
@@ -124,11 +115,8 @@ MOD.config_tab = function()
 end
 
 G.FUNCS.bdrpc_set_language = function(args)
-    local option = args and args.to_key
     local selected = tonumber(args and args.cycle_config and args.cycle_config.current_option) or 1
-    if selected == 2 then CFG.language = 'bg'
-    elseif selected == 3 then CFG.language = 'en'
-    else CFG.language = 'game' end
+    CFG.language = localization.language_key(selected, CFG)
     presence.reset()
     SMODS.save_mod_config(MOD)
 end

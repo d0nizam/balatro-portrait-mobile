@@ -4,8 +4,8 @@
 
 - Вграден Discord Social SDK Android bridge за Balatro Portrait Mobile (`discord-rpc/native/`).
 - Steamodded Lua мод в `src/install_mods/BalatroDiscordRPC/`, който публикува състоянието на играта директно от Android устройството и се пакетира автоматично в `Game.love` от `build.py`.
-- Български Discord Rich Presence, който използва активната локализация на Balatro и fallback `bg.lua`/`en-us.lua`.
-- Вграден публичен Discord Application ID по подразбиране: модът работи без ръчно въвеждане; полето в настройките е само опционален override.
+- Discord Rich Presence, който използва активната локализация на Balatro; езикът на статуса може да е „Като езика на играта“ или всеки език от `G.LANGUAGES` (вградените езици на играта и добавените от модове през Steamodded).
+- Вграден публичен Discord Application ID: модът работи без ръчно въвеждане и без поле за Application ID в настройките.
 - Автоматичен избор в build-а: `termux-build.sh`/`build.py` питат само `Add Discord Rich Presence? [y/N]`. При „да“ `auto_setup.py` зарежда локален env файл (`~/.discord-sdk-env`/`discord-rpc/sdk.env`), намира SDK-а (Downloads/private URL/staged AAR) и reference APK-а, подготвя native bridge-а и инжектира интеграцията; при „не“ модът не се пакетира и hook-ът се изключва.
 - Java bootstrap, закачен към `org.love2d.android.GameActivity.onCreate()` чрез smali.
 - Автоматичен build hook в `_sign_apk(signer)`: APKTool decode, manifest/Activity/native injection, rebuild, DEX append, payload validation и връщане към оригиналното подписване.

@@ -1,6 +1,6 @@
 # Patch contents
 
-- Steamodded Lua mod with game-state monitoring and Bulgarian/English presence text.
+- Steamodded Lua mod with game-state monitoring and localization-aware presence text (active game language or any G.LANGUAGES entry, including mod-added languages).
 - Native C++ bridge for Discord Social SDK.
 - Java bootstrap invoked from `GameActivity.onCreate()`.
 - SDK staging and SHA-256 validation.

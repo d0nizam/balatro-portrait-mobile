@@ -29,7 +29,7 @@ local current_game = {}
 local updates = {}
 local native = {
     ensure = function(id)
-        return id == '123456789012345678' or id == presence.DEFAULT_APPLICATION_ID
+        return id == presence.DEFAULT_APPLICATION_ID
     end,
     update = function(name, details, state, timestamp)
         updates[#updates + 1] = {name, details, state, timestamp}
@@ -58,7 +58,6 @@ local localization = {
 }
 local config = {
     enabled = true,
-    application_id = '123456789012345678',
     language = 'bg',
     update_interval = 5,
     show_ante = true,
@@ -106,15 +105,9 @@ presence.reset()
 presence.tick(5, config, game_state, native, localization)
 assert(updates[#updates][4] > 0, 'timer should use a Unix timestamp when enabled')
 
--- An empty settings field falls back to the bundled public Application ID.
-config.application_id = ''
-presence.reset()
-local updates_before = #updates
-presence.tick(5, config, game_state, native, localization)
-assert(#updates == updates_before + 1, 'empty application_id should use the bundled default ID')
+-- The bundled public Application ID is always used; no settings field is needed.
 assert(type(presence.DEFAULT_APPLICATION_ID) == 'string' and #presence.DEFAULT_APPLICATION_ID >= 17,
     'bundled default Application ID should be a numeric ID')
-config.application_id = '123456789012345678'
 
 -- Large translated Joker names must not push the Discord fields over the
 -- conservative 128-byte limit or produce malformed UTF-8 endings.
@@ -142,5 +135,29 @@ presence.tick(5, config, game_state, native, localization)
 local latest = updates[#updates]
 assert(#latest[2] <= 128 and #latest[3] <= 128, 'Discord fields must not exceed 128 UTF-8 bytes')
 assert(latest[2]:sub(-3) == '…', 'truncated details should end with a complete ellipsis')
+
+-- Language selector: game languages plus languages registered by mods
+-- (G.LANGUAGES, e.g. BalatroBulgarian's SMODS.Language entry), minus helpers.
+local loc = dofile(mod_root .. 'lib/localization.lua')
+G = {
+    SETTINGS = { language = 'en-us', real_language = 'en-us' },
+    LANGUAGES = {
+        ['en-us'] = { key = 'en-us', label = 'English' },
+        ['de'] = { key = 'de', label = 'Deutsch' },
+        ['bg'] = { key = 'bg', label = 'Български' }, -- added by a Steamodded mod
+        ['all1'] = { key = 'all', label = 'English', omit = true },
+    },
+}
+local options, keys = loc.language_options({ language = 'game' })
+assert(keys[1] == 'game', 'first language option should be Game language')
+assert(#keys == 4 and #options == 4, 'language list should include game languages and the mod language')
+local seen = {}
+for _, key in ipairs(keys) do seen[key] = true end
+assert(seen['en-us'] and seen['de'] and seen['bg'], 'all game and mod languages should be listed')
+assert(not seen['all'], 'omit helper entries should be hidden')
+assert(loc.language_key(loc.language_index({ language = 'bg' }), { language = 'bg' }) == 'bg',
+    'selected language key should round-trip through the option list')
+assert(loc.t('menu', { language = 'de' }) == 'Im Hauptmenü', 'forced built-in language should use its strings')
+assert(loc.t('playing', { language = 'bg' }) == 'Играе Балатро', 'mod language strings should remain available')
 
 print('Lua syntax and presence smoke tests passed.')
