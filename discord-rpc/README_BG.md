@@ -32,6 +32,7 @@ Lua модът **не** се опитва да разговаря с Discord Gat
 | `native/` | C++20 wrapper и CMake конфигурация |
 | `android/` | Java bootstrap, извикан директно от `GameActivity.onCreate()` |
 | `tools/stage_discord_sdk.py` | Намира официалния AAR в SDK ZIP/папка/директен `.aar` или private HTTPS URL, валидира ABI и записва SHA-256 |
+| `assets/rich-presence/` | Оригинални 1024×1024 PNG икони за Discord Rich Presence (`balatro_logo`, `icon_joker`, `icon_daily`, `icon_win`, `icon_lose`) |
 | `tools/prepare_discord.py` | SDK staging и native build; има desktop и Termux режим |
 | `tools/termux_setup.py` | Подготвя ARM64 Termux packages, NDK r25c и Google `android.jar` |
 | `tools/termux-build.sh` | Една команда за Termux: setup → native build → оригинален Balatro APK build |
@@ -228,6 +229,12 @@ hook-а, така че за връщане към upstream builder просто 
 Режимът „Като езика на играта“ взема директно стойностите от `localize()`. Така се използват активните преведени „Анте“, „Пари“, „Ръце“, „Изхвърляния“, имената на блайндовете и жокерите, включително когато играта е на език, добавен от мод (напр. BalatroBulgarian).
 
 Списъкът с езици се взима динамично от `G.LANGUAGES` — това са всички вградени езици на играта плюс езиците, регистрирани от модове през Steamodded (`SMODS.Language`). При изрично избран вграден език, различен от активния език на играта, статус текстовете идват от вградените преводи на мода, а игровите термини и имената на блайндовете — от езиковия файл на избрания език.
+
+### Икони в Discord Rich Presence
+
+Модът подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). Оригиналните 1024×1024 PNG файлове са в `discord-rpc/assets/rich-presence/`.
+
+Качи ги еднократно в Discord Developer Portal → твоето приложение (`1584301502133051394`) → **Rich Presence → Art Assets** с точните имена на файловете (без `.png`): `balatro_logo`, `icon_joker`, `icon_daily`, `icon_win`, `icon_lose`. Discord ги прави с малки букви автоматично. Ако иконите още не са качени, текстът и таймерът продължават да работят, просто без картинка. Подробности: `discord-rpc/assets/rich-presence/README.md`.
 
 ## 6. Примерен статус
 

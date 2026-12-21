@@ -14,6 +14,14 @@ public:
     void SetStart(std::uint64_t) {}
 };
 
+class ActivityAssets {
+public:
+    void SetLargeImage(const char*) {}
+    void SetLargeText(const char*) {}
+    void SetSmallImage(const char*) {}
+    void SetSmallText(const char*) {}
+};
+
 class Activity {
 public:
     void SetType(ActivityTypes) {}
@@ -22,6 +30,7 @@ public:
     void SetDetails(const char*) {}
     void SetState(const char*) {}
     void SetTimestamps(const ActivityTimestamps&) {}
+    void SetAssets(const ActivityAssets&) {}
 };
 
 class ClientResult {

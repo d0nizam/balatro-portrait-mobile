@@ -75,6 +75,22 @@ class PatchTests(unittest.TestCase):
         self.assertEqual(manifest.get("icon_path"), "modicon.png")
         self.assertEqual(manifest.get("prefix"), "bdrpc")
 
+    def test_rich_presence_artwork_and_asset_keys_are_present(self):
+        import struct
+        asset_root = ROOT / "assets" / "rich-presence"
+        for name in ("balatro_logo.png", "icon_joker.png", "icon_daily.png", "icon_win.png", "icon_lose.png"):
+            data = (asset_root / name).read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", name)
+            self.assertEqual(struct.unpack(">II", data[16:24]), (1024, 1024), name)
+        presence = (MOD_ROOT / "lib" / "presence.lua").read_text(encoding="utf-8")
+        for key in ("balatro_logo", "icon_joker", "icon_daily", "icon_win", "icon_lose"):
+            self.assertIn(key, presence)
+        native = (MOD_ROOT / "lib" / "native.lua").read_text(encoding="utf-8")
+        self.assertIn("const char *small_text", native)
+        self.assertIn("large_image, large_text, small_image, small_text", presence)
+        localization = (MOD_ROOT / "lib" / "localization.lua").read_text(encoding="utf-8")
+        self.assertIn("daily_challenge", localization)
+
     def test_cpp_uses_direct_rpc_without_user_auth(self):
         source = (ROOT / "native" / "discord_rpc_bridge.cpp").read_text(encoding="utf-8")
         self.assertIn("SetApplicationId", source)
@@ -82,6 +98,10 @@ class PatchTests(unittest.TestCase):
         self.assertIn("UpdateRichPresence", source)
         self.assertIn("SetSupportedPlatforms(discordpp::ActivityGamePlatforms::Android)", source)
         self.assertIn("timestamps.SetStart(static_cast<uint64_t>(start_time_seconds))", source)
+        self.assertIn("discordpp::ActivityAssets assets;", source)
+        self.assertIn("assets.SetLargeImage(large_image)", source)
+        self.assertIn("assets.SetSmallImage(small_image)", source)
+        self.assertIn("activity.SetAssets(assets)", source)
         self.assertNotIn("* 1000ULL", source)
         self.assertNotIn("Authorize(", source)
         self.assertNotIn("Connect(", source)

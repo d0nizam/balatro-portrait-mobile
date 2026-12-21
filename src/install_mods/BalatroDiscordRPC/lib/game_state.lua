@@ -62,6 +62,7 @@ function M.collect(config, loc)
     state.game_over = (states.GAME_OVER ~= nil and state.state == states.GAME_OVER)
         or game.won == true or game.game_over == true
 
+    state.challenge = game.challenge
     state.ante = game.round_resets and tonumber(game.round_resets.ante) or nil
     state.score = tonumber(game.chips) or 0
     state.money = tonumber(game.dollars) or 0

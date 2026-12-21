@@ -164,7 +164,28 @@ local function build_payload(data, config, loc)
 
     local state = join(state_parts)
     if state == '' then state = tr('playing') end
-    return utf8_truncate(details, FIELD_LIMIT), utf8_truncate(state, FIELD_LIMIT), timestamp, tr('app_name')
+
+    -- Discord Rich Presence artwork keys (uploaded to the Discord application
+    -- in Developer Portal -> Rich Presence -> Art Assets with these exact names).
+    local large_image = 'balatro_logo'
+    local large_text = tr('app_name')
+    local small_image = 'icon_joker'
+    local small_text = tr('app_name')
+    if data.challenge == 'daily' then
+        small_image = 'icon_daily'
+        small_text = tr('daily_challenge')
+    elseif data.game_over and data.victory then
+        small_image = 'icon_win'
+        small_text = tr('victory')
+    elseif data.game_over then
+        small_image = 'icon_lose'
+        small_text = tr('defeated')
+    elseif data.paused then
+        small_text = tr('paused')
+    end
+
+    return utf8_truncate(details, FIELD_LIMIT), utf8_truncate(state, FIELD_LIMIT), timestamp, tr('app_name'),
+        large_image, utf8_truncate(large_text, FIELD_LIMIT), small_image, utf8_truncate(small_text, FIELD_LIMIT)
 end
 
 function M.tick(dt, config, game_state, native, loc)
@@ -226,15 +247,20 @@ function M.tick(dt, config, game_state, native, loc)
         last_update_at = 0
     end
 
-    local details, state, start_time, activity_name = build_payload(data, config, loc)
-    local key = activity_name .. '\n' .. details .. '\n' .. state .. '\n' .. tostring(start_time)
+    local details, state, start_time, activity_name, large_image, large_text, small_image, small_text =
+        build_payload(data, config, loc)
+    local key = table.concat({
+        tostring(activity_name), tostring(details), tostring(state), tostring(start_time),
+        tostring(large_image), tostring(large_text), tostring(small_image), tostring(small_text),
+    }, '\n')
 
     -- Resend occasionally even when values have not changed. This recovers if
     -- Discord starts after the game or its Android IPC endpoint reconnects.
     local now = os.time()
     local should_send = key ~= previous_payload or (now - last_update_at >= 60)
     if should_send then
-        local sent = native.update(activity_name, details, state, start_time)
+        local sent = native.update(activity_name, details, state, start_time,
+            large_image, large_text, small_image, small_text)
         if sent then
             previous_payload = key
             last_update_at = now

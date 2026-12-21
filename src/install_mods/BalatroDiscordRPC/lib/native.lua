@@ -27,7 +27,8 @@ diag('LuaJIT FFI AVAILABLE')
 
 local cdef_ok, cdef_error = pcall(ffi.cdef, [[
     int bdrpc_init(const char *application_id);
-    int bdrpc_update(const char *activity_name, const char *details, const char *state, long long start_time_seconds);
+    int bdrpc_update(const char *activity_name, const char *details, const char *state, long long start_time_seconds,
+                     const char *large_image, const char *large_text, const char *small_image, const char *small_text);
     void bdrpc_run_callbacks(void);
     void bdrpc_clear(void);
     void bdrpc_shutdown(void);
@@ -116,14 +117,18 @@ function M.ensure(application_id)
     return true
 end
 
-function M.update(activity_name, details, state, start_time_seconds)
+function M.update(activity_name, details, state, start_time_seconds, large_image, large_text, small_image, small_text)
     if not M.ready or not M.lib then return false end
     local ok, result = pcall(function()
         return M.lib.bdrpc_update(
             tostring(activity_name or 'Balatro'),
             tostring(details or ''),
             tostring(state or ''),
-            tonumber(start_time_seconds) or 0
+            tonumber(start_time_seconds) or 0,
+            tostring(large_image or ''),
+            tostring(large_text or ''),
+            tostring(small_image or ''),
+            tostring(small_text or '')
         )
     end)
     if not ok then

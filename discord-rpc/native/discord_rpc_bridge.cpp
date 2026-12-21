@@ -65,7 +65,8 @@ int bdrpc_init(const char* application_id) {
 }
 
 __attribute__((visibility("default")))
-int bdrpc_update(const char* activity_name, const char* details, const char* state, long long start_time_seconds) {
+int bdrpc_update(const char* activity_name, const char* details, const char* state, long long start_time_seconds,
+                 const char* large_image, const char* large_text, const char* small_image, const char* small_text) {
     if (!g_initialized || !g_client) {
         g_last_error = "Discord SDK is not initialized";
         return 0;
@@ -83,6 +84,21 @@ int bdrpc_update(const char* activity_name, const char* details, const char* sta
         activity.SetName(activity_name != nullptr && *activity_name != '\0' ? activity_name : "Balatro");
         activity.SetDetails(details != nullptr ? details : "Играе Балатро");
         activity.SetState(state != nullptr ? state : "В играта");
+
+        const bool has_large = large_image != nullptr && *large_image != '\0';
+        const bool has_small = small_image != nullptr && *small_image != '\0';
+        if (has_large || has_small) {
+            discordpp::ActivityAssets assets;
+            if (has_large) {
+                assets.SetLargeImage(large_image);
+                if (large_text != nullptr && *large_text != '\0') assets.SetLargeText(large_text);
+            }
+            if (has_small) {
+                assets.SetSmallImage(small_image);
+                if (small_text != nullptr && *small_text != '\0') assets.SetSmallText(small_text);
+            }
+            activity.SetAssets(assets);
+        }
 
         if (start_time_seconds > 0) {
             discordpp::ActivityTimestamps timestamps;

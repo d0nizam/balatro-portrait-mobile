@@ -31,8 +31,8 @@ local native = {
     ensure = function(id)
         return id == presence.DEFAULT_APPLICATION_ID
     end,
-    update = function(name, details, state, timestamp)
-        updates[#updates + 1] = {name, details, state, timestamp}
+    update = function(name, details, state, timestamp, large_image, large_text, small_image, small_text)
+        updates[#updates + 1] = {name, details, state, timestamp, large_image, large_text, small_image, small_text}
         return true
     end,
     clear = function() end,
@@ -99,6 +99,10 @@ assert(updates[1][2] == 'Анте 8 · Голям блайнд', 'translated bli
 assert(updates[1][3]:find('Резултат', 1, true), 'Bulgarian score should be present')
 assert(updates[1][3]:find('Изхвърляния', 1, true), 'Bulgarian discard label should be present')
 assert(updates[1][4] == 0, 'timer should be hidden when disabled')
+assert(updates[1][5] == 'balatro_logo', 'large image asset key should be sent')
+assert(type(updates[1][6]) == 'string' and #updates[1][6] >= 2, 'large image tooltip should be sent')
+assert(updates[1][7] == 'icon_joker', 'default small image asset key should be sent')
+assert(type(updates[1][8]) == 'string' and #updates[1][8] >= 2, 'small image tooltip should be sent')
 
 config.show_elapsed = true
 presence.reset()
