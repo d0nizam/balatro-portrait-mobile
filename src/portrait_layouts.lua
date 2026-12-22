@@ -1322,6 +1322,45 @@ local function lift_tutorial(ot)
   end
 end
 
+--Nothing of a tutorial may leave the screen. The bubble, the panel and the button
+--hang off the character, so whatever takes any of them past an edge (a step placed
+--too high, a lift with no room for it: Jimbo's head was cut off) moves the
+--character back by that much. Worked out from the step's own place every frame, so
+--a longer bubble or the next step starts afresh.
+local TUTORIAL_MARGIN = 0.3
+local function keep_tutorial_on_screen(ot)
+  local J = ot.Jimbo
+  local a, major = J and J.alignment, J and J.role and J.role.major
+  if not (a and a.offset and major and J.role.role_type == 'Minor') then return end
+  local own = J.portrait_place
+  if not own or own.offset ~= a.offset then
+    own = {x = a.offset.x, y = a.offset.y, offset = {x = a.offset.x, y = a.offset.y}}
+    J.portrait_place, a.offset = own, own.offset
+  end
+  J:align_to_major()
+
+  -- The whole of it, measured from the character.
+  local x1, y1, x2, y2 = 0, 0, J.T.w, J.T.h
+  for _, box in pairs({J.children.speech_bubble or false, J.children.button or false, ot.content or false}) do
+    local x, y, at = 0, 0, box
+    while at and at ~= J and at.role do
+      x, y, at = x + at.role.offset.x, y + at.role.offset.y, at.role.major
+    end
+    if box and at == J and not box.REMOVED then
+      x1, y1 = math.min(x1, x), math.min(y1, y)
+      x2, y2 = math.max(x2, x + box.T.w), math.max(y2, y + box.T.h)
+    end
+  end
+
+  local x = major.T.x + J.role.offset.x - (a.offset.x - own.x)
+  local y = major.T.y + J.role.offset.y - (a.offset.y - own.y)
+  local function shift(low, high, first, last) return math.max(first - low, math.min(0, last - high)) end
+  local dx = shift(x + x1, x + x2, TUTORIAL_MARGIN, G.ROOM.T.w - TUTORIAL_MARGIN)
+  local dy = shift(y + y1, y + y2, TUTORIAL_MARGIN, portrait_screen_bottom() - TUTORIAL_MARGIN)
+  a.offset.x, a.offset.y = own.x + dx, own.y + dy
+  J:align_to_major()
+end
+
 local portrait_game_update = Game.update
 function Game:update(dt)
   portrait_game_update(self, dt)
@@ -1329,6 +1368,7 @@ function Game:update(dt)
   if G.F_PORTRAIT and ot and not ot.REMOVED then
     stack_tutorial(ot)
     lift_tutorial(ot)
+    keep_tutorial_on_screen(ot)
   end
   if G.F_PORTRAIT and ot and not ot.REMOVED and not ot.portrait_covered and ot.UIRoot and G.ROOM and G.ROOM.T then
     ot.portrait_covered = true
@@ -1338,7 +1378,26 @@ function Game:update(dt)
       ot.UIRoot.config.minw = math.max(ot.T.w, G.ROOM.T.w + 4)
       ot:recalculate()
     end
+    -- The game's own holds Skip in a row as wide as the room: flush with the edge
+    -- of the screen, where the CRT curve took its end.
+    local row = ot.UIRoot.children[1]
+    if row and row.config.minw == G.ROOM.T.w then
+      row.config.minw = G.ROOM.T.w - 2*TUTORIAL_MARGIN
+      ot:recalculate()
+      ot.alignment.prev_type = nil
+    end
   end
+end
+
+--Steamodded adds its version to the title screen after the game has made it, and
+--the inset it gets with the menu came seconds later: until then its end was cut off.
+local portrait_main_menu = Game.main_menu
+function Game:main_menu(...)
+  portrait_main_menu(self, ...)
+  G.E_MANAGER:add_event(Event({blockable = false, blocking = false, func = function()
+    portrait_inset_title_labels()
+    return true
+  end}))
 end
 
 --Steamodded's badge is made 4.4 tiles wide and, to make room for it, eases the

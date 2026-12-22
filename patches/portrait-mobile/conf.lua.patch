@@ -1,6 +1,6 @@
 --- a/conf.lua
 +++ b/conf.lua
-@@ -1,6 +1,91 @@
+@@ -1,6 +1,95 @@
  _RELEASE_MODE = true
  _DEMO = false
  
@@ -20,11 +20,14 @@
 +local function _fit_boot_screen(fn)
 +    if type(fn) ~= 'function' or _wrapped_boot_timers[fn] then return fn end
 +    local wrapper = function(...)
-+        local ok_mode, w, h = pcall(love.window.getMode)
-+        if not (ok_mode and w and h and h > w) then return fn(...) end
-+
++        -- In the units love.graphics draws in. On Android love.window.getMode gives
++        -- pixels, and measured by those every phone was wide enough: 1080 px are
++        -- 384 units. A loader that measures with it gets the same answer meanwhile.
++        local w, h = love.graphics.getDimensions()
++        if h <= w then return fn(...) end
 +        local scale = math.min(1, (w - 12)/_boot_screen_design_w)
-+        if scale >= 1 then return fn(...) end
++        local real_mode = love.window.getMode
++        love.window.getMode = function() return w, h, select(3, real_mode()) end
 +
 +        love.graphics.push()
 +        love.graphics.translate(w/2, h/2)
@@ -55,6 +58,7 @@
 +        local ok, err = pcall(fn, ...)
 +
 +        love.graphics.print = real_print
++        love.window.getMode = real_mode
 +        love.graphics.pop()
 +        if not ok then error(err, 0) end
 +    end
@@ -92,7 +96,7 @@
  function love.conf(t)
  	t.console = not _RELEASE_MODE
  	t.title = 'Balatro'
-@@ -8,4 +93,23 @@
+@@ -8,4 +97,23 @@
      t.window.height = 0
  	t.window.minwidth = 100
  	t.window.minheight = 100

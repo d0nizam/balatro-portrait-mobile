@@ -808,31 +808,22 @@
      (G.STATE == G.STATES.PLANET_PACK or G.STATE == G.STATES.STANDARD_PACK or G.STATE == G.STATES.BUFFOON_PACK or (G.hand and (G.hand.cards[1] or (G.hand.config.card_limit <= 0)))) then 
          e.config.colour = G.C.GREY
          e.config.button = 'skip_booster'
-@@ -2252,11 +2404,22 @@
+@@ -2252,11 +2404,14 @@
  
    G.FUNCS.show_infotip = function(e)
      if e.config.ref_table then 
-+      local info_align, info_offset = 'cl', {x=-0.03,y=0}
-+      if get_portrait_side_tooltip_config then
-+        info_align, info_offset = get_portrait_side_tooltip_config(e)
-+      end
        e.children.info = UIBox{
          definition = {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.02}, nodes=e.config.ref_table},
--        config = {offset = {x=-0.03,y=0}, align = 'cl', parent = e}
-+        config = {offset = info_offset, align = info_align, parent = e, can_collide = false}
+         config = {offset = {x=-0.03,y=0}, align = 'cl', parent = e}
        }
        e.children.info:align_to_major()
 +      e.children.info.states.collide.can = false
 +      e.children.info.states.drag.can = false
-+      if fit_portrait_side_tooltip then
-+        fit_portrait_side_tooltip(e.children.info, e)
-+      elseif prepare_portrait_popup_fit then
-+        prepare_portrait_popup_fit(e.children.info)
-+      end
++      if portrait_add_infotip then portrait_add_infotip(e) end
        e.config.ref_table = nil
      end
    end
-@@ -2449,6 +2612,7 @@
+@@ -2449,6 +2604,7 @@
      G.SETTINGS.COMP.submission_name = true
      if G.MAIN_MENU_UI then G.MAIN_MENU_UI:remove() end
      if G.PROFILE_BUTTON then G.PROFILE_BUTTON:remove() end
@@ -840,7 +831,7 @@
      set_main_menu_UI()
      G:save_progress()
      G.FILE_HANDLER.force = true
-@@ -2458,6 +2622,7 @@
+@@ -2458,6 +2614,7 @@
      G.SETTINGS.COMP.name = ''
      if G.MAIN_MENU_UI then G.MAIN_MENU_UI:remove() end
      if G.PROFILE_BUTTON then G.PROFILE_BUTTON:remove() end
@@ -848,7 +839,7 @@
      set_main_menu_UI()
    end
  
-@@ -2739,10 +2904,14 @@
+@@ -2739,10 +2896,14 @@
    end
  
    G.FUNCS.blind_choice_handler = function(e)
@@ -866,7 +857,7 @@
  
            local _blind_choice = G.blind_select_opts[string.lower(e.config.id)]
            local _top_button = e.UIBox:get_UIE_by_ID('select_blind_button')
-@@ -2759,7 +2928,11 @@
+@@ -2759,7 +2920,11 @@
              _border.parent.config.outline_colour = G.C.UI.TRANSPARENT_DARK
              _border.config.outline_colour = _border.config.outline and _border.config.outline_colour or get_blind_main_colour(e.config.id)
              _border.config.outline = 1.5
@@ -879,7 +870,7 @@
              if _tag and _tag_container then 
                _tag_container.children[2].config.draw_after = false
                _tag_container.children[2].config.colour = G.C.BLACK
-@@ -2788,16 +2961,23 @@
+@@ -2788,16 +2953,23 @@
              _border.parent.config.outline_colour = nil
              _border.config.outline_colour = nil
              _border.config.outline = nil
@@ -910,7 +901,7 @@
                  _blind_choice.children.alert = UIBox{
                    definition = create_UIBox_card_alert({text_rot = -0.35, no_bg = true,text = localize('k_skipped_cap'), bump_amount = 1, scale = 0.9, maxw = 3.4}),
                    config = {
-@@ -2830,9 +3010,11 @@
+@@ -2830,9 +3002,11 @@
      if (e.states.hover.is or e.parent.states.hover.is) and (e.created_on_pause == G.SETTINGS.paused) and
        not e.parent.children.alert then
          local _sprite = e.config.ref_table:get_uibox_table()
@@ -923,7 +914,7 @@
            major = e.parent,
            instance_type = 'POPUP'},
        }
-@@ -2840,6 +3022,7 @@
+@@ -2840,6 +3014,7 @@
        play_sound('paper1', math.random()*0.1 + 0.55, 0.42)
        play_sound('tarot2', math.random()*0.1 + 0.55, 0.09)
        e.parent.children.alert.states.collide.can = false
@@ -931,7 +922,7 @@
      elseif e.parent.children.alert and
      ((not e.states.collide.is and not e.parent.states.collide.is) or (e.created_on_pause ~= G.SETTINGS.paused)) then
        e.parent.children.alert:remove()
-@@ -2917,35 +3100,65 @@
+@@ -2917,35 +3092,65 @@
          trigger = 'immediate',
          func = function()
            play_sound('other1')
@@ -1004,7 +995,7 @@
          
          G.E_MANAGER:add_event(Event({blocking = false, trigger = 'after', delay = 0.5,func = function()
              G.CONTROLLER.locks.boss_reroll = nil
-@@ -3054,7 +3267,6 @@
+@@ -3054,7 +3259,6 @@
          }))
          play_sound("coin7")
          G.VIBRATION = G.VIBRATION + 1
@@ -1012,7 +1003,7 @@
        end
        ease_chips(0)
        if G.GAME.round_resets.blind_states.Boss == 'Defeated' then 
-@@ -3312,3 +3524,43 @@
+@@ -3312,3 +3516,43 @@
      end
    }))
  end

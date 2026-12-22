@@ -53,6 +53,9 @@ jobs:
       - name: Discord status and settings tab
         run: luajit tests/discord_test.lua
 
+      - name: Loading screen, tutorial and description bubbles
+        run: luajit tests/screen_test.lua
+
   discord-rpc:
     name: Discord RPC tests
     runs-on: ubuntu-latest

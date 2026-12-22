@@ -20,6 +20,14 @@ On top of 1.0.8 of the original project.
   Mods are in `Documents/Balatro/ASET/Mods`, where Balatro Mod Manager finds them.
 - With a save in both places the app asks which one to keep, and the other goes to
   `Documents/Balatro/backups`.
+- **The loading screen fits the phone.** It was measured in pixels and drawn in units of the
+  screen's density, so on Android Steamodded's picture and status line ran off both sides,
+  and the game's own bar was off the screen altogether.
+- **The bubbles of a description never cover each other.** What a Gold Card or a seal does
+  is put beside the description, which makes room for it, or above or under it where the
+  screen is too narrow for both.
+- **The tutorial stays on the screen**: Jimbo, what he says and the buttons. Skip and
+  Steamodded's version on the title screen no longer touch the edge.
 - **The Wheel's chance is not doubled with Steamodded** (#16).
 - Android's backup leaves out mods and the launcher's game, which do not fit in its 25 MB.
 - Apktool 3.0.3 and Java 21.0.12 on a PC. A tool that is out of date in

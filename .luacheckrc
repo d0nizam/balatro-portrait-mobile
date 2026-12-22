@@ -38,7 +38,7 @@ globals = {
 }
 
 read_globals = {
-    "CardArea", "DynaText", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
+    "CardArea", "DynaText", "Event", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
     "create_UIBox_hand_preview", "darken", "get_stake_sprite", "localize", "prep_draw",
     "scale_number", "utf8",
     "create_option_cycle", "create_toggle", "number_format",
