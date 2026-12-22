@@ -1400,6 +1400,58 @@ def _patch_external_storage(apk_out):
         raise RuntimeError("liblove.so not found in APK")
 
 
+# BALATRO_ANDROID_AUTO_BACKUP_PATCH
+
+def patch_manifest_android_backup(manifest):
+    """Keep app backup enabled while pointing Android at selective backup rules."""
+    match = re.search(r"<application\b[^>]*>", manifest, re.DOTALL)
+    if not match:
+        raise RuntimeError("manifest: <application> element not found")
+
+    tag = match.group(0)
+    attributes = {
+        "android:allowBackup": "true",
+        "android:fullBackupContent": "@xml/balatro_backup_rules",
+        "android:dataExtractionRules": "@xml/balatro_data_extraction_rules",
+    }
+    for name, value in attributes.items():
+        pattern = re.compile(
+            r"(\s" + re.escape(name) + r"\s*=\s*)([\"'])(.*?)(\2)",
+            re.DOTALL,
+        )
+        if pattern.search(tag):
+            tag = pattern.sub(
+                lambda m: m.group(1) + '"' + value + '"',
+                tag,
+                count=1,
+            )
+        else:
+            tag = tag[:-1].rstrip() + f' {name}="{value}">'
+
+    return manifest[:match.start()] + tag + manifest[match.end():]
+
+def _patch_android_backup(apk_out):
+    """Add version-specific rules that keep old mod copies out of Android backup."""
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    source_dir = os.path.join(script_dir, "tools", "external-storage", "res", "xml")
+    target_dir = os.path.join(apk_out, "res", "xml")
+    os.makedirs(target_dir, exist_ok=True)
+
+    for name in ("balatro_backup_rules.xml", "balatro_data_extraction_rules.xml"):
+        source = os.path.join(source_dir, name)
+        target = os.path.join(target_dir, name)
+        if not os.path.isfile(source):
+            raise RuntimeError(f"Android backup rule source not found: {source}")
+        shutil.copyfile(source, target)
+
+    manifest_path = os.path.join(apk_out, "AndroidManifest.xml")
+    with open(manifest_path, "r", encoding="utf-8") as fh:
+        manifest = fh.read()
+    manifest = patch_manifest_android_backup(manifest)
+    with open(manifest_path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(manifest)
+
+
 def build_apk(profiler=None):
     """Download tools, package, and sign the always-Lovely Android APK."""
     game_love_src = os.path.abspath("Game.love")
@@ -1468,6 +1520,8 @@ def build_apk(profiler=None):
         print("  [Lovely] Keyboard watch and haptic power patched.")
 
         _patch_external_storage(apk_out)
+        _patch_android_backup(apk_out)
+        print("  [Backup] Legacy mod folders excluded from Android Auto Backup.")
         print("  [Lovely] Saves and mods go to Documents/Balatro/game/save on Android 11+.")
 
         # Icons
