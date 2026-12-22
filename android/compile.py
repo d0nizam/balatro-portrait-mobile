@@ -45,7 +45,7 @@ def main():
         # apktool disassembles any APK, also one with nothing but the code in it.
         with zipfile.ZipFile(at("code.apk"), "w") as z:
             z.write(os.path.join(at("dex"), "classes.dex"), "classes.dex")
-        subprocess.run(["java", "-jar", args.apktool, "-q", "d", "-f", "-r", "-o", at("out"), at("code.apk")], check=True)
+        subprocess.run(["java", "-jar", args.apktool, "d", "-f", "-r", "-o", at("out"), at("code.apk")], check=True)
 
         for old in glob.glob(os.path.join(SMALI, "Portrait*.smali")):
             os.remove(old)

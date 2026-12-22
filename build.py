@@ -53,6 +53,7 @@ import tarfile
 import time
 import urllib.request
 import zipfile
+from email.utils import parsedate_to_datetime
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Constants
@@ -101,20 +102,23 @@ JAVA_BIN = os.path.join(JDK_DIR, "bin", "java")  # resolved after JDK extraction
 IS_TERMUX = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files/usr")
 
 if os.name == "nt":
-    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-windows-x64.zip"
-    JDK_SHA256 = "d1c5a1c674bf472838c4d63c46c2e23a8efd399362e40abebd4eee4988bc2130"
+    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-windows-x64.zip"
+    JDK_SHA256 = "bf27a5d6298c736af8daf5b8c883098e83291446e5766118d8a5ea6a2617195d"
 elif platform.system() == "Darwin":
     if platform.machine() == "arm64":
-        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-macos-aarch64.tar.gz"
-        JDK_SHA256 = "489c96c8a4d3592811d1907346c05b75c12642729f83576982b9f62d0aafc672"
+        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-macos-aarch64.tar.gz"
+        JDK_SHA256 = "56f338a3c6af071649047e78f2d31a2ca97c57be6c1b2c213823acb016463ee1"
     else:
-        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-macos-x64.tar.gz"
-        JDK_SHA256 = "cf7d2c967088ac71b29cf28ad791a071bbf2c1dab333dd73dc0e791cb974c1f6"
+        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-macos-x64.tar.gz"
+        JDK_SHA256 = "9b06efd99de047f2aba42ea0804854e51b69ed633e995730aef049adac62cb98"
 else:
-    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-linux-x64.tar.gz"
-    JDK_SHA256 = "b535a58db80aeb5cc0d5e85ae6cb3f621d7f269ca1b36832f1aed3842cede4f4"
+    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-linux-x64.tar.gz"
+    JDK_SHA256 = "f2a84ad31ebeaf3a26252dd86a4a8e1b74aefb6bfc8e55fd20190110d1353c0f"
 
-APKTOOL_URL    = "https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar"
+# Termux stays on 2.9.3: there apktool runs with an aapt2 of its own (below), and 3.x takes
+# other options for that and expects a newer aapt2 than the one there is for ARM.
+APKTOOL_VERSION = "2.9.3" if IS_TERMUX else "3.0.3"
+APKTOOL_URL    = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
 SIGNING_KEYSTORE = "portrait-debug.keystore"
 SIGNER_URL     = "https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar"
 PATCH_URL      = "https://github.com/blake502/balatro-apk-maker/releases/download/Additional-Tools-1.0/Balatro-APK-Patch.zip"
@@ -147,7 +151,8 @@ IOS_BUNDLE_ID = "org.htf65jud.balatro"
 
 TOOL_SHA256 = {
     JDK_URL:      JDK_SHA256,
-    APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4",
+    APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4" if IS_TERMUX else
+                  "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423",
     SIGNER_URL:   "e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d619bba1d835",
     PATCH_URL:    "efa47e113b15b2963a193ff6b988544f58e0dab26a75b439943d55dba0f5b489",
     IOS_BASE_URL: "1b7a060dc06f7d3ea54fd24f04ff9fcedde7a0e3539c96bfee175499b723f661",
@@ -328,11 +333,31 @@ def _verify_download(url, dest):
         sys.exit(1)
 
 
+def _is_current(url, dest):
+    """Whether the file on disk is the one to use. A pinned one has the right hash; one
+    that is not (Lovely's base APK is rebuilt in place) is the one the server has now."""
+    if url in TOOL_SHA256:
+        return _sha256_of(dest) == TOOL_SHA256[url]
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}, method="HEAD")
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            size = int(resp.headers.get("Content-Length", 0))
+            changed = resp.headers.get("Last-Modified")
+    except (OSError, ValueError):
+        return True  # no network: what is here will do
+    if size and size != os.path.getsize(dest):
+        return False
+    return not changed or parsedate_to_datetime(changed).timestamp() <= os.path.getmtime(dest)
+
+
 def _download(url, dest):
+    """Returns whether anything was downloaded."""
     if os.path.exists(dest):
-        print(f"  Already downloaded: {os.path.basename(dest)}")
-        _verify_download(url, dest)
-        return
+        if _is_current(url, dest):
+            print(f"  Already downloaded: {os.path.basename(dest)}")
+            return False
+        print(f"  A newer {os.path.basename(dest)} is out.")
+        os.remove(dest)
     print(f"  Downloading {os.path.basename(dest)} ...")
     tmp = dest + ".part"
     try:
@@ -361,6 +386,7 @@ def _download(url, dest):
         print(f"\n  ERROR: could not download {url}: {exc}")
         sys.exit(1)
     _verify_download(url, dest)
+    return True
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -869,7 +895,8 @@ def _setup_jdk():
         return
 
     archive = os.path.join(WORKDIR, "openjdk.zip" if os.name == "nt" else "openjdk.tar.gz")
-    _download(JDK_URL, archive)
+    if _download(JDK_URL, archive) and os.path.exists(JDK_DIR):
+        shutil.rmtree(JDK_DIR)
 
     if not os.path.exists(JDK_DIR):
         print("  Extracting JDK ...")
