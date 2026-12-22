@@ -2,7 +2,7 @@
 
 All notable changes to Balatro Portrait Mobile.
 
-## 1.0.8-d0nizam.1
+## v1.0.8-d0nizam.1
 
 On top of 1.0.8 of the original project.
 
