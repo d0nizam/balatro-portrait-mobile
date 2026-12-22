@@ -1270,6 +1270,136 @@ def _patch_love_vibrate(apk_out):
         f.write(smali)
 
 
+EXTERNAL_STORAGE_SMALI = (
+    ("org", "love2d", "android", "PortraitExternalStorage.smali"),
+    ("org", "love2d", "android", "PortraitStorageGate.smali"),
+)
+EXTERNAL_STORAGE_GATE = "org.love2d.android.PortraitStorageGate"
+EXTERNAL_STORAGE_GAMEACTIVITY_CALL = (
+    "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->ensure(Landroid/content/Context;)V\n"
+)
+
+
+def patch_manifest_external_storage(manifest):
+    """Add all-files access and hand the launcher role to the storage gate.
+
+    Android 11+ needs MANAGE_EXTERNAL_STORAGE before an app may write to the
+    shared Documents folder. The gate asks for it, prepares the save folder,
+    then starts GameActivity.
+    """
+    if EXTERNAL_STORAGE_GATE in manifest:
+        return manifest
+    if "android.permission.MANAGE_EXTERNAL_STORAGE" not in manifest:
+        anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
+        if anchor not in manifest:
+            raise RuntimeError("manifest: RECORD_AUDIO permission not found")
+        manifest = manifest.replace(
+            anchor,
+            anchor + '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n',
+            1,
+        )
+    launcher = re.compile(
+        r'\s*<intent-filter>\s*'
+        r'<action android:name="android\.intent\.action\.MAIN"/>\s*'
+        r'<category android:name="android\.intent\.category\.LAUNCHER"/>\s*'
+        r'<category android:name="tv\.ouya\.intent\.category\.GAME"/>\s*'
+        r'</intent-filter>'
+    )
+    manifest, count = launcher.subn("", manifest, count=1)
+    if count != 1:
+        raise RuntimeError("manifest: GameActivity launcher filter not found")
+    gate = (
+        '        <activity android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"'
+        ' android:exported="true" android:label="Balatro" android:name="org.love2d.android.PortraitStorageGate"'
+        ' android:screenOrientation="portrait" android:theme="@android:style/Theme.Translucent.NoTitleBar">\n'
+        '            <intent-filter>\n'
+        '                <action android:name="android.intent.action.MAIN"/>\n'
+        '                <category android:name="android.intent.category.LAUNCHER"/>\n'
+        '                <category android:name="tv.ouya.intent.category.GAME"/>\n'
+        '            </intent-filter>\n'
+        '        </activity>\n'
+    )
+    anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
+    if anchor not in manifest:
+        raise RuntimeError("manifest: saves provider anchor not found")
+    return manifest.replace(anchor, gate + anchor, 1)
+
+
+def patch_gameactivity_external_storage(smali):
+    """Run the external save setup before GameActivity's super.onCreate()."""
+    if "PortraitExternalStorage;->ensure" in smali:
+        return smali
+    signature = ".method protected onCreate(Landroid/os/Bundle;)V"
+    start = smali.find(signature)
+    if start == -1:
+        raise RuntimeError(f"{signature} not found")
+    header = re.compile(r"(?m)^\s+\.(?:locals|registers)\s+\d+\s*$").search(smali, start)
+    if not header:
+        raise RuntimeError(f"{signature} has no .locals/.registers header")
+    return smali[:header.end()] + EXTERNAL_STORAGE_GAMEACTIVITY_CALL + smali[header.end():]
+
+
+LOVE_MOD_DIR_OLD = b"/save/ASET/Mods\x00"
+LOVE_MOD_DIR_NEW = b"/save/game/Mods\x00"
+
+
+def patch_love_mod_dir(path):
+    """Point Lovely at Mods/ inside the save folder instead of save/ASET/Mods.
+
+    liblove builds LOVELY_MOD_DIR from SDL_AndroidGetInternalStoragePath() plus
+    the string patched here. The two paths have the same length, so the patch
+    is an in-place byte swap. Idempotent.
+    """
+    with open(path, "rb") as f:
+        data = f.read()
+    old = data.count(LOVE_MOD_DIR_OLD)
+    new = data.count(LOVE_MOD_DIR_NEW)
+    if old == 0 and new == 1:
+        return
+    if old != 1:
+        raise RuntimeError(
+            f"{path}: expected one {LOVE_MOD_DIR_OLD!r}, found {old} (patched: {new})"
+        )
+    data = data.replace(LOVE_MOD_DIR_OLD, LOVE_MOD_DIR_NEW, 1)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def _patch_external_storage(apk_out):
+    """Store saves and mods in Documents/Balatro/game/save on Android 11+."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "smali")
+    for parts in EXTERNAL_STORAGE_SMALI:
+        rel = os.path.join(*parts)
+        dst = os.path.join(apk_out, "smali", rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy(os.path.join(src, rel), dst)
+
+    manifest_path = os.path.join(apk_out, "AndroidManifest.xml")
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = f.read()
+    manifest = patch_manifest_external_storage(manifest)
+    with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(manifest)
+
+    smali_path = os.path.join(apk_out, "smali", "org", "love2d", "android", "GameActivity.smali")
+    with open(smali_path, "r", encoding="utf-8") as f:
+        smali = f.read()
+    smali = patch_gameactivity_external_storage(smali)
+    with open(smali_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(smali)
+
+    lib_root = os.path.join(apk_out, "lib")
+    patched = 0
+    if os.path.isdir(lib_root):
+        for abi in sorted(os.listdir(lib_root)):
+            lib = os.path.join(lib_root, abi, "liblove.so")
+            if os.path.isfile(lib):
+                patch_love_mod_dir(lib)
+                patched += 1
+    if not patched:
+        raise RuntimeError("liblove.so not found in APK")
+
+
 def build_apk(profiler=None):
     """Download tools, package, and sign the always-Lovely Android APK."""
     game_love_src = os.path.abspath("Game.love")
@@ -1337,6 +1467,9 @@ def build_apk(profiler=None):
         _patch_love_vibrate(apk_out)
         print("  [Lovely] Keyboard watch and haptic power patched.")
 
+        _patch_external_storage(apk_out)
+        print("  [Lovely] Saves and mods go to Documents/Balatro/game/save on Android 11+.")
+
         # Icons
         for density in ["hdpi","mdpi","xhdpi","xxhdpi","xxxhdpi"]:
             src = os.path.join(WORKDIR, "res", f"drawable-{density}", "love.png")
@@ -1366,10 +1499,10 @@ def build_apk(profiler=None):
 
     print()
     print("  Mod installation:")
-    print("  1. Launch the game once")
-    print("  2. Put mod folders in ASET/Mods/")
+    print("  1. Launch the game once and allow all files access")
+    print("  2. Put mod folders in Documents/Balatro/game/save/Mods/")
     print("  3. Restart the game")
-    print("  See docs/MODDING.md for no-root, root, and ADB paths.")
+    print("  See docs/MODDING.md for paths and older-Android notes.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -57,9 +57,15 @@ leading number on a `1-meta.jkr` snapshot is the profile slot). By hand, just
 rename `Saved Games/1-meta.jkr/Data.bin` to `meta.jkr` and the profile one to
 `profile.jkr`. A desktop save already has plain `1/meta.jkr`, `1/profile.jkr`.
 
-**2. Drop them into the portrait app at `game/<slot>/`.**
+**2. Drop them into the portrait app's save folder under `<slot>/`.**
 
-No root (Material Files / SAF):
+On Android 11 and newer:
+
+1. Launch the portrait app once, allow **All files access**, then close it.
+2. Open `Documents/Balatro/game/save/` in any file manager.
+3. Open `1/` (create the `1` folder if needed) and paste the two `.jkr` files.
+
+On Android 10 and older, no root (Material Files / SAF):
 
 1. Launch the portrait app once so the save folders exist, then close it.
 2. Install [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files).
@@ -67,25 +73,38 @@ No root (Material Files / SAF):
    -> **Use this folder**.
 4. Open `game/1/` (create the `1` folder if needed) and paste the two `.jkr` files.
 
-Root:
+Root (any Android version):
+
+```text
+/storage/emulated/0/Documents/Balatro/game/save/1/
+```
+
+or, on Android 10 and older:
 
 ```text
 /data/user/0/com.unofficial.balatro/files/save/game/1/
 ```
 
-Copy the files there, then fix ownership/labels so the app can read them (match
+On the private path, fix ownership/labels so the app can read the files (match
 the surrounding files, e.g. `chown -R u0_aNNN:u0_aNNN` and `restorecon`).
 
 **3.** Launch and load profile 1. Your unlocks and progression should be there.
 
 ## Before you uninstall
 
-Uninstalling the portrait app deletes its save. To keep it, open the app's
-storage as in step 2 above, copy the `game` folder somewhere else, such as
-`Download`, and put it back the same way after installing again.
+On Android 11 and newer, saves and mods live in
+`Documents/Balatro/game/save/`, so uninstalling the portrait app leaves them in
+place for the next install.
 
-> Mods live in `ASET/Mods/`, saves live in `game/<slot>/`. Different folders,
-> don't mix them. See [MODDING.md](MODDING.md) for the mod side.
+On Android 10 and older, uninstalling the portrait app deletes its private save.
+To keep it, open the app's storage as in step 2 above, copy the `game` folder
+somewhere else, such as `Download`, and put it back the same way after
+installing again.
+
+> Mods live in `Mods/` inside the save folder on Android 11+ (or
+> `files/save/game/Mods/` on Android 10 and older); saves live in `<slot>/`
+> (or `game/<slot>/` on the private path). Don't mix them. See
+> [MODDING.md](MODDING.md) for the mod side.
 
 The Takeout route was documented by the community in
 an issue before the 1.0.0 reboot.

@@ -82,6 +82,7 @@ jobs:
       - name: Patch tool and patches
         run: |
           python tests/patches_test.py
+          python tests/external_storage_test.py
           python tools/patches.py lint
 
       - name: Signing key

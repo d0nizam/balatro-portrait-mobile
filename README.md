@@ -273,15 +273,17 @@ Every screen and tooltip in each language was last swept for 1.0.5.
 <summary><b>Adding mods by hand</b></summary>
 <br>
 
-1. Open the game once, then close it.
-2. Install [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files).
-3. Menu → **Add storage** → **External storage** → the **Balatro** app →
-   **Use this folder**.
-4. Put the mod's folder in `ASET/Mods/`, then restart the game.
+1. Build and install the APK, then open it once and allow **All files access** on Android 11+.
+2. On Android 11+, put each mod's folder in `Documents/Balatro/game/save/Mods/`.
+   On Android 10 and older, install [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files),
+   then **Add storage** → **External storage** → the **Balatro** app →
+   **Use this folder** and put it in `game/Mods/`.
+3. Restart the game.
 
 [Balatro Mod Manager for Android](https://github.com/danitsdev/balatro-mod-manager-android)
-does this for you: pick the Balatro app's folder when it asks. ADB and root file
-managers work too: [docs/MODDING.md](docs/MODDING.md).
+does this for you: point it at `Documents/Balatro/game/save/Mods/` (Android 11+)
+or the Balatro app's folder (Android 10 and older). ADB and root file managers
+work too: [docs/MODDING.md](docs/MODDING.md).
 
 </details>
 

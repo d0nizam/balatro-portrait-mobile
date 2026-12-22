@@ -130,7 +130,7 @@
  
  		if love.graphics and love.graphics.isActive() then
  			if love.draw then love.draw() end
-@@ -78,19 +136,207 @@
+@@ -78,19 +136,215 @@
  		end
  
  		run_time = math.min(love.timer.getTime() - run_time, 0.1)
@@ -200,10 +200,12 @@
 +	-- first one installed stayed forever (#47). What was installed is recorded
 +	-- beside it, and the copy is redone when that no longer matches.
 +	--
-+	-- On Android Lovely reads save/ASET/Mods, beside the save folder and out of
-+	-- love.filesystem's reach, so everything lands in Mods/ in the save folder
-+	-- and is renamed across. Builds before 1.0.1 kept mods in that Mods/, so
-+	-- this also carries them over. Mods moved here load on the next launch.
++	-- On Android Lovely reads Mods/ in the save folder in this APK: liblove's
++	-- LOVELY_MOD_DIR is patched to save/game/Mods, the same place as Mods/ in
++	-- the save folder. The Zygisk module keeps Lovely's stock save/ASET/Mods,
++	-- so everything lands in Mods/ in the save folder and is renamed across
++	-- when needed. Builds before 1.0.1 kept mods in that Mods/ too, so this
++	-- also carries them over. Mods moved here load on the next launch.
 +	function PORTRAIT_SYNC_MODS()
 +		local STAMP = "/.portrait_bundle"
 +		local save = love.filesystem.getSaveDirectory():gsub("\\", "/")
@@ -215,7 +217,13 @@
 +			if ok and type(lovely) == "table" and type(lovely.mod_dir) == "string" then
 +				dir = lovely.mod_dir:gsub("\\", "/"):gsub("/+$", "")
 +			elseif love.system.getOS() == "Android" then
-+				dir = save:gsub("/[^/]+$", "") .. "/ASET/Mods"
++				-- Patched APK builds use Mods/ in the save folder; the Zygisk
++				-- module still uses ASET/Mods beside the save folder.
++				if love.filesystem.getInfo(".portrait_mod_dir") then
++					dir = save .. "/Mods"
++				else
++					dir = save:gsub("/[^/]+$", "") .. "/ASET/Mods"
++				end
 +			end
 +			if dir and dir:lower() ~= (save .. "/Mods"):lower() then return dir end
 +		end

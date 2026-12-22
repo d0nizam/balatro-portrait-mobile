@@ -10,12 +10,26 @@ The normal path for most players.
 - Package name: `com.unofficial.balatro`
 - Mod runtime: Lovely is always embedded in Android builds
 - Root: not required
-- Mod folder: `ASET/Mods/` inside the app storage
-- Direct root path:
+- On Android 11 and newer, saves and mods live in shared storage:
+  - Saves: `/storage/emulated/0/Documents/Balatro/game/save/`
+  - Mods: `/storage/emulated/0/Documents/Balatro/game/save/Mods/`
+- On Android 10 and older the app keeps using its private storage:
+  - Saves: `/data/user/0/com.unofficial.balatro/files/save/game/`
+  - Mods: `/data/user/0/com.unofficial.balatro/files/save/game/Mods/`
 
-```text
-/data/user/0/com.unofficial.balatro/files/save/ASET/Mods/
-```
+### First launch: allow all files access
+
+On Android 11 and newer the app opens the **All files access** screen on the
+first launch. Turn it on for Balatro and come back; the game starts after that.
+This is what lets saves and mods sit in `Documents/Balatro/game/save/`, where any
+file manager can reach them. If you deny it, the app closes and asks again next
+time.
+
+Saves and mods from an older install are copied to
+`Documents/Balatro/game/save/` on the first launch. The old private folders are
+kept beside them with a `.pre-external-<timestamp>` suffix. On Android 10 and
+older, mods in `ASET/Mods/` move to `files/save/game/Mods/` on the first launch
+and the old folder is kept as a backup.
 
 ### Bundle Steamodded at build time (easiest)
 
@@ -34,34 +48,41 @@ README lists which mods were run with it.
 It installs itself on the first launch. Restart the game once and Steamodded is
 active.
 
-Mods from a build before 1.0.1 were in `game/Mods/`. They move to `ASET/Mods/` by
-themselves on the first launch and load from the second.
+Mods from a build before 1.0.1 were in `game/Mods/`. They are copied into the
+mod folder on the first launch and load from the second.
 
 ### Install mods with Balatro Mod Manager
 
 [Balatro Mod Manager for Android](https://github.com/danitsdev/balatro-mod-manager-android)
 installs, updates and removes mods from Thunderstore on the phone. Open the game
-once, then in the manager pick the Balatro app's folder, the one with `ASET` in it.
+once, then point the manager at `Documents/Balatro/game/save/Mods/` (Android 11+)
+or at `files/save/game/Mods/` in the Balatro app's folder (Android 10 and older).
 
 ### Install mods without root
 
 1. Build and install the APK from `python build.py`.
-2. Launch the game once so the folder structure is created.
-3. Install [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files).
-4. Material Files menu -> **Add storage...** -> **External storage**.
-5. In the Android picker, choose the **Balatro** app and tap **Use this folder**.
-6. Open `ASET/Mods/`.
-7. Copy mod folders there.
-8. Restart Balatro.
+2. Launch the game once and allow all files access (Android 11+).
+3. Open `Documents/Balatro/game/save/Mods/` in any file manager. On Android 11+
+   this is a normal folder in Documents; no special app-folder access is needed.
+4. Copy mod folders there.
+5. Restart Balatro.
 
-This Material Files flow comes from Lovely Mobile Maker's FAQ and avoids root.
+On Android 10 and older, use Material Files -> **Add storage...** ->
+**External storage** -> pick the **Balatro** app -> **Use this folder**, then
+open `game/Mods/`.
 
 ### Install mods with root
 
-Copy mod folders to:
+On Android 11 and newer, copy mod folders to:
 
 ```text
-/data/user/0/com.unofficial.balatro/files/save/ASET/Mods/
+/storage/emulated/0/Documents/Balatro/game/save/Mods/
+```
+
+On Android 10 and older:
+
+```text
+/data/user/0/com.unofficial.balatro/files/save/game/Mods/
 ```
 
 ## Path B: Experimental Zygisk module
@@ -103,20 +124,29 @@ Mods/
 ## Troubleshooting
 
 **"I can't see the Balatro app in Add storage."** Launch the game at least once
-first. The app list is inside the Android document picker's menu, not the
-Material Files sidebar. Pick the right package: `com.unofficial.balatro` for the
-rootless builder, `com.playstack.balatro.android` for the Zygisk app.
+first. On Android 11+ mods are in `Documents/Balatro/game/save/Mods/`, so you
+do not need the app folder at all. On Android 10 and older the app list is inside
+the Android document picker's menu, not the Material Files sidebar. Pick the
+right package: `com.unofficial.balatro` for the rootless builder,
+`com.playstack.balatro.android` for the Zygisk app.
+
+**"The app closes after the All files access screen."** Balatro needs all files
+access to keep saves and mods in Documents. Open **Settings -> Apps -> Balatro ->
+Permissions** and allow **All files access** (the label can differ slightly by
+phone), then launch the app again.
 
 **"Mods folder doesn't exist."** Launch the game once after installing. The
-rootless builder creates `ASET/Mods/` on the first run.
+rootless builder creates `Documents/Balatro/game/save/Mods/` on Android 11+
+(or `files/save/game/Mods/` on Android 10 and older).
 
 **"Game crashes after adding mods."** Not every PC mod works on Android.
 Shader-heavy mods can crash; remove the mod's `resources/shaders/` folder if it
-ships desktop shaders. Check `ASET/Mods/lovely/log/` for Lovely logs.
+ships desktop shaders. Check `Mods/lovely/log/` for Lovely logs
+(`Documents/Balatro/game/save/Mods/lovely/log/` on Android 11+).
 
 **"Mod doesn't load / game runs vanilla."** Make sure the mod folder is directly
-inside `ASET/Mods/`, not nested one level deeper, and that you are on the
-rootless builder path.
+inside `Mods/`, not nested one level deeper, and that you are on the rootless
+builder path.
 
 ## Notes
 
