@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Legacy source/backup folders; contains old copies of installed mods. -->
+    <exclude domain="file" path="save/ASET/" />
+    <!-- On Android 10 and older, Mods is stored inside the app's files dir. -->
+    <exclude domain="file" path="save/game/Mods/" />
+</full-backup-content>

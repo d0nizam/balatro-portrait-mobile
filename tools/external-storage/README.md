@@ -50,3 +50,14 @@ cp smali/org/love2d/android/PortraitExternalStorage.smali \
 Run `python tests/external_storage_test.py` after regenerating; it checks the
 manifest patch, the `GameActivity` hook, the marker used by `main.lua`, and the
 `liblove.so` string patch.
+
+
+## Android Auto Backup
+
+The APK keeps `android:allowBackup="true"` for other private app data, while
+excluding the legacy mod directory (`files/save/ASET/`) and the private
+`files/save/game/Mods/` directory used on Android 10 and older. Android 11+
+uses the shared `Documents/Balatro/game/save` directory; that public shared
+folder is outside this app-private Auto Backup policy. The rules are supplied
+for both pre-Android 12 (`fullBackupContent`) and Android 12+
+(`dataExtractionRules`), including device-to-device transfer.
