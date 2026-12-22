@@ -2,6 +2,17 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## Unreleased
+
+- **Saves and mods live in shared storage on Android 11+.** The rootless APK
+  now keeps saves in `/storage/emulated/0/Documents/Balatro/game/save/` and
+  mods in `Mods/` inside that folder, so any file manager can reach them without
+  root or Material Files' app-folder picker. The first launch asks for **All
+  files access** and copies older private saves and mods across. LÖVE and
+  Lovely keep using their normal paths through a symlink; liblove's
+  `LOVELY_MOD_DIR` is patched to `save/game/Mods`. Android 10 and older keep
+  private saves and move `ASET/Mods/` to `files/save/game/Mods/`.
+
 ## [v1.0.8](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/tag/v1.0.8) - 2026-11-13
 
 - **Steamodded's Full Deck screen in the phone's order** (#12). Steamodded
