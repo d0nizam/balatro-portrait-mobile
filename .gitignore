@@ -23,9 +23,9 @@ game_original_files/
 /src/*
 !/src/portrait_config.lua
 !/src/portrait_layouts.lua
+!/src/portrait_discord.lua
+!/src/portrait_discord_text.lua
 !/src/smali/
-# The bundled Discord Rich Presence mod is our own source, not game code.
-!/src/install_mods/
 
 # Editor / tools
 .vscode/
@@ -49,7 +49,6 @@ logcat*.txt
 dist/
 
 # BEGIN Balatro Discord RPC local build files
-/build.py.balatro-discord-rpc.bak
 /discord-rpc/vendor/
 /discord-rpc/build/
 /discord-rpc/sdk.env

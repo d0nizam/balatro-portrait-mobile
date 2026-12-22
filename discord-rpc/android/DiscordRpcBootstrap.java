@@ -16,7 +16,6 @@ public final class DiscordRpcBootstrap {
     private DiscordRpcBootstrap() {}
 
     public static void onGameActivityCreate(Activity activity) {
-        Log.e(TAG, "BOOTSTRAP_ENTERED: GameActivity hook executed.");
         if (activity == null) {
             Log.e(TAG, "GameActivity was null; Discord SDK was not initialized.");
             return;

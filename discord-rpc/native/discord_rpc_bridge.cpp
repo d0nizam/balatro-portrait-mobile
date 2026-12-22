@@ -19,7 +19,8 @@
 #include <string>
 
 namespace {
-#define BDRPC_DIAG(...) __android_log_print(ANDROID_LOG_ERROR, "BalatroDiscordRPC", __VA_ARGS__)
+#define BDRPC_INFO(...) __android_log_print(ANDROID_LOG_INFO, "BalatroDiscordRPC", __VA_ARGS__)
+#define BDRPC_ERROR(...) __android_log_print(ANDROID_LOG_ERROR, "BalatroDiscordRPC", __VA_ARGS__)
 std::shared_ptr<discordpp::Client> g_client;
 std::string g_last_error;
 bool g_initialized = false;
@@ -48,13 +49,12 @@ int bdrpc_init(const char* application_id) {
         return 0;
     }
 
-    BDRPC_DIAG("NATIVE_INIT: called");
     try {
         g_client = std::make_shared<discordpp::Client>();
         g_client->SetApplicationId(app_id);
         g_initialized = true;
         g_last_error.clear();
-        BDRPC_DIAG("NATIVE_INIT: client created and application ID set");
+        BDRPC_INFO("Discord client ready");
         return 1;
     } catch (...) {
         g_client.reset();
@@ -72,7 +72,6 @@ int bdrpc_update(const char* activity_name, const char* details, const char* sta
         return 0;
     }
 
-    BDRPC_DIAG("UPDATE: called; initialized=%d", g_initialized ? 1 : 0);
     try {
         discordpp::Activity activity;
         activity.SetType(discordpp::ActivityTypes::Playing);
@@ -82,8 +81,8 @@ int bdrpc_update(const char* activity_name, const char* details, const char* sta
         // Discord's Activity::SetName accepts Unicode, allowing the game title
         // to appear as "Балатро" even if the Developer Portal name is English.
         activity.SetName(activity_name != nullptr && *activity_name != '\0' ? activity_name : "Balatro");
-        activity.SetDetails(details != nullptr ? details : "Играе Балатро");
-        activity.SetState(state != nullptr ? state : "В играта");
+        activity.SetDetails(details != nullptr ? details : "");
+        activity.SetState(state != nullptr ? state : "");
 
         const bool has_large = large_image != nullptr && *large_image != '\0';
         const bool has_small = small_image != nullptr && *small_image != '\0';
@@ -108,17 +107,14 @@ int bdrpc_update(const char* activity_name, const char* details, const char* sta
             activity.SetTimestamps(timestamps);
         }
 
-        BDRPC_DIAG("UPDATE: calling UpdateRichPresence");
         g_client->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
             if (result.Successful()) {
                 g_last_error.clear();
-                BDRPC_DIAG("CALLBACK: SUCCESS");
             } else {
                 g_last_error = "Rich Presence failed: " + result.ToString();
-                BDRPC_DIAG("CALLBACK: FAILURE: %s", g_last_error.c_str());
+                BDRPC_ERROR("%s", g_last_error.c_str());
             }
         });
-        BDRPC_DIAG("UPDATE: request queued");
         return 1; // queued; asynchronous result is reflected by bdrpc_last_error()
     } catch (...) {
         g_last_error = "Exception while updating Discord Rich Presence";
@@ -133,7 +129,7 @@ void bdrpc_run_callbacks(void) {
         discordpp::RunCallbacks();
     } catch (...) {
         g_last_error = "Exception while processing Discord SDK callbacks";
-        BDRPC_DIAG("CALLBACKS: exception");
+        BDRPC_ERROR("%s", g_last_error.c_str());
     }
 }
 

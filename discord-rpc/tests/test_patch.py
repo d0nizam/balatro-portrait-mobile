@@ -17,7 +17,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parent
-MOD_ROOT = REPO_ROOT / "src" / "install_mods" / "BalatroDiscordRPC"
 sys.path.insert(0, str(ROOT / "tools"))
 
 import add_dex_payload
@@ -25,56 +24,12 @@ import auto_setup
 import build_native
 import build_hook
 import inject_apk
-import patch_build
 import stage_discord_sdk
 import prepare_discord
 import termux_setup
 
 
 class PatchTests(unittest.TestCase):
-    def test_mod_manifest_is_valid_and_names_mod(self):
-        data = json.loads((MOD_ROOT / "BalatroDiscordRPC.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["id"], "BalatroDiscordRPC")
-        self.assertEqual(data["main_file"], "main.lua")
-
-    def test_bulgarian_presence_strings_are_present(self):
-        localization = (MOD_ROOT / "lib" / "localization.lua").read_text(encoding="utf-8")
-        presence = (MOD_ROOT / "lib" / "presence.lua").read_text(encoding="utf-8")
-        combined = localization + presence
-        for term in ("Анте", "Пари", "Ръце", "Изхвърляния", "Резултат", "Жокери"):
-            self.assertIn(term, combined)
-
-    def test_default_application_id_is_bundled_and_no_setting_is_needed(self):
-        config = (MOD_ROOT / "config.lua").read_text(encoding="utf-8")
-        presence = (MOD_ROOT / "lib" / "presence.lua").read_text(encoding="utf-8")
-        main = (MOD_ROOT / "main.lua").read_text(encoding="utf-8")
-        self.assertIn("DEFAULT_APPLICATION_ID = '1584301502133051394'", presence)
-        self.assertIn("local app_id = DEFAULT_APPLICATION_ID", presence)
-        self.assertNotIn("application_id", config)
-        self.assertNotIn("Application ID", main)
-        self.assertNotIn("application_id", main)
-
-    def test_language_options_come_from_game_and_mod_languages(self):
-        localization = (MOD_ROOT / "lib" / "localization.lua").read_text(encoding="utf-8")
-        main = (MOD_ROOT / "main.lua").read_text(encoding="utf-8")
-        self.assertIn("G.LANGUAGES", localization)
-        self.assertIn("function M.language_options", localization)
-        self.assertIn("localization.language_options(CFG)", main)
-        self.assertIn("localization.language_key(selected, CFG)", main)
-        for term in ("Hauptmenü", "В главном меню", "メインメニュー"):
-            self.assertIn(term, localization)
-
-    def test_mod_icon_and_steamodded_atlas_are_present(self):
-        import struct
-        for rel, expected in (("assets/1x/modicon.png", (32, 32)), ("assets/2x/modicon.png", (64, 64))):
-            data = (MOD_ROOT / rel).read_bytes()
-            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", rel)
-            width, height = struct.unpack(">II", data[16:24])
-            self.assertEqual((width, height), expected, rel)
-        manifest = json.loads((MOD_ROOT / "BalatroDiscordRPC.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest.get("icon_path"), "modicon.png")
-        self.assertEqual(manifest.get("prefix"), "bdrpc")
-
     def test_rich_presence_artwork_and_asset_keys_are_present(self):
         import struct
         asset_root = ROOT / "assets" / "rich-presence"
@@ -85,14 +40,43 @@ class PatchTests(unittest.TestCase):
             self.assertEqual(width, height, name)
             self.assertGreaterEqual(width, 512, name)
             self.assertLessEqual(width, 1024, name)
-        presence = (MOD_ROOT / "lib" / "presence.lua").read_text(encoding="utf-8")
+        presence = (REPO_ROOT / "src" / "portrait_discord.lua").read_text(encoding="utf-8")
         for key in ("balatro_logo", "icon_joker", "icon_daily", "icon_win", "icon_lose"):
             self.assertIn(key, presence)
-        native = (MOD_ROOT / "lib" / "native.lua").read_text(encoding="utf-8")
-        self.assertIn("const char *small_text", native)
-        self.assertIn("large_image, large_text, small_image, small_text", presence)
-        localization = (MOD_ROOT / "lib" / "localization.lua").read_text(encoding="utf-8")
-        self.assertIn("daily_challenge", localization)
+
+    def test_lua_declares_the_bridge_as_cpp_defines_it(self):
+        lua = (REPO_ROOT / "src" / "portrait_discord.lua").read_text(encoding="utf-8")
+        cpp = (ROOT / "native" / "discord_rpc_bridge.cpp").read_text(encoding="utf-8")
+        declared = lua[lua.index("ffi.cdef, [["):lua.index("]])")]
+
+        def signatures(code, end):
+            found = {}
+            for result, name, args in re.findall(r"((?:const )?\w+ ?\*?)\s*\b(bdrpc_\w+)\(([^)]*)\)\s*" + end, code):
+                types = [re.sub(r"\s*\w+$", "", a.strip()).replace(" ", "") for a in args.split(",")]
+                found[name] = (result.replace(" ", ""), [t for t in types if t])
+            return found
+
+        self.assertEqual(signatures(declared, ";"), signatures(cpp, r"\{"))
+        self.assertEqual(len(signatures(declared, ";")), 6)
+
+    def test_termux_setup_has_no_license_prompt(self):
+        setup = (ROOT / "tools" / "termux_setup.py").read_text(encoding="utf-8")
+        self.assertNotIn("ACCEPT ", setup)
+        self.assertIn("https://developer.android.com/studio/terms", setup)
+
+    def test_build_stops_without_the_sdk_only_when_discord_was_asked_for(self):
+        import contextlib
+        sys.path.insert(0, str(REPO_ROOT))
+        import build
+        if (ROOT / "vendor" / "discord_partner_sdk.aar").is_file():
+            self.skipTest("the Discord SDK is staged here")
+        for mode, stops in (("off", False), ("auto", False), ("1", True)):
+            with mock.patch.dict(os.environ, {"BALATRO_DISCORD_RPC": mode}), contextlib.redirect_stdout(io.StringIO()):
+                if stops:
+                    with self.assertRaisesRegex(RuntimeError, "SDK AAR is required"):
+                        build._balatro_discord_rpc_before_sign()
+                else:
+                    build._balatro_discord_rpc_before_sign()
 
     def test_cpp_uses_direct_rpc_without_user_auth(self):
         source = (ROOT / "native" / "discord_rpc_bridge.cpp").read_text(encoding="utf-8")
@@ -164,19 +148,6 @@ class PatchTests(unittest.TestCase):
         smali_tool = (ROOT / "tools" / "inject_apk.py").read_text(encoding="utf-8")
         self.assertIn("DiscordSocialSdkInit.setEngineActivity(activity)", java)
         self.assertIn("onGameActivityCreate(Landroid/app/Activity;)V", smali_tool)
-
-    def test_lua_syntax_and_presence_smoke_when_texlua_is_available(self):
-        texlua = shutil.which("texlua")
-        if not texlua:
-            self.skipTest("texlua is not installed; run tests/lua_presence_smoke.lua with a Lua interpreter")
-        result = subprocess.run(
-            [texlua, str(ROOT / "tests" / "lua_presence_smoke.lua")],
-            cwd=ROOT, text=True, capture_output=True
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("Lua syntax and presence smoke tests passed", result.stdout)
-
-
 
     def test_sdk_stager_extracts_and_validates_official_android_aar(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -554,7 +525,6 @@ class PatchTests(unittest.TestCase):
         termux_build = (REPO_ROOT / "termux-build.sh").read_text(encoding="utf-8")
         self.assertIn("Add Discord Rich Presence?", build_py)
         self.assertIn("def _prepare_discord_rpc", build_py)
-        self.assertIn("include_discord_rpc", build_py)
         self.assertIn("--discord-rpc", build_py)
         self.assertIn("--no-discord-rpc", build_py)
         self.assertIn("Add Discord Rich Presence?", termux_build)
@@ -691,70 +661,6 @@ class PatchTests(unittest.TestCase):
         self.assertIn("--install-android-tools", result.stdout)
         self.assertIn("--reference-apk", result.stdout)
 
-    def test_build_py_hook_is_inserted_before_signing_and_is_idempotent(self):
-        fixture = """import os
-import sys
-import subprocess
-WORKDIR = "build-work"
-JAVA_BIN = "java"
-IS_TERMUX = False
-def _setup_termux_aapt2():
-    return "aapt2"
-def _sign_apk(signer):
-    """ + '"""Existing upstream signing function."""' + """
-    return "signed"
-"""
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            build_py = root / "build.py"
-            build_py.write_text(fixture, encoding="utf-8")
-            changed = patch_build.patch_build_file(build_py)
-            self.assertTrue(changed)
-            patched = build_py.read_text(encoding="utf-8")
-            sign_function = patched[patched.index("def _sign_apk"):]
-            self.assertLess(sign_function.index("_balatro_discord_rpc_before_sign()"), sign_function.index('return "signed"'))
-            self.assertTrue(build_py.with_name("build.py.balatro-discord-rpc.bak").is_file())
-            compile(patched, str(build_py), "exec")
-            self.assertFalse(patch_build.patch_build_file(build_py))
-            self.assertEqual(patched, build_py.read_text(encoding="utf-8"))
-
-    def test_build_hook_skips_cleanly_when_private_aar_is_not_staged(self):
-        fixture = """import os
-import sys
-import subprocess
-WORKDIR = "work"
-JAVA_BIN = "java"
-IS_TERMUX = False
-sign_calls = []
-def _setup_termux_aapt2():
-    return "aapt2"
-def _sign_apk(signer):
-    _balatro_discord_rpc_before_sign()
-    sign_calls.append(signer)
-"""
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            workdir = root / "work"
-            workdir.mkdir()
-            build_py = root / "build.py"
-            build_py.write_text(fixture, encoding="utf-8")
-            patch_build.patch_build_file(build_py)
-            namespace = {"__file__": str(build_py)}
-            import os
-            old = os.environ.get("BALATRO_DISCORD_RPC")
-            os.environ["BALATRO_DISCORD_RPC"] = "auto"
-            try:
-                exec(compile(build_py.read_text(encoding="utf-8"), str(build_py), "exec"), namespace)
-                namespace["WORKDIR"] = str(workdir)
-                namespace["_sign_apk"]("signer-test")
-                self.assertEqual(namespace["sign_calls"], ["signer-test"])
-            finally:
-                if old is None:
-                    os.environ.pop("BALATRO_DISCORD_RPC", None)
-                else:
-                    os.environ["BALATRO_DISCORD_RPC"] = old
-
-
     def test_build_hook_completes_pre_sign_pipeline_atomically_with_fixtures(self):
         import hashlib
         from types import SimpleNamespace
@@ -872,40 +778,6 @@ def _sign_apk(signer):
         self.assertIn("--apk", result.stdout)
         self.assertIn("--repo-root", result.stdout)
 
-    def test_build_hook_requires_sdk_when_strict_flag_is_set(self):
-        fixture = """import os
-import sys
-import subprocess
-WORKDIR = "work"
-JAVA_BIN = "java"
-IS_TERMUX = False
-sign_calls = []
-def _setup_termux_aapt2():
-    return "aapt2"
-def _sign_apk(signer):
-    _balatro_discord_rpc_before_sign()
-    sign_calls.append(signer)
-"""
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            build_py = root / "build.py"
-            build_py.write_text(fixture, encoding="utf-8")
-            patch_build.patch_build_file(build_py)
-            namespace = {"__file__": str(build_py)}
-            import os
-            old = os.environ.get("BALATRO_DISCORD_RPC")
-            os.environ["BALATRO_DISCORD_RPC"] = "1"
-            try:
-                exec(compile(build_py.read_text(encoding="utf-8"), str(build_py), "exec"), namespace)
-                with self.assertRaisesRegex(RuntimeError, "SDK AAR is required"):
-                    namespace["_sign_apk"]("signer-test")
-                self.assertEqual(namespace["sign_calls"], [])
-            finally:
-                if old is None:
-                    os.environ.pop("BALATRO_DISCORD_RPC", None)
-                else:
-                    os.environ["BALATRO_DISCORD_RPC"] = old
-
     def test_build_hook_apktool_jar_detection_ignores_non_apktool_jars(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -916,34 +788,6 @@ def _sign_apk(signer):
             with zipfile.ZipFile(apktool, "w") as archive:
                 archive.writestr("brut/androlib/Apktool.class", b"stub")
             self.assertEqual(build_hook.find_apktool_jar(root, workdir, None), apktool.resolve())
-
-    def test_fork_installer_patches_upstream_build_pipeline(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            checkout = Path(temp_dir) / "balatro-portrait-mobile"
-            (checkout / "src").mkdir(parents=True)
-            checkout.joinpath("build.py").write_text(
-                "import os\nimport sys\nimport subprocess\n"
-                "WORKDIR = 'work'\nJAVA_BIN = 'java'\nIS_TERMUX = False\n"
-                "def _setup_termux_aapt2():\n    return 'aapt2'\n"
-                "def _sign_apk(signer):\n    return 'signed'\n",
-                encoding="utf-8",
-            )
-            result = subprocess.run(
-                [sys.executable, str(ROOT / "tools" / "install_into_fork.py"), str(checkout)],
-                cwd=ROOT, text=True, capture_output=True
-            )
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertTrue((checkout / "src" / "install_mods" / "BalatroDiscordRPC" / "main.lua").is_file())
-            self.assertTrue((checkout / "discord-rpc" / "native" / "discord_rpc_bridge.cpp").is_file())
-            self.assertTrue((checkout / "discord-rpc" / "tools" / "build_hook.py").is_file())
-            self.assertTrue((checkout / "discord-rpc" / "tools" / "termux_setup.py").is_file())
-            self.assertTrue((checkout / "discord-rpc" / "tools" / "termux-build.sh").is_file())
-            self.assertTrue((checkout / "discord-rpc" / "docs" / "TERMUX_BUILD.md").is_file())
-            self.assertTrue((checkout / "build.py.balatro-discord-rpc.bak").is_file())
-            patched = (checkout / "build.py").read_text(encoding="utf-8")
-            self.assertIn("_balatro_discord_rpc_before_sign()", patched)
-            self.assertIn("/discord-rpc/vendor/", (checkout / ".gitignore").read_text(encoding="utf-8"))
-            self.assertFalse((checkout / "discord-rpc" / "tools" / "__pycache__").exists())
 
     def test_termux_setup_detects_abandoned_play_store_sources(self):
         with tempfile.TemporaryDirectory() as temp_dir:

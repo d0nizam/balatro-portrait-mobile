@@ -17,8 +17,8 @@ the mod to it. After editing src/, `make` once with each game.
 
 --game takes Balatro.exe, Balatro.love, the official APK or an extracted
 folder. Without it: game_original_files/, $BALATRO_EXE, then the usual Steam
-folders. The files of our own in src/ (portrait_*.lua, smali/, install_mods/) are
-tracked as they are and never touched here.
+folders. The files of our own in src/ (portrait_*.lua, smali/) are tracked as
+they are and never touched here.
 
 A hunk goes where its lines are, nearest to the line it names, so a game
 update that only moves code applies as it is; failing that up to FUZZ context
@@ -77,7 +77,7 @@ def find_balatro(explicit=None):
 def _is_game_file(rel):
     if rel == "version.jkr":
         return True
-    return rel.endswith(".lua") and not rel.startswith(("localization/", "resources/", "install_mods/"))
+    return rel.endswith(".lua") and not rel.startswith(("localization/", "resources/"))
 
 
 def _read_folder(folder):

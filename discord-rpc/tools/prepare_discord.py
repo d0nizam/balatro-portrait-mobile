@@ -170,7 +170,6 @@ def main() -> int:
     parser.add_argument("--ndk-sha256", help="Expected SHA-256 for --ndk-archive or downloaded NDK release asset.")
     parser.add_argument("--android-api", type=int, default=35, help="Android SDK platform API used for Java compilation (default: 35).")
     parser.add_argument("--no-install-termux-packages", action="store_true", help="Do not run pkg install; require Termux tools to already exist.")
-    parser.add_argument("--accept-android-sdk-license", action="store_true", help="Explicitly accept Google's Android SDK license without an interactive prompt.")
     parser.add_argument("--trust-unverified-ndk", action="store_true", help="Allow a release archive if GitHub does not publish an upstream SHA-256 digest.")
     args = parser.parse_args()
 
@@ -198,7 +197,6 @@ def main() -> int:
                 ndk_archive=args.ndk_archive,
                 android_api=args.android_api,
                 install_packages=not args.no_install_termux_packages,
-                accept_android_license=args.accept_android_sdk_license,
                 ndk_sha256=args.ndk_sha256,
                 trust_unverified_ndk=args.trust_unverified_ndk,
             )

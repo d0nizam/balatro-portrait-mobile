@@ -15,7 +15,6 @@ NDK_SHA256=""
 ANDROID_HOME_VALUE="${ANDROID_HOME:-$HOME/android-sdk}"
 ANDROID_API="35"
 SKIP_PACKAGES=0
-ACCEPT_LICENSE=0
 TRUST_UNVERIFIED=0
 BUILD_ARGS=()
 
@@ -37,8 +36,6 @@ Options:
   --android-home DIR         SDK root (default: ~/android-sdk)
   --android-api N            Android platform API (default: 35)
   --skip-package-install     Do not run pkg update/install
-  --accept-android-sdk-license
-                             Accept the Google SDK platform license without prompt
   --trust-unverified-ndk     Allow a GitHub release archive without upstream SHA-256
   --                         End Discord options; pass remaining args to the
                              original balatro-portrait-mobile termux-build.sh
@@ -62,7 +59,6 @@ while (($#)); do
     --android-home) ANDROID_HOME_VALUE="$2"; shift 2 ;;
     --android-api) ANDROID_API="$2"; shift 2 ;;
     --skip-package-install) SKIP_PACKAGES=1; shift ;;
-    --accept-android-sdk-license) ACCEPT_LICENSE=1; shift ;;
     --trust-unverified-ndk) TRUST_UNVERIFIED=1; shift ;;
     --) shift; BUILD_ARGS+=("$@"); break ;;
     -h|--help) usage; exit 0 ;;
@@ -129,9 +125,6 @@ if [[ -z "$SDK_ZIP" && -z "$SDK_URL" && ! -f "$REPO_ROOT/discord-rpc/vendor/disc
 fi
 
 cd "$REPO_ROOT"
-echo "[1/4] Checking the existing Balatro build hook…"
-"$PYTHON_BIN" "$REPO_ROOT/discord-rpc/tools/patch_build.py" "$REPO_ROOT"
-
 PREPARE=("$PYTHON_BIN" "$REPO_ROOT/discord-rpc/tools/prepare_discord.py" \
   --termux --sdk-root "$ANDROID_HOME_VALUE" --android-api "$ANDROID_API" \
   --reference-apk "$REFERENCE_APK")
@@ -145,10 +138,9 @@ if [[ -n "$NDK_ROOT" ]]; then PREPARE+=(--ndk "$NDK_ROOT"); fi
 if [[ -n "$NDK_ARCHIVE" ]]; then PREPARE+=(--ndk-archive "$NDK_ARCHIVE"); fi
 if [[ -n "$NDK_SHA256" ]]; then PREPARE+=(--ndk-sha256 "$NDK_SHA256"); fi
 if ((SKIP_PACKAGES)); then PREPARE+=(--no-install-termux-packages); fi
-if ((ACCEPT_LICENSE)); then PREPARE+=(--accept-android-sdk-license); fi
 if ((TRUST_UNVERIFIED)); then PREPARE+=(--trust-unverified-ndk); fi
 
-echo "[2/4] Installing Termux tools, preparing Android SDK/NDK and compiling Discord…"
+echo "[1/3] Installing Termux tools, preparing Android SDK/NDK and compiling Discord…"
 "${PREPARE[@]}"
 
 export ANDROID_HOME="$ANDROID_HOME_VALUE"
@@ -166,8 +158,8 @@ export CMAKE_GENERATOR=Ninja
 export BALATRO_DISCORD_RPC=1
 export BALATRO_DISCORD_PREPARED=1
 
-echo "[3/4] Delegating to the original Balatro Termux build helper…"
+echo "[2/3] Delegating to the original Balatro Termux build helper…"
 echo "      Forwarded options: ${BUILD_ARGS[*]:-(interactive defaults)}"
 bash "$REPO_ROOT/termux-build.sh" --discord-rpc "${BUILD_ARGS[@]}"
 
-echo "[4/4] Original Termux build helper completed and handled the APK output/copy."
+echo "[3/3] Original Termux build helper completed and handled the APK output/copy."

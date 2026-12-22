@@ -53,15 +53,16 @@
  require "engine/controller"
  require "back"
  require "tag"
-@@ -20,6 +62,7 @@
+@@ -20,6 +62,8 @@
  require "functions/state_events"
  require "functions/common_events"
  require "functions/button_callbacks"
 +require "portrait_layouts"
++require "portrait_discord"
  require "functions/misc_functions"
  require "functions/test_functions"
  require "card"
-@@ -32,203 +75,370 @@
+@@ -32,203 +76,364 @@
  
  math.randomseed( G.SEED )
  
@@ -281,12 +282,10 @@
 +	-- first one installed stayed forever (#47). What was installed is recorded
 +	-- beside it, and the copy is redone when that no longer matches.
 +	--
-+	-- On Android Lovely reads Mods/ in the save folder in this APK: liblove's
-+	-- LOVELY_MOD_DIR is patched to save/game/Mods, the same place as Mods/ in
-+	-- the save folder. The Zygisk module keeps Lovely's stock save/ASET/Mods,
-+	-- so everything lands in Mods/ in the save folder and is renamed across
-+	-- when needed. Builds before 1.0.1 kept mods in that Mods/ too, so this
-+	-- also carries them over. Mods moved here load on the next launch.
++	-- On Android Lovely reads save/ASET/Mods, beside the save folder and out of
++	-- love.filesystem's reach, so everything lands in Mods/ in the save folder
++	-- and is renamed across. Builds before 1.0.1 kept mods in that Mods/, so
++	-- this also carries them over. Mods moved here load on the next launch.
 +	function PORTRAIT_SYNC_MODS()
 +		local STAMP = "/.portrait_bundle"
 +		local save = love.filesystem.getSaveDirectory():gsub("\\", "/")
@@ -298,13 +297,7 @@
 +			if ok and type(lovely) == "table" and type(lovely.mod_dir) == "string" then
 +				dir = lovely.mod_dir:gsub("\\", "/"):gsub("/+$", "")
 +			elseif love.system.getOS() == "Android" then
-+				-- Patched APK builds use Mods/ in the save folder; the Zygisk
-+				-- module still uses ASET/Mods beside the save folder.
-+				if love.filesystem.getInfo(".portrait_mod_dir") then
-+					dir = save .. "/Mods"
-+				else
-+					dir = save:gsub("/[^/]+$", "") .. "/ASET/Mods"
-+				end
++				dir = save:gsub("/[^/]+$", "") .. "/ASET/Mods"
 +			end
 +			if dir and dir:lower() ~= (save .. "/Mods"):lower() then return dir end
 +		end
@@ -458,6 +451,7 @@
 -	--Steam integration
  	if G.SOUND_MANAGER then G.SOUND_MANAGER.channel:push({type = 'stop'}) end
  	if G.STEAM then G.STEAM:shutdown() end
++	PORTRAIT_DISCORD.quit()
  end
  
 +G._needs_canvas_refresh = false
@@ -504,6 +498,7 @@
 +        end
 +    end
 +    G:update(dt)
++    PORTRAIT_DISCORD.update(dt)
  end
  
  function love.draw()
@@ -566,7 +561,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -237,14 +439,6 @@
+@@ -237,14 +442,6 @@
  end
  
  function love.keyreleased(key)
@@ -581,7 +576,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadreleased(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -252,6 +446,22 @@
+@@ -252,6 +449,22 @@
  	end
  end
  
@@ -604,7 +599,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -266,9 +476,43 @@
+@@ -266,9 +479,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -649,7 +644,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -277,47 +521,149 @@
+@@ -277,47 +524,149 @@
  end
  
  
@@ -813,7 +808,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -333,7 +679,6 @@
+@@ -333,7 +682,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -821,7 +816,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -351,7 +696,7 @@
+@@ -351,7 +699,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -830,7 +825,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -370,39 +715,61 @@
+@@ -370,39 +718,61 @@
  		end
  	end
  
@@ -904,7 +899,7 @@
  	end
  
  	while true do
-@@ -411,16 +778,15 @@
+@@ -411,16 +781,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -928,7 +923,7 @@
  			end
  		end
  
-@@ -434,51 +800,162 @@
+@@ -434,51 +803,162 @@
  end
  
  function love.resize(w, h)

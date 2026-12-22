@@ -13,6 +13,3 @@ __pycache__/
 .pytest_cache/
 /build/
 /vendor/
-
-# Upstream builder backup created by tools/patch_build.py
-build.py.balatro-discord-rpc.bak

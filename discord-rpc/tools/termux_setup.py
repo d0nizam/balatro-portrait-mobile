@@ -415,19 +415,12 @@ def parse_platform_archive(repository_xml: bytes, api: int) -> tuple[str, str, s
     return url, checksum.text.strip().lower(), algorithm
 
 
-def install_android_platform(android_home: Path, api: int = 35, accept_license: bool = False) -> Path:
+def install_android_platform(android_home: Path, api: int = 35) -> Path:
     target = android_home / "platforms" / f"android-{api}" / "android.jar"
     if target.is_file():
         return target.resolve()
-    if not accept_license:
-        if not sys.stdin.isatty():
-            raise SetupError(f"SDK Platform android-{api} изисква потвърждение на лиценза. Подай --accept-android-sdk-license.")
-        print("\nПреди изтеглянето на Android SDK Platform трябва да приемеш лиценза на Android SDK.")
-        print("Условия: https://developer.android.com/studio/terms")
-        if input("Напиши ACCEPT за приемане на лиценза и продължаване: ").strip() != "ACCEPT":
-            raise SetupError("Android SDK лицензът не беше приет.")
-
     print(f"\n[Termux] Извличам официалния Google Android SDK Platform {api} (само android.jar)…")
+    print("[Termux] С избора на Discord приемаш условията на Android SDK: https://developer.android.com/studio/terms")
     repository = urllib.request.Request(ANDROID_REPOSITORY_URL, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(repository, timeout=60) as response:
@@ -468,14 +461,13 @@ def install_android_platform(android_home: Path, api: int = 35, accept_license: 
 
 
 def setup_termux(android_home: Path | None = None, ndk_override: Path | None = None, ndk_archive: Path | None = None,
-                 android_api: int = 35, install_packages: bool = True, accept_android_license: bool = False,
+                 android_api: int = 35, install_packages: bool = True,
                  ndk_sha256: str | None = None, trust_unverified_ndk: bool = False) -> TermuxEnvironment:
     require_termux_arm64()
     install_termux_packages(skip=not install_packages)
     home = (android_home or Path(os.environ.get("ANDROID_HOME", Path.home() / "android-sdk"))).expanduser().resolve()
     home.mkdir(parents=True, exist_ok=True)
-    # Ask for the SDK platform license before the larger NDK download.
-    android_jar = install_android_platform(home, android_api, accept_android_license)
+    android_jar = install_android_platform(home, android_api)
     if ndk_override:
         ndk = validate_ndk_root(ndk_override.expanduser().resolve())
     else:
@@ -501,12 +493,11 @@ def main() -> int:
     parser.add_argument("--ndk-sha256", help="Expected SHA-256 for a local or downloaded NDK archive.")
     parser.add_argument("--android-api", type=int, default=35)
     parser.add_argument("--no-install-packages", action="store_true")
-    parser.add_argument("--accept-android-sdk-license", action="store_true")
     parser.add_argument("--trust-unverified-ndk", action="store_true", help="Allow a release asset that does not publish an upstream SHA-256 digest; use only after checking the source.")
     args = parser.parse_args()
     env = setup_termux(
         args.android_home, args.ndk, args.ndk_archive, args.android_api,
-        not args.no_install_packages, args.accept_android_sdk_license,
+        not args.no_install_packages,
         args.ndk_sha256, args.trust_unverified_ndk,
     )
     print("\nУспешна Termux подготовка:")

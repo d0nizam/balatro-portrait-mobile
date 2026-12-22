@@ -32,7 +32,7 @@ Options:
                           tested with (default), 'latest', or a release tag
     --discord-rpc         Add native Discord Rich Presence: prepares the SDK/native
                           bridge automatically and injects it into the APK
-    --no-discord-rpc      Build without Discord Rich Presence (mod not bundled)
+    --no-discord-rpc      Build without Discord Rich Presence
     --version             Print the mod version and exit
 """
 
@@ -79,8 +79,8 @@ DEFAULT_BUILD_CONFIG = {
     "crt": False,
     "readabletro": True,
     "ios": False,
-    # Discord Rich Presence: True = prepare + inject, False = exclude the mod,
-    # None = legacy auto (bundle the mod; inject only when the SDK is staged).
+    # Discord Rich Presence: True = prepare + inject, False = leave out,
+    # None = inject only when the SDK is already staged.
     "discord_rpc": None,
 }
 
@@ -491,7 +491,7 @@ def _file_hash(path):
     return h.hexdigest()
 
 
-def _sources_changed(src_dir, output_file, extra=None):
+def _sources_changed(src_dir, output_file):
     cache = {}
     if os.path.exists(CACHE_FILE):
         try:
@@ -510,8 +510,6 @@ def _sources_changed(src_dir, output_file, extra=None):
                 current[fp] = str(os.path.getmtime(fp))
 
     unchanged = os.path.exists(output_file) and current == cache.get("files", {})
-    if unchanged and extra is not None:
-        unchanged = cache.get("extra") == extra
     return not unchanged, current
 
 
@@ -761,8 +759,7 @@ def _resolve_steamodded(flag_value, interactive):
     return ("Steamodded", files)
 
 
-def build_game_love(apply_crt=False, apply_readabletro=False, force=False, import_saves=None, import_mods=None,
-                    include_discord_rpc=True):
+def build_game_love(apply_crt=False, apply_readabletro=False, force=False, import_saves=None, import_mods=None):
     """Package src/ into Game.love."""
     src_dir     = "src"
     output_file = "Game.love"
@@ -778,8 +775,7 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
     if apply_readabletro:
         _apply_readabletro(src_dir, apply=True)
 
-    extra = {"discord_rpc": bool(include_discord_rpc)}
-    changed, current_files = _sources_changed(src_dir, output_file, extra=extra)
+    changed, current_files = _sources_changed(src_dir, output_file)
 
     if not force and not changed:
         print("  No source changes - skipping rebuild.")
@@ -790,18 +786,13 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
         return
 
     with open(CACHE_FILE, "w") as f:
-        json.dump({"files": current_files, "extra": extra}, f, indent=2)
+        json.dump({"files": current_files}, f, indent=2)
 
     if os.path.exists(output_file):
         os.remove(output_file)
 
     def _skip(path):
-        if any(p in path for p in GAME_LOVE_EXCLUDE):
-            return True
-        normalized = path.replace("\\", "/")
-        if not include_discord_rpc and "install_mods/BalatroDiscordRPC" in normalized:
-            return True
-        return False
+        return any(p in path for p in GAME_LOVE_EXCLUDE)
 
     # Lovely-injector regex patches anchor on '\n' newlines. If a Lua source has
     # CRLF (e.g. Windows autocrlf checkout), some SMODS regex patches fail to match
@@ -1863,7 +1854,7 @@ def main():
                 config["discord_rpc"] = cli["discord_rpc"]
             else:
                 print("  4. Discord Rich Presence (Android, optional)")
-                print("     Bundles the native Discord integration and its Steamodded mod.")
+                print("     Your run in your Discord status, set up in Options > Settings > Discord.")
                 print("     Selecting yes finds the official Discord SDK automatically")
                 print("     from Downloads or your configured private artifact and builds it.")
                 config["discord_rpc"] = _ask("     Add Discord Rich Presence?", default=False)
@@ -1890,16 +1881,12 @@ def main():
 
     if discord_rpc is False:
         os.environ["BALATRO_DISCORD_RPC"] = "off"
-        include_discord_rpc = False
     elif discord_rpc is True:
         os.environ["BALATRO_DISCORD_RPC"] = "1"
-        include_discord_rpc = True
         if cli.get("skip_apk"):
             print("\n[Discord RPC] --skip-apk: skipping native SDK preparation.")
         elif os.environ.get("BALATRO_DISCORD_PREPARED") != "1":
             _prepare_discord_rpc()
-    else:
-        include_discord_rpc = True
 
     total = 4 if build_ios else 3
 
@@ -1928,8 +1915,7 @@ def main():
     print(f"[2/{total}] Building Game.love ...")
     build_game_love(apply_crt=apply_crt, apply_readabletro=apply_readabletro,
                     force=force or bool(import_saves) or bool(import_mods),
-                    import_saves=import_saves, import_mods=import_mods,
-                    include_discord_rpc=include_discord_rpc)
+                    import_saves=import_saves, import_mods=import_mods)
 
     # ── Step 3 — APK ───────────────────────────────────────────────────────
     if cli.get("skip_apk"):
