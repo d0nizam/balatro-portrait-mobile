@@ -1302,8 +1302,13 @@ LAUNCHER_ACTIVITY = "org.love2d.android.PortraitLauncher"
 # Balatro from Google Play, and Lovely Mobile Maker's app with the Steam game inside.
 # Android 11 hides other apps from one that does not name them.
 LAUNCHER_LOOKS_FOR = (OFFICIAL_ANDROID_PACKAGE, "systems.shorty.lmm")
+DISCORD_PACKAGE = "com.discord"
+COMPONENT_FACTORY = "org.love2d.android.PortraitComponents"
 STORAGE_GUARD_CALL = (
     "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->guard(Landroid/app/Activity;)V\n"
+)
+DISCORD_ATTACH_CALL = (
+    "\n\n    invoke-static {p0}, Lorg/love2d/android/PortraitDiscord;->attach(Landroid/app/Activity;)V"
 )
 
 
@@ -1313,7 +1318,10 @@ def patch_manifest_gate(manifest, launcher=False):
     Android 11+ needs MANAGE_EXTERNAL_STORAGE before an app may write to the
     shared Documents folder. The gate offers it, moves the saves and mods when
     it is given, then opens the game; in a launcher APK, the launcher first when
-    there is something to install."""
+    there is something to install.
+
+    The launcher has its own process, so that the game's starts after it, and a
+    Discord pack is made part of the app by its component factory."""
     if GATE_ACTIVITY in manifest:
         return manifest
     anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
@@ -1321,7 +1329,7 @@ def patch_manifest_gate(manifest, launcher=False):
         raise RuntimeError("manifest: RECORD_AUDIO permission not found")
     added = '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n'
     if launcher:
-        added += ("    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in LAUNCHER_LOOKS_FOR)
+        added += ("    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in (*LAUNCHER_LOOKS_FOR, DISCORD_PACKAGE))
                   + "    </queries>\n")
     manifest = manifest.replace(anchor, anchor + added, 1)
 
@@ -1349,7 +1357,9 @@ def patch_manifest_gate(manifest, launcher=False):
     )
     if launcher:
         activities += (f'        <activity{screen} android:exported="false" android:name="{LAUNCHER_ACTIVITY}"'
-                       ' android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
+                       ' android:process=":launcher" android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
+        manifest = re.sub(r'(<application\b[^>]*?) android:appComponentFactory="[^"]*"', r"\1", manifest, count=1)
+        manifest = manifest.replace("<application ", f'<application android:appComponentFactory="{COMPONENT_FACTORY}" ', 1)
     anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
     if anchor not in manifest:
         raise RuntimeError("manifest: saves provider anchor not found")
@@ -1369,6 +1379,17 @@ def patch_gameactivity_guard(smali):
     if not header:
         raise RuntimeError(f"{signature} has no .locals/.registers header")
     return smali[:header.end()] + STORAGE_GUARD_CALL + smali[header.end():]
+
+
+def patch_gameactivity_discord(smali):
+    """Hand the activity to Discord's SDK, when a pack is installed, right after
+    GameActivity's super.onCreate(): where Discord documents it."""
+    if "PortraitDiscord;->attach" in smali:
+        return smali
+    call = re.search(r"(?m)^\s*invoke-super(?:/range)? \{[^}]*\}, [^\n]*->onCreate\(Landroid/os/Bundle;\)V$", smali)
+    if not call:
+        raise RuntimeError("GameActivity: super.onCreate() not found")
+    return smali[:call.end()] + DISCORD_ATTACH_CALL + smali[call.end():]
 
 
 def _patch_gate(apk_out, launcher=False):
@@ -1391,7 +1412,7 @@ def _patch_gate(apk_out, launcher=False):
     with open(smali_path, "r", encoding="utf-8") as f:
         smali = f.read()
     with open(smali_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(patch_gameactivity_guard(smali))
+        f.write(patch_gameactivity_discord(patch_gameactivity_guard(smali)) if launcher else patch_gameactivity_guard(smali))
 
 
 def patch_manifest_android_backup(manifest):

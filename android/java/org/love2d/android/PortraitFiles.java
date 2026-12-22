@@ -32,6 +32,17 @@ final class PortraitFiles {
         return read(new FileInputStream(file));
     }
 
+    /** The first bytes of a file, fewer when it is shorter. */
+    static byte[] start(File file, int count) throws IOException {
+        InputStream in = new FileInputStream(file);
+        try {
+            byte[] bytes = new byte[count];
+            return java.util.Arrays.copyOf(bytes, Math.max(0, in.read(bytes)));
+        } finally {
+            in.close();
+        }
+    }
+
     /** Written under another name first, so a half-written file never has the real one. */
     static void write(InputStream in, File file) throws IOException {
         PortraitExternalStorage.mkdirs(file.getParentFile());
@@ -65,5 +76,35 @@ final class PortraitFiles {
     static void replace(File part, File file) throws IOException {
         if (part.renameTo(file)) return;
         if (!file.delete() || !part.renameTo(file)) throw new IOException("cannot write " + file);
+    }
+
+    /** Reports how much of a stream has been read. */
+    static final class Counted extends InputStream {
+        private final InputStream in;
+        private final long size;
+        private final PortraitInstaller.Progress progress;
+        private long done;
+
+        Counted(InputStream in, long size, PortraitInstaller.Progress progress) {
+            this.in = in;
+            this.size = size;
+            this.progress = progress;
+        }
+
+        @Override
+        public int read() throws IOException { return in.read(); }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            int count = in.read(buffer, offset, length);
+            if (count > 0 && size > 0) {
+                done += count;
+                progress.at((int) Math.min(100, done * 100 / size));
+            }
+            return count;
+        }
+
+        @Override
+        public void close() throws IOException { in.close(); }
     }
 }

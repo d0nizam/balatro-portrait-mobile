@@ -1,8 +1,9 @@
 -- Discord Rich Presence, built into the game: Options > Settings > Discord.
 --
 -- The status goes through libbalatro_discord_rpc.so (discord-rpc/native), which build.py
--- puts in the APK when Discord is chosen. In a build without it, on an iPhone and in the
--- official app under the Zygisk module there is nothing to load: no tab, and no work done.
+-- puts in the APK when Discord is chosen, and the launcher takes from a Discord pack. In a
+-- build without it, on an iPhone and in the official app under the Zygisk module there is
+-- nothing to load: no tab, and no work done.
 
 local text = require "portrait_discord_text"
 
@@ -36,6 +37,7 @@ end
 
 D.native = {}
 local lib       -- nil: not tried yet, false: not in this build
+local load_error
 local started = false
 
 local function load_library()
@@ -54,7 +56,7 @@ local function load_library()
         const char *bdrpc_last_error(void);
     ]])
     local found, loaded = pcall(ffi.load, 'balatro_discord_rpc')
-    if found then lib = loaded end
+    if found then lib = loaded else load_error = loaded end
     return lib
 end
 
@@ -77,6 +79,12 @@ function D.native.error()
     if not started then return nil end
     local message = require('ffi').string(lib.bdrpc_last_error())
     return message ~= '' and message or nil
+end
+
+-- One line for Options > Diagnostics. The launcher's Java leaves its error in the environment.
+function D.native.report()
+    if not load_library() then return 'not loaded: ' .. tostring(load_error) end
+    return os.getenv('BALATRO_DISCORD_ERROR') or D.native.error() or (started and 'running' or 'loaded')
 end
 
 -- ── Words ──────────────────────────────────────────────────────────────────

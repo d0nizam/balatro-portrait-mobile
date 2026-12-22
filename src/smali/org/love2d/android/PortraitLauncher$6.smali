@@ -6,7 +6,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lorg/love2d/android/PortraitLauncher;->showSources()V
+    value = Lorg/love2d/android/PortraitLauncher;->screen()Landroid/view/View;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -17,31 +17,19 @@
 # instance fields
 .field final synthetic this$0:Lorg/love2d/android/PortraitLauncher;
 
-.field final synthetic val$source:Lorg/love2d/android/PortraitLauncher$Source;
-
 # direct methods
-.method constructor <init>(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)V
+.method constructor <init>(Lorg/love2d/android/PortraitLauncher;)V
     .locals 0
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
-            0x8010,
-            0x1010
+            0x8010
         }
         names = {
-            null,
             null
         }
     .end annotation
 
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
-
     iput-object p1, p0, Lorg/love2d/android/PortraitLauncher$6;->this$0:Lorg/love2d/android/PortraitLauncher;
-
-    iput-object p2, p0, Lorg/love2d/android/PortraitLauncher$6;->val$source:Lorg/love2d/android/PortraitLauncher$Source;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -54,22 +42,9 @@
 
     iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$6;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    invoke-static {p1}, Lorg/love2d/android/PortraitLauncher;->access$400(Lorg/love2d/android/PortraitLauncher;)Z
+    const/4 v0, 0x0
 
-    move-result p1
-
-    if-nez p1, :cond_0
-
-    iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$6;->this$0:Lorg/love2d/android/PortraitLauncher;
-
-    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$6;->val$source:Lorg/love2d/android/PortraitLauncher$Source;
-
-    invoke-static {p1, v0}, Lorg/love2d/android/PortraitLauncher;->access$502(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)Lorg/love2d/android/PortraitLauncher$Source;
-
-    :cond_0
-    iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$6;->this$0:Lorg/love2d/android/PortraitLauncher;
-
-    invoke-static {p1}, Lorg/love2d/android/PortraitLauncher;->access$600(Lorg/love2d/android/PortraitLauncher;)V
+    invoke-static {p1, v0}, Lorg/love2d/android/PortraitLauncher;->access$300(Lorg/love2d/android/PortraitLauncher;Z)V
 
     return-void
 .end method

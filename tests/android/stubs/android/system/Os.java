@@ -17,6 +17,8 @@ public class Os {
         return stat;
     }
 
+    public static void setenv(String name, String value, boolean overwrite) { System.setProperty(name, value); }
+
     public static void symlink(String target, String link) throws IOException {
         if (refuse) throw new IOException("EPERM");
         Files.createSymbolicLink(Paths.get(link), Paths.get(target));

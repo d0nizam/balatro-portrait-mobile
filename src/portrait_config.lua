@@ -469,6 +469,7 @@ function portrait_diagnostics_report()
     else
         add("Build", "bundled (build.py)")
     end
+    if PORTRAIT_DISCORD then add("Discord", PORTRAIT_DISCORD.native.report()) end
     if love.timer and love.timer.getFPS then
         add("FPS", love.timer.getFPS())
     end

@@ -36,6 +36,7 @@ Lua кодът **не** се опитва да разговаря с Discord Gat
 | `tools/prepare_discord.py` | SDK staging и native build; има desktop и Termux режим |
 | `tools/termux_setup.py` | Подготвя ARM64 Termux packages, NDK r25c и Google `android.jar` |
 | `tools/termux-build.sh` | Една команда за Termux: setup → native build → оригинален Balatro APK build |
+| `tools/make_pack.py` | Прави `balatro-discord-pack.zip` за launcher-а на телефона |
 | `tools/build_native.py` | Компилира C++ bridge-а и подготвя native `.so` файловете |
 | `tools/inject_apk.py` | Подготвя manifest, Activity hook и native библиотеки; генерира DEX payload отделно |
 | `tools/add_dex_payload.py` | Добавя DEX payload-а към APK преди zipalign и подписване |
@@ -79,6 +80,21 @@ Application ID е публичен идентификатор, не парола
 4. вече stage-нат AAR в `discord-rpc/vendor/`.
 
 Тези настройки не е нужно да се въвеждат всяка сесия: сложи ги в `~/.discord-sdk-env` или `discord-rpc/sdk.env` (и двата са gitignored; виж `discord-rpc/sdk.env.example`) и скриптът ги зарежда сам. Ако имаш зададени environment променливи, те имат приоритет.
+
+### Discord в launcher-а на телефона
+
+Launcher-ът не може да компилира, затова native частта се прави веднъж в Termux (или на компютър):
+
+```bash
+python discord-rpc/tools/make_pack.py
+```
+
+SDK-ът се намира по същия ред както по-горе, включително през `discord-sdk.env`. Резултатът е `balatro-discord-pack.zip` в Downloads. После в launcher-а (задръж иконата на Balatro → Launcher) има два начина:
+
+- **Discord → Избери файл → `balatro-discord-pack.zip`**;
+- качи пакета в някой release на частното repo, към което сочи `BALATRO_DISCORD_SDK_URL`, и избери **`discord-sdk.env`**. Launcher-ът намира пакета сам. Ключът се ползва само към api.github.com и не се пази.
+
+Нов пакет е нужен само при нов Discord SDK или ако launcher-ът каже, че пакетът не е за тази версия. В пакета е SDK-ът на Discord, затова не го качвай публично. Иска се Android 10 или по-нов.
 
 ### Частен SDK артефакт за твоя build / CI
 

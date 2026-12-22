@@ -9,6 +9,8 @@ What `build.py` adds to the Lovely base APK, beside the game.
 | `PortraitLauncher` | the launcher's screen, in an APK built with `--launcher` |
 | `PortraitInstaller` | makes the portrait game from the player's copy; Steamodded; save import |
 | `PortraitZip`, `PortraitPatch`, `PortraitFiles` | reading the game, applying `patches/`, writing files whole |
+| `PortraitDiscord` | the launcher's Discord pack: getting it, checking it, putting it in place |
+| `PortraitComponents` | makes an installed pack part of the app |
 | `PortraitText` | every text, in English and Bulgarian |
 
 ## Saves and mods
@@ -38,6 +40,25 @@ LÖVE and Lovely are loaded, so mods it puts in place are on from the first star
 
 It comes up when there is no game yet, when the APK or the Play copy it installed from has
 changed, and otherwise not at all. An install that fails leaves the one before in place.
+
+Holding the app icon offers the launcher any other time. It runs in a process of its own
+and stops the game's before it opens the game, so what was changed there is in from the start.
+
+## Discord in the launcher
+
+Discord's SDK cannot be in an APK for everyone, and a phone cannot compile. So
+`discord-rpc/tools/make_pack.py` does that part once, in Termux or on a PC, and leaves
+`balatro-discord-pack.zip`: the SDK's classes in Android's format, its library and our
+bridge. The launcher takes the pack itself or a `discord-sdk.env`; with the latter it looks
+for the pack in the releases of the GitHub repository the file points to. The key in the
+file goes to api.github.com alone and is not kept.
+
+The parts go to `files/save/portrait_launcher/discord-1/`, read-only. On Android 10 and
+newer the app has a say in where its classes come from
+(`AppComponentFactory.instantiateClassLoader`): `PortraitComponents` answers with the APK
+and the pack together, so Discord's classes and libraries are found the way they are in an
+APK built with `--discord-rpc`, and `src/portrait_discord.lua` needs to know nothing of it.
+What went wrong is in Options → Diagnostics, in the line Discord.
 
 ## Backup
 

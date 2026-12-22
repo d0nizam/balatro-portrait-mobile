@@ -42,7 +42,7 @@
 
     iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$3;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    const/4 v0, 0x2
+    const/4 v0, 0x3
 
     invoke-static {p1, v0}, Lorg/love2d/android/PortraitLauncher;->access$100(Lorg/love2d/android/PortraitLauncher;I)V
 

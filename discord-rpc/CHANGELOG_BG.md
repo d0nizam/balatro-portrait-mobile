@@ -5,6 +5,8 @@
 - Rich Presence е таб в Options → Settings → Discord. Steamodded не е нужен.
 - Endless вече не показва „Победа“ до края, а загубата там е загуба.
 - Options в главното меню вече не показва „Пауза“ и Ante 1.
+- Launcher-ът на телефона приема Discord като пакет (`tools/make_pack.py`) или през `discord-sdk.env`.
+- Options → Diagnostics показва защо Discord не е тръгнал.
 - Един и същ статус не се праща на всеки 5 секунди. Когато Discord липсва, нов опит има на 30 секунди.
 - „Български“ е винаги в списъка с езици за статуса.
 - В Termux няма отделно потвърждение на Android SDK условията: изборът на Discord е съгласието.

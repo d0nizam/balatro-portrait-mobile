@@ -16,6 +16,9 @@ import android.widget.Toast;
  * then opens the launcher, when this APK is one and has something to install, or the game.
  */
 public class PortraitStorageGate extends Activity {
+    /** In the intent that holding the app icon sends: open the launcher, not the game. */
+    static final String LAUNCHER = "portrait_launcher";
+
     private static final int ALLOW = 0;
     private static final int PLAY_PRIVATE = 1;
     private static final int KEEP_PHONE = 2;
@@ -140,8 +143,9 @@ public class PortraitStorageGate extends Activity {
     private void open() {
         if (started) return;
         started = true;
-        String next = PortraitLauncher.wanted(this) ? "PortraitLauncher" : "GameActivity";
-        startActivity(new Intent().setClassName(this, "org.love2d.android." + next));
+        boolean asked = getIntent().getBooleanExtra(LAUNCHER, false);
+        String next = PortraitLauncher.wanted(this, asked) ? "PortraitLauncher" : "GameActivity";
+        startActivity(new Intent().setClassName(this, "org.love2d.android." + next).putExtra(LAUNCHER, asked));
         finish();
     }
 }

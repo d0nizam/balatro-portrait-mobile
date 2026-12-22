@@ -4,6 +4,8 @@
 # static fields
 .field static final ALLOW:Lorg/love2d/android/PortraitText;
 
+.field static final CHOOSE_DISCORD:Lorg/love2d/android/PortraitText;
+
 .field static final CHOOSE_GAME:Lorg/love2d/android/PortraitText;
 
 .field static final CHOOSE_SAVE:Lorg/love2d/android/PortraitText;
@@ -13,6 +15,26 @@
 .field static final CRT:Lorg/love2d/android/PortraitText;
 
 .field static final CRT_INFO:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_COPYING:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_INFO:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_NOT_GITHUB:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_NOT_IT:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_NO_ACCESS:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_NO_PACK:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_OLD:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_OTHER_SDK:Lorg/love2d/android/PortraitText;
+
+.field static final DISCORD_READY:Lorg/love2d/android/PortraitText;
 
 .field static final DONE:Lorg/love2d/android/PortraitText;
 
@@ -63,6 +85,8 @@
 .field static final READABLETRO:Lorg/love2d/android/PortraitText;
 
 .field static final READABLETRO_INFO:Lorg/love2d/android/PortraitText;
+
+.field static final REMOVE_DISCORD:Lorg/love2d/android/PortraitText;
 
 .field static final SAVE:Lorg/love2d/android/PortraitText;
 
@@ -340,6 +364,124 @@
     move-result-object v0
 
     sput-object v0, Lorg/love2d/android/PortraitText;->STEAMODDED_INFO:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Discord"
+
+    invoke-static {v0, v0}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Shows your run in your Discord status. Choose your discord-sdk.env or a balatro-discord-pack.zip."
+
+    const-string v1, "\u041f\u043e\u043a\u0430\u0437\u0432\u0430 \u0438\u0433\u0440\u0430\u0442\u0430 \u0442\u0438 \u0432 \u0441\u0442\u0430\u0442\u0443\u0441\u0430 \u0432 Discord. \u0418\u0437\u0431\u0435\u0440\u0438 \u0441\u0432\u043e\u044f discord-sdk.env \u0438\u043b\u0438 balatro-discord-pack.zip."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_INFO:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Installed. You can set it up in the game: Options \u2192 Settings \u2192 Discord."
+
+    const-string v1, "\u0418\u043d\u0441\u0442\u0430\u043b\u0438\u0440\u0430\u043d \u0435. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u0432\u0430 \u0441\u0435 \u0432 \u0438\u0433\u0440\u0430\u0442\u0430: Options \u2192 Settings \u2192 Discord."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_READY:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Discord needs Android 10 or newer."
+
+    const-string v1, "\u0417\u0430 Discord \u0442\u0440\u044f\u0431\u0432\u0430 Android 10 \u0438\u043b\u0438 \u043f\u043e-\u043d\u043e\u0432."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_OLD:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Choose a file"
+
+    const-string v1, "\u0418\u0437\u0431\u0435\u0440\u0438 \u0444\u0430\u0439\u043b"
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->CHOOSE_DISCORD:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Remove Discord"
+
+    const-string v1, "\u041c\u0430\u0445\u043d\u0438 Discord"
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->REMOVE_DISCORD:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Getting Discord\u2026 %1$s%%"
+
+    const-string v1, "\u0412\u0437\u0438\u043c\u0430\u043c Discord\u2026 %1$s%%"
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_COPYING:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "This is not a discord-sdk.env, and not a Discord pack for this version of the app."
+
+    const-string v1, "\u0422\u043e\u0432\u0430 \u043d\u0435 \u0435 discord-sdk.env, \u043d\u0438\u0442\u043e Discord \u043f\u0430\u043a\u0435\u0442 \u0437\u0430 \u0442\u0430\u0437\u0438 \u0432\u0435\u0440\u0441\u0438\u044f \u043d\u0430 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435\u0442\u043e."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_NOT_IT:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "The address in discord-sdk.env is not on GitHub. Choose balatro-discord-pack.zip itself."
+
+    const-string v1, "\u0410\u0434\u0440\u0435\u0441\u044a\u0442 \u0432 discord-sdk.env \u043d\u0435 \u0435 \u043e\u0442 GitHub. \u0418\u0437\u0431\u0435\u0440\u0438 \u0441\u0430\u043c\u0438\u044f balatro-discord-pack.zip."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_NOT_GITHUB:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "GitHub gives no access to the repository (code %1$s). Check the key in discord-sdk.env."
+
+    const-string v1, "GitHub \u043d\u0435 \u0434\u0430\u0432\u0430 \u0434\u043e\u0441\u0442\u044a\u043f \u0434\u043e \u0445\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435\u0442\u043e (\u043a\u043e\u0434 %1$s). \u041f\u0440\u043e\u0432\u0435\u0440\u0438 \u043a\u043b\u044e\u0447\u0430 \u0432 discord-sdk.env."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_NO_ACCESS:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "No release of %1$s has balatro-discord-pack.zip. Add it to one, or choose the pack itself."
+
+    const-string v1, "\u0412 \u043d\u0438\u0442\u043e \u0435\u0434\u0438\u043d release \u043d\u0430 %1$s \u043d\u044f\u043c\u0430 balatro-discord-pack.zip. \u041a\u0430\u0447\u0438 \u0433\u043e \u0442\u0430\u043c \u0438\u043b\u0438 \u0438\u0437\u0431\u0435\u0440\u0438 \u0441\u0430\u043c\u0438\u044f \u043f\u0430\u043a\u0435\u0442."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_NO_PACK:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "This pack was made from another Discord SDK than the one in discord-sdk.env. Make the pack again."
+
+    const-string v1, "\u041f\u0430\u043a\u0435\u0442\u044a\u0442 \u0435 \u043d\u0430\u043f\u0440\u0430\u0432\u0435\u043d \u043e\u0442 \u0434\u0440\u0443\u0433 Discord SDK, \u043d\u0435 \u043e\u0442 \u0442\u043e\u0437\u0438 \u0432 discord-sdk.env. \u041d\u0430\u043f\u0440\u0430\u0432\u0438 \u043f\u0430\u043a\u0435\u0442\u0430 \u043d\u0430\u043d\u043e\u0432\u043e."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->DISCORD_OTHER_SDK:Lorg/love2d/android/PortraitText;
 
     const-string v0, "Your progress"
 

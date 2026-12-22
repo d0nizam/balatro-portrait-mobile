@@ -15,6 +15,8 @@
 
 .field private static final KEEP_PHONE:I = 0x2
 
+.field static final LAUNCHER:Ljava/lang/String; = "portrait_launcher"
+
 .field private static final PLAY_PRIVATE:I = 0x1
 
 # instance fields
@@ -338,7 +340,7 @@
 .end method
 
 .method private open()V
-    .locals 3
+    .locals 5
 
     iget-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->started:Z
 
@@ -351,31 +353,47 @@
 
     iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->started:Z
 
-    invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->wanted(Landroid/content/Context;)Z
+    invoke-virtual {p0}, Lorg/love2d/android/PortraitStorageGate;->getIntent()Landroid/content/Intent;
+
+    move-result-object v0
+
+    const/4 v1, 0x0
+
+    const-string v2, "portrait_launcher"
+
+    invoke-virtual {v0, v2, v1}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
 
     move-result v0
 
-    if-eqz v0, :cond_1
+    invoke-static {p0, v0}, Lorg/love2d/android/PortraitLauncher;->wanted(Landroid/content/Context;Z)Z
 
-    const-string v0, "PortraitLauncher"
+    move-result v1
+
+    if-eqz v1, :cond_1
+
+    const-string v1, "PortraitLauncher"
 
     goto :goto_0
 
     :cond_1
-    const-string v0, "GameActivity"
+    const-string v1, "GameActivity"
 
     :goto_0
-    new-instance v1, Landroid/content/Intent;
+    new-instance v3, Landroid/content/Intent;
 
-    invoke-direct {v1}, Landroid/content/Intent;-><init>()V
+    invoke-direct {v3}, Landroid/content/Intent;-><init>()V
 
-    const-string v2, "org.love2d.android."
+    const-string v4, "org.love2d.android."
 
-    invoke-virtual {v2, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v4, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v0
+    move-result-object v1
 
-    invoke-virtual {v1, p0, v0}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
+    invoke-virtual {v3, p0, v1}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
+
+    move-result-object v1
+
+    invoke-virtual {v1, v2, v0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
 
     move-result-object v0
 

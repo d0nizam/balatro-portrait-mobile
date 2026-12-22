@@ -110,6 +110,12 @@ fake() at(2, 1, game()) failing = "no Discord"
 play(60)
 check("failing: a retry every 30 s", #sent <= 3, true)
 
+-- What Options > Diagnostics says about it, on a build without the library.
+local without = loadfile(here .. "/../src/portrait_discord.lua")
+local kept = PORTRAIT_DISCORD
+has("diagnostics: why there is no Discord", without().native.report(), "not loaded")
+PORTRAIT_DISCORD = kept
+
 -- Long names stay inside Discord's 128 bytes, without half a letter.
 fake() at(2, 1, game())
 G.jokers = {config = {card_limit = 5}, cards = {}}

@@ -1,6 +1,7 @@
 package com.balatro.discordrpc;
 
 import android.app.Activity;
+import android.system.Os;
 import android.util.Log;
 
 import com.discord.socialsdk.DiscordSocialSdkInit;
@@ -26,6 +27,12 @@ public final class DiscordRpcBootstrap {
         } catch (Throwable error) {
             // Presence is optional. A Discord SDK issue must never crash Balatro.
             Log.e(TAG, "Could not initialize Discord Social SDK for GameActivity.", error);
+            try {
+                // For Options > Diagnostics (src/portrait_discord.lua).
+                Os.setenv("BALATRO_DISCORD_ERROR", String.valueOf(error), true);
+            } catch (Exception ignored) {
+                Log.e(TAG, "Could not pass the error on.", ignored);
+            }
         }
     }
 }

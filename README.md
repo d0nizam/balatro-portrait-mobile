@@ -91,8 +91,7 @@ ours to hand out. Yours is made from your own copy.
 
 From then on the icon opens the game straight away. The launcher comes back after an
 update of this app or of Balatro, does its work with the same choices and goes on
-into the game. To choose again, clear the app's storage in Android's settings:
-saves and mods in `Documents/Balatro` stay, those inside the app do not.
+into the game. To choose again, hold the Balatro icon and tap **Launcher**.
 
 <sub>In Steam, <code>Balatro.exe</code> is in Balatro → Manage → Browse local files.</sub>
 
@@ -341,8 +340,12 @@ Bulgarian. It works without Steamodded and needs the Discord app on the phone, s
 in. Android only.
 
 Discord's SDK is not ours to hand out, so the files on the Releases page come without
-it and the tab stays hidden there. To have it, build with `--discord-rpc`:
-[discord-rpc/README.md](discord-rpc/README.md).
+it and the tab stays hidden there. With your own copy of the SDK there are two ways, both
+in [discord-rpc/README.md](discord-rpc/README.md):
+
+- **launcher app**: make a Discord pack once (`python discord-rpc/tools/make_pack.py`, in
+  Termux or on a PC) and choose it in the launcher; Android 10 or newer;
+- **an APK of your own**: build with `--discord-rpc`.
 
 ## Save transfer
 

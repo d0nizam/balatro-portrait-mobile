@@ -7,5 +7,7 @@ public class Context {
 
     public File getFilesDir() { return files; }
 
+    public ClassLoader getClassLoader() { return Context.class.getClassLoader(); }
+
     public void startActivity(Intent intent) {}
 }

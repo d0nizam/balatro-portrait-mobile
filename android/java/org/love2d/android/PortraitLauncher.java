@@ -1,21 +1,28 @@
 package org.love2d.android;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
@@ -35,6 +42,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,15 +52,18 @@ import java.util.Set;
 /**
  * The launcher: finds the player's Balatro on the phone, installs the portrait game from it
  * and opens it. It shows up the first time, after an update of the app or of the game, and
- * when something is wrong; otherwise the app icon goes straight into the game.
+ * when something is wrong; otherwise the app icon goes straight into the game. Holding the
+ * icon offers it any other time.
  *
- * It runs before LÖVE is loaded, so a Steamodded put in place here is on from the first start.
+ * It has a process of its own, and the game's starts after it: a Steamodded or a Discord put
+ * in place here is on from the next start, also when the game was open.
  */
 public class PortraitLauncher extends Activity {
     /** Balatro from Google Play, and Lovely Mobile Maker's app with the Steam game in it. */
     private static final String[] PACKAGES = {"com.playstack.balatro.android", "systems.shorty.lmm"};
     private static final int PICK_GAME = 1;
     private static final int PICK_SAVE = 2;
+    private static final int PICK_DISCORD = 3;
 
     private static final int BACKGROUND = Color.rgb(27, 36, 41);
     private static final int CARD = Color.rgb(40, 52, 59);
@@ -89,6 +100,7 @@ public class PortraitLauncher extends Activity {
     private Source chosen;
     private boolean saveChosen;
     private boolean busy;
+    private boolean discordInside;
     /** A file chosen while something else was running, as when Android rebuilt this screen meanwhile. */
     private Intent waiting;
     private int waitingFor;
@@ -99,9 +111,12 @@ public class PortraitLauncher extends Activity {
     private Switch steamodded;
     private TextView gameText;
     private TextView saveText;
+    private TextView discordText;
     private TextView message;
     private TextView chooseGame;
     private TextView chooseSave;
+    private TextView chooseDiscord;
+    private TextView removeDiscord;
     private TextView install;
     private TextView play;
     private ProgressBar progress;
@@ -149,15 +164,15 @@ public class PortraitLauncher extends Activity {
         }
     }
 
-    /** False in an APK that build.py made with the game inside, and when all is installed. */
-    static boolean wanted(Context context) {
+    /** False in an APK that build.py made with the game inside, and when all is installed and nobody asked for it. */
+    static boolean wanted(Context context, boolean asked) {
         String version;
         try {
             version = installer(context).version();
         } catch (IOException e) {
             return false;
         }
-        if (!game(context).isFile()) return true;
+        if (asked || !game(context).isFile()) return true;
         Properties settings = load(context);
         String id = settings.getProperty("source", "");
         String stamp = settings.getProperty("stamp", "");
@@ -242,8 +257,24 @@ public class PortraitLauncher extends Activity {
         installer = installer(this);
         settings = load(this);
         saveFile().delete();
+        discordInside = hasDiscordInside();
         setContentView(screen());
-        look(game(this).isFile());
+        look(game(this).isFile() && !getIntent().getBooleanExtra(PortraitStorageGate.LAUNCHER, false));
+        offer();
+    }
+
+    /** What holding the app icon shows: this screen, for when the icon goes straight into the game. */
+    private void offer() {
+        if (Build.VERSION.SDK_INT < 25) return;
+        Intent open = new Intent(Intent.ACTION_MAIN).setClassName(this, "org.love2d.android.PortraitStorageGate")
+                .putExtra(PortraitStorageGate.LAUNCHER, true);
+        try {
+            getSystemService(ShortcutManager.class).setDynamicShortcuts(Collections.singletonList(
+                    new ShortcutInfo.Builder(this, "launcher").setShortLabel("Launcher").setIntent(open)
+                            .setIcon(Icon.createWithResource(this, getApplicationInfo().icon)).build()));
+        } catch (RuntimeException e) {
+            PortraitExternalStorage.warn("launcher", e);
+        }
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
@@ -286,6 +317,20 @@ public class PortraitLauncher extends Activity {
             PortraitExternalStorage.warn("launcher", e);
         }
         steamodded = option(options, PortraitText.STEAMODDED.get(smods).trim(), PortraitText.STEAMODDED_INFO.get(modsPath()), "steamodded", false);
+
+        LinearLayout discord = card(page, PortraitText.DISCORD);
+        discordText = label("", 16, TEXT);
+        discord.addView(discordText);
+        chooseDiscord = button(PortraitText.CHOOSE_DISCORD, CARD, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) { pick(PICK_DISCORD); }
+        });
+        discord.addView(chooseDiscord, spaced(12));
+        removeDiscord = button(PortraitText.REMOVE_DISCORD, CARD, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) { removeDiscord(); }
+        });
+        discord.addView(removeDiscord, spaced(8));
 
         LinearLayout save = card(page, PortraitText.SAVE);
         saveText = label(PortraitText.SAVE_INFO.get(), 16, TEXT);
@@ -393,9 +438,16 @@ public class PortraitLauncher extends Activity {
     private void refresh() {
         boolean installed = game(this).isFile();
         boolean ready = !busy;
-        for (View view : new View[] {chooseGame, chooseSave, readabletro, crt, steamodded}) view.setEnabled(ready);
-        chooseGame.setAlpha(ready ? 1 : 0.4f);
-        chooseSave.setAlpha(ready ? 1 : 0.4f);
+        for (View view : new View[] {readabletro, crt, steamodded}) view.setEnabled(ready);
+        for (View view : new View[] {chooseGame, chooseSave, chooseDiscord, removeDiscord}) {
+            view.setEnabled(ready);
+            view.setAlpha(ready ? 1 : 0.4f);
+        }
+        boolean discord = PortraitDiscord.isInstalled(getFilesDir());
+        boolean possible = !discordInside && Build.VERSION.SDK_INT >= 29;
+        discordText.setText((discordInside || discord ? PortraitText.DISCORD_READY : possible ? PortraitText.DISCORD_INFO : PortraitText.DISCORD_OLD).get());
+        chooseDiscord.setVisibility(possible ? View.VISIBLE : View.GONE);
+        removeDiscord.setVisibility(possible && discord ? View.VISIBLE : View.GONE);
         message.setVisibility(message.getText().length() > 0 ? View.VISIBLE : View.GONE);
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
         install.setVisibility(ready && chosen != null ? View.VISIBLE : View.GONE);
@@ -618,7 +670,41 @@ public class PortraitLauncher extends Activity {
         }.start();
     }
 
+    /** build.py --launcher --discord-rpc leaves this note in the APK. */
+    private boolean hasDiscordInside() {
+        try {
+            getAssets().open("balatro-discord-rpc-build.json").close();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private void removeDiscord() {
+        try {
+            PortraitDiscord.remove(getFilesDir());
+            show("");
+        } catch (IOException e) {
+            show(PortraitText.FAILED.get(e.getMessage()));
+        }
+        refresh();
+    }
+
+    /** The game's process keeps what it was started with, and may still hold a game from before. */
+    private void stopGame() {
+        List<ActivityManager.RunningAppProcessInfo> running =
+                ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getRunningAppProcesses();
+        if (running == null) return;
+        for (ActivityManager.RunningAppProcessInfo process : running) {
+            if (!process.processName.equals(getPackageName())) continue;
+            Process.killProcess(process.pid);
+            File gone = new File("/proc/" + process.pid);
+            for (int n = 0; n < 50 && gone.exists(); n++) SystemClock.sleep(20);
+        }
+    }
+
     private void open() {
+        stopGame();
         startActivity(new Intent().setClassName(this, "org.love2d.android.GameActivity"));
         finish();
     }
@@ -654,7 +740,7 @@ public class PortraitLauncher extends Activity {
             private String profiles = "";
 
             @Override
-            PortraitText doing() { return PortraitText.COPYING; }
+            PortraitText doing() { return what == PICK_DISCORD ? PortraitText.DISCORD_COPYING : PortraitText.COPYING; }
 
             @Override
             void run(PortraitInstaller.Progress progress) throws Exception {
@@ -673,7 +759,17 @@ public class PortraitLauncher extends Activity {
                     }
                 }
                 name = name.replaceAll("[/\\\\]", "_");
-                InputStream in = new Counted(getContentResolver().openInputStream(uri), size, progress);
+                InputStream in = new PortraitFiles.Counted(getContentResolver().openInputStream(uri), size, progress);
+                if (what == PICK_DISCORD) {
+                    File file = new File(home(PortraitLauncher.this), "discord.chosen");
+                    try {
+                        PortraitFiles.write(in, file);
+                        PortraitDiscord.install(file, getFilesDir(), progress);
+                    } finally {
+                        file.delete();
+                    }
+                    return;
+                }
                 if (what == PICK_SAVE) {
                     PortraitFiles.write(in, saveFile());
                     PortraitZip zip = new PortraitZip(saveFile());
@@ -699,6 +795,12 @@ public class PortraitLauncher extends Activity {
 
             @Override
             void done(Exception error) {
+                if (what == PICK_DISCORD) {
+                    show(error == null ? "" : error instanceof PortraitDiscord.Refused ? error.getMessage()
+                            : PortraitText.FAILED.get(error.getMessage()));
+                    refresh();
+                    return;
+                }
                 if (what == PICK_SAVE) {
                     saveChosen = error == null && !profiles.isEmpty();
                     saveText.setText(saveChosen ? PortraitText.SAVE_CHOSEN.get(profiles) : PortraitText.NO_SAVE.get());
@@ -717,35 +819,5 @@ public class PortraitLauncher extends Activity {
                 look(false);
             }
         }.start();
-    }
-
-    /** Reports how much of a stream has been read. */
-    private static final class Counted extends InputStream {
-        private final InputStream in;
-        private final long size;
-        private final PortraitInstaller.Progress progress;
-        private long done;
-
-        Counted(InputStream in, long size, PortraitInstaller.Progress progress) {
-            this.in = in;
-            this.size = size;
-            this.progress = progress;
-        }
-
-        @Override
-        public int read() throws IOException { return in.read(); }
-
-        @Override
-        public int read(byte[] buffer, int offset, int length) throws IOException {
-            int count = in.read(buffer, offset, length);
-            if (count > 0 && size > 0) {
-                done += count;
-                progress.at((int) Math.min(100, done * 100 / size));
-            }
-            return count;
-        }
-
-        @Override
-        public void close() throws IOException { in.close(); }
     }
 }
