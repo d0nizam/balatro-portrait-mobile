@@ -2,16 +2,28 @@
 
 All notable changes to Balatro Portrait Mobile.
 
-## Unreleased
+## 1.0.8-d0nizam.1
 
-- **Saves and mods live in shared storage on Android 11+.** The rootless APK
-  now keeps saves in `/storage/emulated/0/Documents/Balatro/game/save/` and
-  mods in `Mods/` inside that folder, so any file manager can reach them without
-  root or Material Files' app-folder picker. The first launch asks for **All
-  files access** and copies older private saves and mods across. LÖVE and
-  Lovely keep using their normal paths through a symlink; liblove's
-  `LOVELY_MOD_DIR` is patched to `save/game/Mods`. Android 10 and older keep
-  private saves and move `ASET/Mods/` to `files/save/game/Mods/`.
+On top of 1.0.8 of the original project.
+
+- **A launcher app for Android.** One APK without the game in it: it finds Balatro from
+  Google Play on the phone, or takes a Steam copy (`Balatro.exe` or `Balatro.love`), and
+  installs the portrait game with a tap. Readabletro, the CRT effect, Steamodded and a save
+  to bring along are chosen there. No PC, no Termux. Built with `python build.py --launcher`.
+- **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page):
+  finds Balatro on Steam, makes the APK, and installs it over USB.
+- **Discord Rich Presence is part of the game**: Options → Settings → Discord, no
+  Steamodded needed. The status no longer says Victory through all of endless, or Paused in
+  the main menu, and the same status is not sent every five seconds.
+- **Saves and mods in `Documents/Balatro`** on Android 11 and newer, for whoever allows
+  access to all files. Without it the game keeps them inside the app and works the same.
+  Mods are in `Documents/Balatro/ASET/Mods`, where Balatro Mod Manager finds them.
+- With a save in both places the app asks which one to keep, and the other goes to
+  `Documents/Balatro/backups`.
+- **The Wheel's chance is not doubled with Steamodded** (#16).
+- Android's backup leaves out mods and the launcher's game, which do not fit in its 25 MB.
+- Apktool 3.0.3 and Java 21.0.12 on a PC. A tool that is out of date in
+  `balatro-mobile-maker/` is downloaded again, Lovely's base APK too.
 
 ## [v1.0.8](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/tag/v1.0.8) - 2026-11-13
 

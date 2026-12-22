@@ -1,0 +1,83 @@
+name: Launchers
+
+# The two launchers, without anything of the game: the Android app and the PC program for
+# three systems. On a published release they are added to it; run by hand, they are
+# artifacts of the run.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the launcher APK
+        run: |
+          python build.py --launcher --no-discord-rpc
+          mkdir -p dist
+          cp balatro-mobile-maker/balatro-portrait-launcher.apk dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/
+
+      - name: Add to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber
+
+  pc:
+    strategy:
+      matrix:
+        include:
+          - {os: windows-latest, name: windows}
+          - {os: macos-latest, name: macos}
+          - {os: ubuntu-latest, name: linux}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pack the PC launcher
+        env:
+          SYSTEM: ${{ matrix.name }}
+        run: |
+          python -m pip install pyinstaller
+          python tools/pack_launcher.py
+          mkdir -p out
+          case "$SYSTEM" in
+            windows) mv dist/BalatroPortraitLauncher.exe out/BalatroPortraitLauncher-windows.exe ;;
+            macos) ditto -c -k --keepParent dist/BalatroPortraitLauncher.app out/BalatroPortraitLauncher-macos.zip ;;
+            linux) mv dist/BalatroPortraitLauncher out/BalatroPortraitLauncher-linux ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/
+
+      - name: Add to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" out/* --clobber

@@ -1,13 +1,12 @@
 # Автоматична интеграция в build pipeline-а
 
-Този patch добавя Discord инжекцията към съществуващия builder на
-`balatro-portrait-mobile`. Не въвежда втори APK builder и не променя неговия
-signer.
+`build.py` добавя Discord частта към APK-то, преди да го подпише. Няма втори APK
+builder и signer-ът е същият.
 
 ## Поток на изграждане
 
 ```text
-src/install_mods/BalatroDiscordRPC/       Lua модът (влиза в Game.love)
+src/portrait_discord.lua                  статусът и табът (влиза в Game.love)
                      |
                      v
        upstream build.py генерира balatro.apk
@@ -39,32 +38,9 @@ upstream `build.py`. При Termux той използва `_setup_termux_aapt2(
 
 ## Интеграция в repository-то
 
-В това repository модът е проследяван в `src/install_mods/BalatroDiscordRPC/`,
-инструментите са в `discord-rpc/`, а `build.py` вече съдържа hook-а в
-`_sign_apk(signer)`. Не е нужен допълнителен install етап.
-
-За по-стар fork без интеграцията може да се използва:
-
-```bash
-python3 discord-rpc/tools/install_into_fork.py /path/to/balatro-portrait-mobile
-```
-
-Инсталаторът:
-
-- копира мода в `src/install_mods/BalatroDiscordRPC/`;
-- копира native/Android/build tooling в `discord-rpc/`;
-- модифицира `build.py` с AST-проверка и вмъква hook в `_sign_apk(signer)`;
-- създава еднократен оригинален backup `build.py.balatro-discord-rpc.bak`;
-- добавя vendor/build/backup пътищата и `!/src/install_mods/` към root `.gitignore`.
-
-Пачърът е идемпотентен: повторно изпълнение не добавя втори hook. Ако upstream
-промени сигнатурата или структурата на `_sign_apk`, инсталацията спира вместо да
-редактира непознат build pipeline. При инсталация в по-стар fork може да се
-върнеш към оригиналния builder с:
-
-```bash
-cp build.py.balatro-discord-rpc.bak build.py
-```
+Статусът и табът са в `src/portrait_discord.lua`, инструментите са в `discord-rpc/`, а
+`build.py` съдържа hook-а в `_sign_apk(signer)`. Не е нужен допълнителен install етап.
+Launcher APK-то (`python build.py --launcher --discord-rpc`) минава по същия път.
 
 ## Изцяло Termux ARM64 build
 
@@ -132,7 +108,7 @@ Android SDK лицензите от SDK Manager. Ако Android SDK/NDK/CMake в
 (локален ZIP/AAR в Downloads, private URL или вече stage-нат AAR), взима
 reference APK за Termux runtime проверката (локален APK, предишен build или
 upstream LÖVE base APK) и извиква `prepare_discord.py --termux`. При „не“
-модът не се пакетира в `Game.love`, а Discord hook-ът се изключва.
+Discord hook-ът се изключва и табът не се показва.
 
 След еднократната подготовка на SDK просто използвай нормалния upstream build
 процес:

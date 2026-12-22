@@ -2,7 +2,7 @@
 
 **Изцяло в Balatro Portrait Mobile. Без компютър по време на игра. Без companion приложение. Без Discord user token.**
 
-Тази интеграция е част от [`LoreanXavier/balatro-portrait-mobile`](https://github.com/LoreanXavier/balatro-portrait-mobile) и включва Steamodded мод, C++ обвивка за Discord Social SDK, Android Activity hook и инструменти за компилиране/вграждане в APK.
+Тази интеграция е част от [`d0nizam/balatro-portrait-mobile`](https://github.com/d0nizam/balatro-portrait-mobile) и включва таб Discord в настройките на играта, C++ обвивка за Discord Social SDK, Android Activity hook и инструменти за компилиране/вграждане в APK.
 
 > **Статус:** сорс кодът, build hook-ът и SDK staging/build инструментите са в repository-то. Proprietary Discord AAR-ът и компилираните native библиотеки не са включени и се получават локално от Discord Developer Portal. Без тях стандартният build продължава като обикновен upstream build (`BALATRO_DISCORD_RPC=auto`).
 
@@ -10,7 +10,7 @@
 
 ```text
 Balatro (LÖVE / Android)
-   ├─ Steamodded мод: BalatroDiscordRPC
+   ├─ src/portrait_discord.lua (Options → Settings → Discord)
    │    ├─ чете G.GAME / Blind / Round / Jokers
    │    ├─ използва localize() за активния език
    │    └─ вика FFI функциите на native bridge
@@ -22,13 +22,13 @@ Balatro (LÖVE / Android)
         └─ Discord Social SDK → Discord Android app → Rich Presence
 ```
 
-Lua модът **не** се опитва да разговаря с Discord Gateway самостоятелно. C++ bridge използва официалния Discord Social SDK. За Android Rich Presence през RPC SDK 1.10+ не изисква OAuth `Authorize()` или `Connect()` — необходимо е Discord приложението да е инсталирано и вписано, както и вграденият в мода Discord Application ID (по подразбиране) или негов override. Виж [официалната документация за Rich Presence](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence).
+Lua кодът **не** се опитва да разговаря с Discord Gateway самостоятелно. C++ bridge използва официалния Discord Social SDK. За Android Rich Presence през RPC SDK 1.10+ не изисква OAuth `Authorize()` или `Connect()` — необходимо е Discord приложението да е инсталирано и вписано, както и вграденият Discord Application ID. Виж [официалната документация за Rich Presence](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence).
 
 ## Какво влиза в пакета
 
 | Път | Предназначение |
 |---|---|
-| `src/install_mods/BalatroDiscordRPC/` | Steamodded мод и настройки на Rich Presence |
+| `src/portrait_discord.lua`, `src/portrait_discord_text.lua` | Статусът, табът в настройките и текстовете им |
 | `native/` | C++20 wrapper и CMake конфигурация |
 | `android/` | Java bootstrap, извикан директно от `GameActivity.onCreate()` |
 | `tools/stage_discord_sdk.py` | Намира официалния AAR в SDK ZIP/папка/директен `.aar` или private HTTPS URL, валидира ABI и записва SHA-256 |
@@ -39,51 +39,37 @@ Lua модът **не** се опитва да разговаря с Discord Gat
 | `tools/build_native.py` | Компилира C++ bridge-а и подготвя native `.so` файловете |
 | `tools/inject_apk.py` | Подготвя manifest, Activity hook и native библиотеки; генерира DEX payload отделно |
 | `tools/add_dex_payload.py` | Добавя DEX payload-а към APK преди zipalign и подписване |
-| `tools/patch_build.py` | AST-проверка и автоматично закачане към upstream `_sign_apk(signer)` |
 | `tools/build_hook.py` | Пълният decode → inject → rebuild → DEX → validation етап преди signer-а |
-| `tools/install_into_fork.py` | Копира източниците и включва hook-а в локален fork |
 | `tests/` | Статични проверки на patch-а |
 
-## 1. Добавяне към твоя fork
+## 1. Къде какво има
 
-В това repository всичко вече е свързано: модът е в `src/install_mods/BalatroDiscordRPC/`
-(проследяван от git чрез изключение в `.gitignore`), а `build.py` съдържа Discord hook-а
-непосредствено преди `_sign_apk(signer)`. Не е нужен допълнителен install етап.
-
-За по-стар fork без интеграцията може да се използва:
-
-```bash
-python3 discord-rpc/tools/install_into_fork.py /path/to/balatro-portrait-mobile
-```
-
-Скриптът копира мода в `src/install_mods/BalatroDiscordRPC/`, инструментите в
-`discord-rpc/`, добавя Discord hook към `build.py` и прави оригинален backup
-`build.py.balatro-discord-rpc.bak`. Повторното инсталиране е безопасно и не
-създава дублиран hook.
-
-`build.py` пакетира файловете от `src/` в `Game.love` чрез обхождане на директорията, включително `src/install_mods/`. Така Lua модът се включва в играта при следващото изграждане на APK. Само добавянето на Lua мода обаче не е достатъчно: native SDK частта също трябва да бъде включена в Android APK shell-а. Не променяме Steamodded loader-а и не добавяме отделен инсталатор за модове.
+Кодът за статуса е част от играта: `src/portrait_discord.lua` чете играта и подава статуса
+на native bridge-а. `build.py` добавя native частта в APK-то непосредствено преди
+подписването. Без нея същият Lua код не намира библиотеката, табът не се показва и нищо
+не се изпраща.
 
 ## 2. Discord Application ID и Discord Developer Portal
 
-Модът идва с **вграден публичен Discord Application ID** (`1584301502133051394`) и работи без ръчно въвеждане. В настройките няма поле за Application ID. Крайният потребител не трябва да създава Discord приложение, нито да въвежда ID.
+Играта идва с **вграден публичен Discord Application ID** (`1584301502133051394`) и работи без ръчно въвеждане. В настройките няма поле за Application ID. Крайният потребител не трябва да създава Discord приложение, нито да въвежда ID.
 
-За да работи Rich Presence, приложението с този ID трябва да е регистрирано в Discord Developer Portal със Social SDK достъп. Това е еднократно условие за поддържащия мода.
+За да работи Rich Presence, приложението с този ID трябва да е регистрирано в Discord Developer Portal със Social SDK достъп. Това е еднократно условие за поддържащия проекта.
 
 Discord Developer Portal остава нужен само за изтеглянето на официалния proprietary Android C++ Social SDK ZIP (няма публичен Maven пакет или package manager, който легално да го достави). След като SDK ZIP-ът е наличен, `prepare_discord.py` автоматично намира AAR-а вътре в него, валидира Prefab header-а, Java класовете и ABI библиотеките, записва SHA-256 и го поставя в gitignored `discord-rpc/vendor/`.
 
 1. Отвори [Discord Developer Portal](https://discord.com/developers/applications).
 2. За нормален build не е нужен нов Application — вграденият ID вече е готов за ползване. Ако поддържаш собствено приложение, създай/избери Application и активирай/поискай достъп до **Discord Social SDK**.
 3. Изтегли официалния Android C++ Social SDK ZIP от Downloads и го запази локално. Не го добавяй в Git.
-4. Ако поддържащият смени default ID, обновява се само `DEFAULT_APPLICATION_ID` в `src/install_mods/BalatroDiscordRPC/lib/presence.lua`.
+4. Ако поддържащият смени default ID, обновява се само `APPLICATION_ID` в `src/portrait_discord.lua`.
 
-Application ID е публичен идентификатор, не парола. Не въвеждай user token, bot token, OAuth client secret или парола никъде в този мод.
+Application ID е публичен идентификатор, не парола. Не въвеждай user token, bot token, OAuth client secret или парола никъде тук.
 
 **Не качвай AAR-а и proprietary SDK библиотеките в публичния fork**, освен ако актуалните условия на Discord изрично не позволяват това. Затова `.gitignore` ги изключва.
 
 ### Автоматично избиране: само „Discord Rich Presence? да/не“
 
 Нормалният build вече пита един въпрос: **`Add Discord Rich Presence? [y/N]`** (в `termux-build.sh` и в интерактивния `build.py`).
-- Отговор **не** → модът не се пакетира в `Game.love` и Discord инжекцията се пропуска.
+- Отговор **не** → Discord частта не влиза в APK-то и табът в настройките не се показва.
 - Отговор **да** → скриптът автоматично намира SDK-а, подготвя native bridge-а и инжектира интеграцията. Не е нужна отделна команда или флагове.
 
 Автоматичният setup (`discord-rpc/tools/auto_setup.py`) търси SDK в този ред:
@@ -132,7 +118,7 @@ bash discord-rpc/tools/termux-build.sh \
 или наличния `openjdk` според mirror-а), изтегля/проверява Termux NDK r25c,
 взема официалния Google Android SDK Platform `android.jar`,
 компилира Discord C++ bridge и след това извиква оригиналния `termux-build.sh` на проекта.
-Така се запазват оригиналните въпроси за Steamodded, Readabletro, CRT и импорта на save, както и автоматичното копиране на готовия APK в Downloads. При липсваща SDK платформа ще поиска изрично приемане на Android SDK лиценза.
+Така се запазват оригиналните въпроси за Steamodded, Readabletro, CRT и импорта на save, както и автоматичното копиране на готовия APK в Downloads. С избора на Discord приемаш [условията на Android SDK](https://developer.android.com/studio/terms): нужна е SDK платформата `android.jar`, и ако липсва, се изтегля.
 При GitHub NDK asset без публикувана SHA-256 digest ще покаже локално изчислената
 сума и ще поиска интерактивно въвеждане на `TRUST`.
 
@@ -175,9 +161,7 @@ stage-нат в `discord-rpc/vendor/`, пропусни `--sdk`. За повеч
 ## 4. Автоматично вграждане в Android APK
 
 След еднократната SDK подготовка не е нужно ръчно да декодираш, инжектираш,
-сглобяваш или подписваш APK. Инсталационният скрипт вече е закачил hook-а в
-upstream `build.py`, а съществуващият build pipeline изпълнява следното преди
-подписването:
+сглобяваш или подписваш APK. `build.py` изпълнява следното преди подписването:
 
 1. Проверява SHA-256 на AAR-а спрямо SDK metadata и native build manifest.
 2. Намира съществуващия APKTool JAR в `balatro-mobile-maker/`.
@@ -209,11 +193,6 @@ BALATRO_DISCORD_RPC=off python3 build.py
 изграден с различна версия на AAR, hook-ът спира преди подписването и показва
 конкретна причина. APK оригиналът не се заменя при неуспешна инжекция.
 
-При инсталиране в по-стар fork с `install_into_fork.py` backup-ът е
-`build.py.balatro-discord-rpc.bak`. В това repository `build.py` вече съдържа
-hook-а, така че за връщане към upstream builder просто премахни Discord блока
-или възстанови `build.py` от upstream `main`.
-
 Подробностите за реда на стъпките и диагностиката са в
 `discord-rpc/docs/BUILD_INTEGRATION.md`.
 
@@ -222,17 +201,17 @@ hook-а, така че за връщане към upstream builder просто 
 След като APK е изграден и стартиран:
 
 1. Увери се, че Discord Android е инсталиран и си вписан в него.
-2. Отвори Steamodded → Mods → Balatro Discord Rich Presence → Config.
-3. Остави езика на **„Като езика на играта“** или избери някой от всички езици в списъка (вградените езици на играта и заредените от модове през Steamodded, напр. „Български“ от BalatroBulgarian).
-4. Включи Discord Rich Presence.
+2. Отвори Options → Settings → Discord.
+3. Остави езика на **„Като езика на играта“** или избери някой от всички езици в списъка (езиците на играта, добавените от модове и „Български“, който винаги е там).
+4. Показването в Discord е включено по подразбиране. Изключва се от първия ред.
 
 Режимът „Като езика на играта“ взема директно стойностите от `localize()`. Така се използват активните преведени „Анте“, „Пари“, „Ръце“, „Изхвърляния“, имената на блайндовете и жокерите, включително когато играта е на език, добавен от мод (напр. BalatroBulgarian).
 
-Списъкът с езици се взима динамично от `G.LANGUAGES` — това са всички вградени езици на играта плюс езиците, регистрирани от модове през Steamodded (`SMODS.Language`). При изрично избран вграден език, различен от активния език на играта, статус текстовете идват от вградените преводи на мода, а игровите термини и имената на блайндовете — от езиковия файл на избрания език.
+Списъкът с езици се взима динамично от `G.LANGUAGES` — това са всички вградени езици на играта плюс езиците, регистрирани от модове през Steamodded (`SMODS.Language`). При изрично избран вграден език, различен от активния език на играта, статус текстовете идват от вградените преводи, а игровите термини и имената на блайндовете — от езиковия файл на избрания език.
 
 ### Икони в Discord Rich Presence
 
-Модът подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). Tooltip-ът на голямата картинка показва колодата, залога (stake) и имената на активните жокери (всичко това може да се изключва от настройките). 1024×1024 PNG файловете са в `discord-rpc/assets/rich-presence/`: голямото лого е съставено от логото в текстурните файлове на играта (`resources/textures/2x/balatro.png`), а малките икони са оригинални.
+Играта подава `discordpp::ActivityAssets`: голяма картинка `balatro_logo` и малка иконка според състоянието — `icon_joker` (обикновена игра), `icon_daily` (Daily Challenge), `icon_win` (победа) или `icon_lose` (загуба). Tooltip-ът на голямата картинка показва колодата, залога (stake) и имената на активните жокери (всичко това може да се изключва от настройките). 1024×1024 PNG файловете са в `discord-rpc/assets/rich-presence/`: голямото лого е съставено от логото в текстурните файлове на играта (`resources/textures/2x/balatro.png`), а малките икони са оригинални.
 
 Качи ги еднократно в Discord Developer Portal → твоето приложение (`1584301502133051394`) → **Rich Presence → Art Assets** с точните имена на файловете (без `.png`): `balatro_logo`, `icon_joker`, `icon_daily`, `icon_win`, `icon_lose`. Discord ги прави с малки букви автоматично. Ако иконите още не са качени, текстът и таймерът продължават да работят, просто без картинка. Подробности: `discord-rpc/assets/rich-presence/README.md`.
 
@@ -246,7 +225,7 @@ hook-а, така че за връщане към upstream builder просто 
 
 Времето се показва от Discord като собствен брояч за изминало време, ако опцията е включена. Ако статусът достигне лимита на Discord, имената на жокерите се пропускат преди основните показатели.
 
-Discord има ограничени текстови полета за `details` и `state`; затова модът сгъстява информацията в две линии и ограничава всяка до 128 UTF-8 байта без да реже кирилица по средата. По-маловажните полета и имената на жокерите се пропускат, когато няма достатъчно място, вместо да се прекъсват по средата. Активността се обновява при промяна на стойностите, с периодично ограничаване на честотата. Настройката „Показвай времето за игра“ използва вградения Discord таймер. Lua подава `os.time()` като Unix timestamp в секунди; native bridge подава същата стойност към `ActivityTimestamps::SetStart`, който според официалния Rich Presence guide приема секунди. Не се прави умножение по 1000.
+Discord има ограничени текстови полета за `details` и `state`; затова играта сгъстява информацията в две линии и ограничава всяка до 128 UTF-8 байта без да реже кирилица по средата. По-маловажните полета и имената на жокерите се пропускат, когато няма достатъчно място, вместо да се прекъсват по средата. Активността се обновява при промяна на стойностите, с периодично ограничаване на честотата. Настройката „Показвай времето за игра“ използва вградения Discord таймер. Lua подава `os.time()` като Unix timestamp в секунди; native bridge подава същата стойност към `ActivityTimestamps::SetStart`, който според официалния Rich Presence guide приема секунди. Не се прави умножение по 1000.
 
 ## 6a. Език на статуса
 
@@ -291,7 +270,7 @@ python3 -m py_compile discord-rpc/tools/*.py
 - превключване между езиците в списъка (вградени и добавени от модове);
 - затваряне на играта изчиства Rich Presence.
 
-Ако native библиотеката липсва или Discord не е наличен, модът не трябва да спира играта — само Discord статусът остава изключен.
+Ако native библиотеката липсва или Discord не е наличен, това не трябва да спира играта — само Discord статусът остава изключен.
 
 ## Ресурси
 

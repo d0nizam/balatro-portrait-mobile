@@ -39,7 +39,7 @@ jobs:
         run: luacheck src -q
 
   safe-area-math:
-    name: Safe-area math test
+    name: Lua tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +49,9 @@ jobs:
 
       - name: Run safe-area fixtures
         run: luajit tests/safe_area_test.lua
+
+      - name: Discord status and settings tab
+        run: luajit tests/discord_test.lua
 
   discord-rpc:
     name: Discord RPC tests
@@ -77,13 +80,18 @@ jobs:
           python-version: "3.12"
 
       - name: Compile build.py
-        run: python -m py_compile build.py tools/patches.py
+        run: python -m py_compile build.py launcher.py tools/patches.py tools/launcher_payload.py tools/pack_launcher.py android/compile.py
 
       - name: Patch tool and patches
         run: |
           python tests/patches_test.py
-          python tests/external_storage_test.py
+          python tests/apk_patch_test.py
+          python tests/pc_launcher_test.py
           python tools/patches.py lint
+
+      # The launcher on the phone and build.py must make the same game.
+      - name: Android storage and launcher
+        run: python tests/android_test.py
 
       - name: Signing key
         run: python tests/signing_test.py

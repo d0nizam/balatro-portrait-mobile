@@ -38,7 +38,7 @@ C++ runtime от NDK r25c. Build-ът сравнява `libc++_shared.so` от �
    build не е нужен нов Application. Discord Developer Portal е нужен само за
    изтегляне на официалния Social SDK ZIP (изисква приложение със Social SDK
    достъп); ако поддържаш собствено приложение, активирай Social SDK достъпа и
-   смени default ID в мода.
+   смени `APPLICATION_ID` в `src/portrait_discord.lua`.
 4. Изтегли официалния Discord Social SDK C++ ZIP и го запази например в
    `~/storage/downloads/DiscordSocialSdk.zip`. Не го качвай в публичния fork.
    Можеш да подадеш и локален `.aar` файл, или — за собствен build/CI — да
@@ -48,9 +48,7 @@ C++ runtime от NDK r25c. Build-ът сравнява `libc++_shared.so` от �
 5. Копирай оригиналния Balatro Portrait Mobile APK на телефона, например като
    `~/storage/downloads/balatro-portrait-mobile.apk`. Той се използва само за
    проверка на C++ runtime-а.
-6. Използвай checkout на repository-то (модът и `build.py` hook-ът вече са
-   включени в него). Само за по-стар fork без интеграцията изпълни
-   `python discord-rpc/tools/install_into_fork.py /path/to/balatro-portrait-mobile`.
+6. Използвай checkout на repository-то.
 
 ## Една команда за целия build
 
@@ -63,8 +61,8 @@ bash termux-build.sh
 Той пита `Add Discord Rich Presence? [y/N]` заедно с останалите опции.
 При „да“ `auto_setup.py --termux` автоматично зарежда `~/.discord-sdk-env`
 (или `discord-rpc/sdk.env`), намира SDK-а и reference APK-а и подготвя native
-bridge-а преди обичайния build. При „не“ Discord модът и инжекцията се
-пропускат напълно.
+bridge-а преди обичайния build. При „не“ Discord частта се
+пропуска напълно.
 
 За ръчен/скриптов build с изрично подадени параметри може да се използва и
 обгръщащият скрипт:
@@ -82,8 +80,8 @@ bash discord-rpc/tools/termux-build.sh \
 2. Изпълнява `pkg update` и инсталира необходимите пакети (ако не е подадено
    `--skip-package-install`).
 3. Инсталира официалната Google SDK platform `android.jar` от Google repository
-   и проверява checksum-а от repository metadata. Ще поиска изрично приемане на
-   Android SDK лиценза, ако платформата още не е налична.
+   и проверява checksum-а от repository metadata. С избора на Discord приемаш
+   [условията на Android SDK](https://developer.android.com/studio/terms).
 4. Намира и изтегля Termux-hosted NDK r25c от GitHub release API, проверява
    `source.properties`, CMake toolchain и изпълнимостта на ARM64 `clang++`.
 5. Извлича AAR-а от предоставения Discord SDK ZIP, валидира header, Java
@@ -114,7 +112,6 @@ bash discord-rpc/tools/termux-build.sh \
 --android-home DIR         SDK root (default: ~/android-sdk)
 --android-api N            SDK platform API (default: 35)
 --skip-package-install     Пропуска pkg update/install и изисква всички инструменти
---accept-android-sdk-license Приема лиценза без интерактивен prompt
 --trust-unverified-ndk     Позволява GitHub asset без upstream SHA-256 digest
 ```
 

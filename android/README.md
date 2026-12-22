@@ -1,63 +1,57 @@
-# External storage patch
+# Android side
 
-`build.py` adds two small Android classes to the Lovely APK and patches the
-base APK so saves and mods live in shared storage on Android 11+:
+What `build.py` adds to the Lovely base APK, beside the game.
+
+| Class (`java/org/love2d/android/`) | |
+|---|---|
+| `PortraitStorageGate` | what the app icon opens: settles where saves live, then the launcher or the game |
+| `PortraitExternalStorage` | the rules for that: which folder, when to ask, moving and linking |
+| `PortraitLauncher` | the launcher's screen, in an APK built with `--launcher` |
+| `PortraitInstaller` | makes the portrait game from the player's copy; Steamodded; save import |
+| `PortraitZip`, `PortraitPatch`, `PortraitFiles` | reading the game, applying `patches/`, writing files whole |
+| `PortraitText` | every text, in English and Bulgarian |
+
+## Saves and mods
 
 ```text
-/storage/emulated/0/Documents/Balatro/game/save/
-/storage/emulated/0/Documents/Balatro/game/save/Mods/
+Documents/Balatro/game/save/    <- files/save/game
+Documents/Balatro/ASET/Mods/    <- files/save/ASET/Mods
+Documents/Balatro/backups/      a save that was replaced
 ```
 
-How it works:
+LÖVE and Lovely keep their own paths inside the app. With access to all files those two
+folders are symlinks into `Documents/Balatro`; without it they are plain folders, and the
+game runs the same. `Documents/Balatro` has `ASET/Mods` in it because that is what
+Balatro Mod Manager looks for in the folder it is given.
 
-- `PortraitStorageGate` is the launcher activity. On Android 11+ it asks for
-  all-files access, runs `PortraitExternalStorage.ensure()` on a background
-  thread, then starts `GameActivity`.
-- `PortraitExternalStorage.ensure()` copies old private saves and mods into
-  `Documents/Balatro/game/save/`, then makes `<files>/save/game` a symlink to
-  that folder. The old private folders stay beside it with a
-  `.pre-external-<timestamp>` suffix.
-- `GameActivity.onCreate` calls `ensure()` again before `super.onCreate`, so
-  LÖVE always starts with the right layout (and the setup also runs on Android
-  10 and older, where it only moves `ASET/Mods/` to `game/Mods/`).
-- `build.py` patches the `/save/ASET/Mods` string in every ABI's `liblove.so`
-  to `/save/game/Mods`. That is the path liblove puts in `LOVELY_MOD_DIR`, so
-  Lovely reads mods through the same save-folder symlink as LÖVE.
-- `src/main.lua` checks for the `.portrait_mod_dir` marker in the save folder
-  and leaves bundled mods in `Mods/` there. The Zygisk module does not carry
-  that marker, so it keeps using `ASET/Mods/`.
+`GameActivity.onCreate` calls `PortraitExternalStorage.guard()`: the recents screen can
+bring the game back without the gate, and when the access was taken away in between, the
+gate has to speak first.
 
-## Regenerating the smali
+## The launcher
 
-`build.py` only copies the generated `.smali` files from
-`src/smali/org/love2d/android/`; it does not need javac or d8. After editing the
-Java files here, compile them with an Android SDK and copy the disassembled
-smali back:
+`python build.py --launcher` puts `tools/launcher_payload.py`'s output in the APK's
+`assets/portrait` and `launcher/conf.lua` in place of the game. On the phone the installer
+writes the whole portrait game to `files/save/portrait_launcher/game.love`; `conf.lua`
+mounts it, and from there the game starts as in any other build. The launcher runs before
+LÖVE and Lovely are loaded, so mods it puts in place are on from the first start.
+
+It comes up when there is no game yet, when the APK or the Play copy it installed from has
+changed, and otherwise not at all. An install that fails leaves the one before in place.
+
+## Backup
+
+Android's own backup holds 25 MB per app and drops everything past that, so `res/xml`
+leaves out the mods and the launcher's game. Saves inside the app are backed up; those in
+`Documents/Balatro` are outside its reach.
+
+## After editing the Java
+
+`build.py` only copies the smali in `src/smali`, so it needs no compiler, Termux included.
+Whoever edits the Java writes it anew:
 
 ```sh
-javac -source 8 -target 8 -classpath "$ANDROID_JAR" -d classes \
-  org/love2d/android/PortraitExternalStorage.java \
-  org/love2d/android/PortraitStorageGate.java
-d8 --min-api 21 --lib "$ANDROID_JAR" --output dex \
-  classes/org/love2d/android/PortraitExternalStorage.class \
-  classes/org/love2d/android/PortraitStorageGate.class
-baksmali disassemble dex/classes.dex -o smali
-cp smali/org/love2d/android/PortraitExternalStorage.smali \
-   smali/org/love2d/android/PortraitStorageGate.smali \
-   ../../../src/smali/org/love2d/android/
+python android/compile.py --android-jar android.jar --r8 r8.jar
+python tests/android_test.py      # the rules, and the installer against build.py
+python tests/apk_patch_test.py    # the manifest, the hook and the backup rules
 ```
-
-Run `python tests/external_storage_test.py` after regenerating; it checks the
-manifest patch, the `GameActivity` hook, the marker used by `main.lua`, and the
-`liblove.so` string patch.
-
-
-## Android Auto Backup
-
-The APK keeps `android:allowBackup="true"` for other private app data, while
-excluding the legacy mod directory (`files/save/ASET/`) and the private
-`files/save/game/Mods/` directory used on Android 10 and older. Android 11+
-uses the shared `Documents/Balatro/game/save` directory; that public shared
-folder is outside this app-private Auto Backup policy. The rules are supplied
-for both pre-Android 12 (`fullBackupContent`) and Android 12+
-(`dataExtractionRules`), including device-to-device transfer.

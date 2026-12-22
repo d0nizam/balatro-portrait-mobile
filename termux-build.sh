@@ -57,8 +57,10 @@ fi
 opts=()
 has_readabletro_flag=0
 has_crt_flag=0
+launcher=0
 for arg in "$@"; do
   case "$arg" in
+    --launcher) launcher=1 ;;
     --readabletro|--no-readabletro) has_readabletro_flag=1 ;;
     --disable-crt|--keep-crt) has_crt_flag=1 ;;
   esac
@@ -89,6 +91,11 @@ ask_yes_no() {
 
 echo
 echo "Balatro Portrait build options"
+if [ "$launcher" -eq 1 ]; then
+  # The launcher asks these on the phone it installs on.
+  has_readabletro_flag=1
+  has_crt_flag=1
+fi
 if [ "$has_readabletro_flag" -eq 0 ]; then
   if ask_yes_no "Apply Readabletro font and high-res textures?" "yes"; then
     opts+=("--readabletro")
@@ -105,7 +112,7 @@ if [ "$has_crt_flag" -eq 0 ]; then
   fi
 fi
 
-has_import_flag=0
+has_import_flag=$launcher
 for arg in "$@"; do
   case "$arg" in --import-save|--import-save=*) has_import_flag=1 ;; esac
 done
@@ -115,7 +122,7 @@ if [ "$has_import_flag" -eq 0 ] && [ -r /dev/tty ]; then
   if [ -n "$import_path" ]; then opts+=("--import-save" "$import_path"); fi
 fi
 
-has_smods_flag=0
+has_smods_flag=$launcher
 for arg in "$@"; do
   case "$arg" in --steamodded|--steamodded=*) has_smods_flag=1 ;; esac
 done
@@ -162,6 +169,10 @@ python build.py --no-ios --allow-untested-game "${opts[@]}" "$@"
 
 apk="balatro-mobile-maker/balatro-aligned-debugSigned.apk"
 download_apk="/sdcard/Download/balatro-portrait-mobile.apk"
+if [ "$launcher" -eq 1 ]; then
+  apk="balatro-mobile-maker/balatro-portrait-launcher.apk"
+  download_apk="/sdcard/Download/balatro-portrait-launcher.apk"
+fi
 
 if [ ! -f "$apk" ]; then
   echo "ERROR: build finished, but APK was not found at $apk" >&2
