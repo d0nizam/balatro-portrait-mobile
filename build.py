@@ -33,11 +33,14 @@ Options:
     --discord-rpc         Add native Discord Rich Presence: prepares the SDK/native
                           bridge automatically and injects it into the APK
     --no-discord-rpc      Build without Discord Rich Presence
+    --launcher            Build the Android launcher instead: an APK without the game,
+                          which installs it on the phone from the player's own copy
     --version             Print the mod version and exit
 """
 
 import argparse
 import hashlib
+import importlib
 import json
 import os
 import platform
@@ -73,6 +76,7 @@ MOD_VERSION = _read_mod_version()
 CONFIG_FILE = ".buildconfig.json"
 CACHE_FILE  = ".build_cache.json"
 OFFICIAL_ANDROID_PACKAGE = "com.playstack.balatro.android"
+LAUNCHER_APK = "balatro-portrait-launcher.apk"
 DEFAULT_BUILD_CONFIG = {
     # Legacy key name kept for saved .buildconfig.json files: "crt": True
     # means the CRT shader gets DISABLED (the user-facing flag is --disable-crt).
@@ -401,12 +405,15 @@ def _find_extracted_source_folder(game_files_dir, folder):
     return None
 
 
-def _load_patches():
+def _load_tool(name):
     tools = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
     if tools not in sys.path:
         sys.path.insert(0, tools)
-    import patches
-    return patches
+    return importlib.import_module(name)
+
+
+def _load_patches():
+    return _load_tool("patches")
 
 
 def setup_resources(balatro_path=None, allow_untested=False):
@@ -1261,48 +1268,51 @@ def _patch_love_vibrate(apk_out):
         f.write(smali)
 
 
-EXTERNAL_STORAGE_SMALI = (
-    ("org", "love2d", "android", "PortraitExternalStorage.smali"),
-    ("org", "love2d", "android", "PortraitStorageGate.smali"),
-)
-EXTERNAL_STORAGE_GATE = "org.love2d.android.PortraitStorageGate"
-EXTERNAL_STORAGE_GAMEACTIVITY_CALL = (
-    "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->ensure(Landroid/content/Context;)V\n"
+# The gate the app icon opens, and the launcher (android/java, compiled to src/smali).
+ANDROID_PACKAGE = os.path.join("org", "love2d", "android")
+GATE_ACTIVITY = "org.love2d.android.PortraitStorageGate"
+LAUNCHER_ACTIVITY = "org.love2d.android.PortraitLauncher"
+# Balatro from Google Play, and Lovely Mobile Maker's app with the Steam game inside.
+# Android 11 hides other apps from one that does not name them.
+LAUNCHER_LOOKS_FOR = (OFFICIAL_ANDROID_PACKAGE, "systems.shorty.lmm")
+STORAGE_GUARD_CALL = (
+    "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->guard(Landroid/app/Activity;)V\n"
 )
 
 
-def patch_manifest_external_storage(manifest):
-    """Add all-files access and hand the launcher role to the storage gate.
+def patch_manifest_gate(manifest, launcher=False):
+    """Open the gate from the app icon, and let it ask for all-files access.
 
     Android 11+ needs MANAGE_EXTERNAL_STORAGE before an app may write to the
-    shared Documents folder. The gate asks for it, prepares the save folder,
-    then starts GameActivity.
-    """
-    if EXTERNAL_STORAGE_GATE in manifest:
+    shared Documents folder. The gate offers it, moves the saves and mods when
+    it is given, then opens the game; in a launcher APK, the launcher first when
+    there is something to install."""
+    if GATE_ACTIVITY in manifest:
         return manifest
-    if "android.permission.MANAGE_EXTERNAL_STORAGE" not in manifest:
-        anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
-        if anchor not in manifest:
-            raise RuntimeError("manifest: RECORD_AUDIO permission not found")
-        manifest = manifest.replace(
-            anchor,
-            anchor + '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n',
-            1,
-        )
-    launcher = re.compile(
+    anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
+    if anchor not in manifest:
+        raise RuntimeError("manifest: RECORD_AUDIO permission not found")
+    added = '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n'
+    if launcher:
+        added += ("    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in LAUNCHER_LOOKS_FOR)
+                  + "    </queries>\n")
+    manifest = manifest.replace(anchor, anchor + added, 1)
+
+    icon = re.compile(
         r'\s*<intent-filter>\s*'
         r'<action android:name="android\.intent\.action\.MAIN"/>\s*'
         r'<category android:name="android\.intent\.category\.LAUNCHER"/>\s*'
         r'<category android:name="tv\.ouya\.intent\.category\.GAME"/>\s*'
         r'</intent-filter>'
     )
-    manifest, count = launcher.subn("", manifest, count=1)
+    manifest, count = icon.subn("", manifest, count=1)
     if count != 1:
         raise RuntimeError("manifest: GameActivity launcher filter not found")
-    gate = (
-        '        <activity android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"'
-        ' android:exported="true" android:label="Balatro" android:name="org.love2d.android.PortraitStorageGate"'
-        ' android:screenOrientation="portrait" android:theme="@android:style/Theme.Translucent.NoTitleBar">\n'
+    screen = (' android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"'
+              ' android:label="Balatro" android:screenOrientation="portrait"')
+    activities = (
+        f'        <activity{screen} android:exported="true" android:name="{GATE_ACTIVITY}"'
+        ' android:theme="@android:style/Theme.Translucent.NoTitleBar">\n'
         '            <intent-filter>\n'
         '                <action android:name="android.intent.action.MAIN"/>\n'
         '                <category android:name="android.intent.category.LAUNCHER"/>\n'
@@ -1310,15 +1320,19 @@ def patch_manifest_external_storage(manifest):
         '            </intent-filter>\n'
         '        </activity>\n'
     )
+    if launcher:
+        activities += (f'        <activity{screen} android:exported="false" android:name="{LAUNCHER_ACTIVITY}"'
+                       ' android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
     anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
     if anchor not in manifest:
         raise RuntimeError("manifest: saves provider anchor not found")
-    return manifest.replace(anchor, gate + anchor, 1)
+    return manifest.replace(anchor, activities + anchor, 1)
 
 
-def patch_gameactivity_external_storage(smali):
-    """Run the external save setup before GameActivity's super.onCreate()."""
-    if "PortraitExternalStorage;->ensure" in smali:
+def patch_gameactivity_guard(smali):
+    """Check the save folder before GameActivity's super.onCreate(): the recents
+    screen can bring the game back without the gate."""
+    if "PortraitExternalStorage;->guard" in smali:
         return smali
     signature = ".method protected onCreate(Landroid/os/Bundle;)V"
     start = smali.find(signature)
@@ -1327,71 +1341,31 @@ def patch_gameactivity_external_storage(smali):
     header = re.compile(r"(?m)^\s+\.(?:locals|registers)\s+\d+\s*$").search(smali, start)
     if not header:
         raise RuntimeError(f"{signature} has no .locals/.registers header")
-    return smali[:header.end()] + EXTERNAL_STORAGE_GAMEACTIVITY_CALL + smali[header.end():]
+    return smali[:header.end()] + STORAGE_GUARD_CALL + smali[header.end():]
 
 
-LOVE_MOD_DIR_OLD = b"/save/ASET/Mods\x00"
-LOVE_MOD_DIR_NEW = b"/save/game/Mods\x00"
-
-
-def patch_love_mod_dir(path):
-    """Point Lovely at Mods/ inside the save folder instead of save/ASET/Mods.
-
-    liblove builds LOVELY_MOD_DIR from SDL_AndroidGetInternalStoragePath() plus
-    the string patched here. The two paths have the same length, so the patch
-    is an in-place byte swap. Idempotent.
-    """
-    with open(path, "rb") as f:
-        data = f.read()
-    old = data.count(LOVE_MOD_DIR_OLD)
-    new = data.count(LOVE_MOD_DIR_NEW)
-    if old == 0 and new == 1:
-        return
-    if old != 1:
-        raise RuntimeError(
-            f"{path}: expected one {LOVE_MOD_DIR_OLD!r}, found {old} (patched: {new})"
-        )
-    data = data.replace(LOVE_MOD_DIR_OLD, LOVE_MOD_DIR_NEW, 1)
-    with open(path, "wb") as f:
-        f.write(data)
-
-
-def _patch_external_storage(apk_out):
-    """Store saves and mods in Documents/Balatro/game/save on Android 11+."""
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "smali")
-    for parts in EXTERNAL_STORAGE_SMALI:
-        rel = os.path.join(*parts)
-        dst = os.path.join(apk_out, "smali", rel)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy(os.path.join(src, rel), dst)
+def _patch_gate(apk_out, launcher=False):
+    """The app icon opens the gate: saves and mods in Documents/Balatro when
+    the player allows it, and the launcher in an APK that carries one."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "smali", ANDROID_PACKAGE)
+    dst = os.path.join(apk_out, "smali", ANDROID_PACKAGE)
+    os.makedirs(dst, exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        if name.startswith("Portrait") and name.endswith(".smali"):
+            shutil.copy(os.path.join(src, name), os.path.join(dst, name))
 
     manifest_path = os.path.join(apk_out, "AndroidManifest.xml")
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = f.read()
-    manifest = patch_manifest_external_storage(manifest)
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(manifest)
+        f.write(patch_manifest_gate(manifest, launcher))
 
-    smali_path = os.path.join(apk_out, "smali", "org", "love2d", "android", "GameActivity.smali")
+    smali_path = os.path.join(dst, "GameActivity.smali")
     with open(smali_path, "r", encoding="utf-8") as f:
         smali = f.read()
-    smali = patch_gameactivity_external_storage(smali)
     with open(smali_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(smali)
+        f.write(patch_gameactivity_guard(smali))
 
-    lib_root = os.path.join(apk_out, "lib")
-    patched = 0
-    if os.path.isdir(lib_root):
-        for abi in sorted(os.listdir(lib_root)):
-            lib = os.path.join(lib_root, abi, "liblove.so")
-            if os.path.isfile(lib):
-                patch_love_mod_dir(lib)
-                patched += 1
-    if not patched:
-        raise RuntimeError("liblove.so not found in APK")
-
-
-# BALATRO_ANDROID_AUTO_BACKUP_PATCH
 
 def patch_manifest_android_backup(manifest):
     """Keep app backup enabled while pointing Android at selective backup rules."""
@@ -1422,9 +1396,10 @@ def patch_manifest_android_backup(manifest):
     return manifest[:match.start()] + tag + manifest[match.end():]
 
 def _patch_android_backup(apk_out):
-    """Add version-specific rules that keep old mod copies out of Android backup."""
+    """Keep mods and the game the launcher built out of Android's backup, which
+    has room for 25 MB; past that it saves nothing, the saves included."""
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    source_dir = os.path.join(script_dir, "tools", "external-storage", "res", "xml")
+    source_dir = os.path.join(script_dir, "android", "res", "xml")
     target_dir = os.path.join(apk_out, "res", "xml")
     os.makedirs(target_dir, exist_ok=True)
 
@@ -1443,10 +1418,11 @@ def _patch_android_backup(apk_out):
         fh.write(manifest)
 
 
-def build_apk(profiler=None):
-    """Download tools, package, and sign the always-Lovely Android APK."""
+def build_apk(profiler=None, launcher=False, steamodded=None):
+    """Download tools, package, and sign the always-Lovely Android APK. With
+    `launcher` it carries no game: the player installs from their own on the phone."""
     game_love_src = os.path.abspath("Game.love")
-    if not os.path.exists(game_love_src):
+    if not launcher and not os.path.exists(game_love_src):
         print("  ERROR: Game.love not found - run the build step first.")
         sys.exit(1)
 
@@ -1510,10 +1486,9 @@ def build_apk(profiler=None):
         _patch_love_vibrate(apk_out)
         print("  [Lovely] Keyboard watch and haptic power patched.")
 
-        _patch_external_storage(apk_out)
+        _patch_gate(apk_out, launcher)
         _patch_android_backup(apk_out)
-        print("  [Backup] Legacy mod folders excluded from Android Auto Backup.")
-        print("  [Lovely] Saves and mods go to Documents/Balatro/game/save on Android 11+.")
+        print("  Saves and mods: Documents/Balatro on Android 11+, when the player allows it.")
 
         # Icons
         for density in ["hdpi","mdpi","xhdpi","xxhdpi","xxxhdpi"]:
@@ -1526,7 +1501,14 @@ def build_apk(profiler=None):
         # Game.love
         game_dst = os.path.join(apk_out, "assets", "game.love")
         os.makedirs(os.path.dirname(game_dst), exist_ok=True)
-        shutil.copy(game_love_src, game_dst)
+        if launcher:
+            script_dir = os.path.dirname(os.path.abspath(__file__))
+            with zipfile.ZipFile(game_dst, "w") as z:
+                z.write(os.path.join(script_dir, "android", "launcher", "conf.lua"), "conf.lua")
+            _load_tool("launcher_payload").write(os.path.join(apk_out, "assets", "portrait"), steamodded)
+            print("  Launcher added, without any of the game's files.")
+        else:
+            shutil.copy(game_love_src, game_dst)
 
     with p.step("Repack APK"):
         print("  Repacking APK ...")
@@ -1538,16 +1520,22 @@ def build_apk(profiler=None):
 
     p.report()
     print(f"\n{'=' * 60}")
-    print("  Build complete - MODDED (Lovely)")
-    print(f"  APK: balatro-mobile-maker/balatro-aligned-debugSigned.apk")
+    signed = os.path.join(WORKDIR, "balatro-aligned-debugSigned.apk")
+    if launcher:
+        shutil.move(signed, os.path.join(WORKDIR, LAUNCHER_APK))
+        signed = os.path.join(WORKDIR, LAUNCHER_APK)
+    print("  Build complete - " + ("LAUNCHER" if launcher else "MODDED (Lovely)"))
+    print(f"  APK: balatro-mobile-maker/{os.path.basename(signed)}")
     print(f"{'=' * 60}")
 
+    if launcher:
+        return
     print()
     print("  Mod installation:")
-    print("  1. Launch the game once and allow all files access")
-    print("  2. Put mod folders in Documents/Balatro/game/save/Mods/")
+    print("  1. Launch the game once")
+    print("  2. Put mod folders in Documents/Balatro/ASET/Mods/")
     print("  3. Restart the game")
-    print("  See docs/MODDING.md for paths and older-Android notes.")
+    print("  See docs/MODDING.md for the other ways and older Android.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1627,8 +1615,9 @@ def build_ipa(profiler=None, lovely=True):
             plist = plistlib.loads(zin.read(plist_arc))
             plist["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
             plist["UISupportedInterfaceOrientations~ipad"] = ["UIInterfaceOrientationPortrait"]
-            plist["CFBundleShortVersionString"] = MOD_VERSION
-            plist["CFBundleVersion"] = MOD_VERSION
+            # iOS takes digits and dots only.
+            plist["CFBundleShortVersionString"] = MOD_VERSION.split("-")[0]
+            plist["CFBundleVersion"] = MOD_VERSION.split("-")[0]
             # ProMotion iPhones hold an app to 60 Hz unless it says otherwise,
             # and OpenGL ES presents without blocking, so the game happily ran
             # its loop at 120 while the panel showed every other frame (#45).
@@ -1718,6 +1707,9 @@ def _parse_args():
     parser.add_argument("--steamodded", dest="steamodded", metavar="VERSION", nargs="?", const="tested",
                         help=f"bundle Steamodded into the APK: the tested release ({STEAMODDED_TESTED}, "
                              "default), 'latest', or a release tag")
+    parser.add_argument("--launcher", action="store_true", default=None,
+                        help="build the Android launcher: an APK without the game, which installs it "
+                             "on the phone from the player's own copy")
     parser.add_argument("--version", action="version", version=f"%(prog)s {MOD_VERSION}")
 
     ns = parser.parse_args()
@@ -1795,6 +1787,31 @@ def _prepare_discord_rpc():
     os.environ["BALATRO_DISCORD_PREPARED"] = "1"
 
 
+def _use_discord_rpc(wanted, build_native=True):
+    if wanted is False:
+        os.environ["BALATRO_DISCORD_RPC"] = "off"
+    elif wanted is True:
+        os.environ["BALATRO_DISCORD_RPC"] = "1"
+        if not build_native:
+            print("\n[Discord RPC] --skip-apk: skipping native SDK preparation.")
+        elif os.environ.get("BALATRO_DISCORD_PREPARED") != "1":
+            _prepare_discord_rpc()
+
+
+def build_launcher(cli):
+    """One APK for everyone: no questions, and no copy of the game needed."""
+    _use_discord_rpc(cli.get("discord_rpc"))
+    steamodded = _resolve_steamodded(cli.get("steamodded") or "tested", interactive=False)
+    if not steamodded:
+        sys.exit(1)
+    version = cli.get("steamodded") or "tested"
+    if version in ("tested", "latest"):
+        version = STEAMODDED_TESTED if version == "tested" else _steamodded_versions()[0]
+    print()
+    print("Building the launcher APK ...")
+    build_apk(profiler=BuildProfiler(), launcher=True, steamodded=(version, steamodded[1]))
+
+
 def main():
     # Through a pipe (Git Bash, an IDE) Python holds its output back, and the
     # build looks stuck after the last question.
@@ -1805,6 +1822,9 @@ def main():
     print("=" * 60)
 
     cli = _parse_args()
+    if cli.get("launcher"):
+        build_launcher(cli)
+        return
     all_cli_set = all(k in cli for k in ("crt", "readabletro", "ios"))
 
     # ── Load or collect config ──────────────────────────────────────────────
@@ -1879,14 +1899,7 @@ def main():
     )
     import_mods       = dict([steamodded]) if steamodded else None
 
-    if discord_rpc is False:
-        os.environ["BALATRO_DISCORD_RPC"] = "off"
-    elif discord_rpc is True:
-        os.environ["BALATRO_DISCORD_RPC"] = "1"
-        if cli.get("skip_apk"):
-            print("\n[Discord RPC] --skip-apk: skipping native SDK preparation.")
-        elif os.environ.get("BALATRO_DISCORD_PREPARED") != "1":
-            _prepare_discord_rpc()
+    _use_discord_rpc(discord_rpc, build_native=not cli.get("skip_apk"))
 
     total = 4 if build_ios else 3
 
