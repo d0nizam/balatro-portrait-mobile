@@ -1,6 +1,6 @@
 --- a/main.lua
 +++ b/main.lua
-@@ -1,7 +1,46 @@
+@@ -1,7 +1,59 @@
  if (love.system.getOS() == 'OS X' ) and (jit.arch == 'arm64' or jit.arch == 'arm') then jit.off() end
 +
 +-- LÖVE turns the phone by the window it is asked for: wider than high is landscape.
@@ -15,6 +15,19 @@
 +        flags.resizable = false
 +        love.window.setMode(w, h, flags)
 +    end)
++end
++
++-- The game may start before the phone has turned, and it lays out its screen once. A phone
++-- that stays as it is held (a split screen, some tablets) gets the layout for that.
++local function _wait_for_the_turn()
++    if love.system.getOS() ~= 'Android' then return end
++    for _ = 1, 300 do
++        local w, h = love.graphics.getDimensions()
++        if (h > w) == G.F_PORTRAIT then return end
++        love.event.pump()
++        love.timer.sleep(0.01)
++    end
++    G.F_PORTRAIT = not G.F_PORTRAIT
 +end
 +
 +local function _logcat(tag, msg)
@@ -47,7 +60,7 @@
  require "engine/controller"
  require "back"
  require "tag"
-@@ -18,6 +57,8 @@
+@@ -18,6 +70,8 @@
  require "functions/state_events"
  require "functions/common_events"
  require "functions/button_callbacks"
@@ -56,7 +69,7 @@
  require "functions/misc_functions"
  require "functions/test_functions"
  require "card"
-@@ -33,20 +74,18 @@
+@@ -33,20 +87,18 @@
  function love.run()
  	if love.load then love.load(love.arg.parseGameArguments(arg), arg) end
  
@@ -79,7 +92,7 @@
  			for name, a,b,c,d,e,f in love.event.poll() do
  				if name == "quit" then
  					if not love.quit or not love.quit() then
-@@ -54,23 +93,38 @@
+@@ -54,23 +106,38 @@
  					end
  				end
  				if name == 'touchpressed' then
@@ -126,7 +139,7 @@
  
  		if love.graphics and love.graphics.isActive() then
  			if love.draw then love.draw() end
-@@ -78,19 +132,207 @@
+@@ -78,19 +145,208 @@
  		end
  
  		run_time = math.min(love.timer.getTime() - run_time, 0.1)
@@ -171,6 +184,7 @@
 +	end
 +
 +	_hold_android_orientation()
++	_wait_for_the_turn()
 +
 +	-- One-time restore of a save baked in at build time (build.py --import-save).
 +	-- Only fills an empty profile slot; never overwrites an existing save.
@@ -341,7 +355,7 @@
  			local dir = love.filesystem.getSourceBaseDirectory()
  			local old_cpath = package.cpath
  			package.cpath = package.cpath .. ';' .. dir .. '/?.so'
-@@ -108,34 +350,85 @@
+@@ -108,34 +364,85 @@
  		if not (st.init and st:init()) then
  			love.event.quit()
  		end
@@ -432,7 +446,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -151,6 +444,22 @@
+@@ -151,6 +458,22 @@
  	end
  end
  
@@ -455,7 +469,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -165,9 +474,43 @@
+@@ -165,9 +488,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -500,7 +514,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -176,20 +519,114 @@
+@@ -176,20 +533,114 @@
  end
  
  
@@ -618,7 +632,7 @@
  		G.CONTROLLER:set_gamepad(joystick)
          G.CONTROLLER:set_HID_flags('axis')
      end
-@@ -199,13 +636,32 @@
+@@ -199,13 +650,32 @@
  	if G.F_NO_ERROR_HAND then return end
  	msg = tostring(msg)
  
@@ -653,7 +667,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -221,7 +677,6 @@
+@@ -221,7 +691,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -661,7 +675,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -239,7 +694,7 @@
+@@ -239,7 +708,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -670,7 +684,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -258,39 +713,61 @@
+@@ -258,39 +727,61 @@
  		end
  	end
  
@@ -744,7 +758,7 @@
  	end
  
  	while true do
-@@ -299,16 +776,15 @@
+@@ -299,16 +790,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -768,7 +782,7 @@
  			end
  		end
  
-@@ -322,44 +798,119 @@
+@@ -322,44 +812,119 @@
  end
  
  function love.resize(w, h)
@@ -913,7 +927,7 @@
  		h = G.TILE_H+2*G.ROOM_PADDING_H,
  		real_window_w = w,
  		real_window_h = h
-@@ -367,7 +918,7 @@
+@@ -367,7 +932,7 @@
  
  	G.CANV_SCALE = 1
  
@@ -922,7 +936,7 @@
  		local render_w, render_h = love.window.getDesktopDimensions(G.SETTINGS.WINDOW.selcted_display)
  		local unscaled_dims = love.window.getFullscreenModes(G.SETTINGS.WINDOW.selcted_display)[1]
  
-@@ -383,6 +934,26 @@
+@@ -383,6 +948,26 @@
  		end
  	end
  

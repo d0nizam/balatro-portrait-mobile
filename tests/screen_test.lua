@@ -446,6 +446,22 @@ for _, set in ipairs({"portrait", "portrait-mobile"}) do
     setfenv(assert(loadstring(cut(main, "local function _hold_android_orientation()", "end") .. "\n" .. resize)), env)()
     local function to(w, h) env.w, env.h, asked = w, h, nil env.love.resize(w, h) return env.G.ROOM.T end
 
+    -- The start, with the phone still as it was held.
+    setfenv(assert(loadstring(cut(main, "local function _wait_for_the_turn()", "end") .. "\nwait_for_the_turn = _wait_for_the_turn")), env)()
+    local function starts_as(portrait, turns_after)
+        local pumped = 0
+        env.w, env.h, env.G.F_PORTRAIT = portrait and 832 or 384, portrait and 384 or 832, portrait
+        env.love.timer = {sleep = function() end}
+        env.love.event = {pump = function() pumped = pumped + 1 if pumped == turns_after then env.w, env.h = env.h, env.w end end}
+        env.wait_for_the_turn()
+        return env.G.F_PORTRAIT, pumped
+    end
+    for _, portrait in ipairs({true, false}) do
+        local kept, pumped = starts_as(portrait, 40)
+        check(set .. ", the start in " .. (portrait and "portrait" or "landscape") .. ": waits for the phone to turn", kept == portrait and pumped == 40)
+        check(set .. ", and lays out for the way it is held if it does not", starts_as(portrait) == not portrait)
+    end
+
     env.G.F_PORTRAIT = true
     local T = to(384, 832)
     check(set .. ", portrait: the room fills the screen", env.placed == 1 and T.h > T.w and asked == "portrait")
