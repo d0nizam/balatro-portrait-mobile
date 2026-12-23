@@ -7,16 +7,7 @@ wait_title()
 wait(1)
 G.SETTINGS.GRAPHICS.crt = 70
 
--- The Zygisk build keeps the app's own shader and patches it as it loads.
 local shipped = love.filesystem.read('resources/shaders/CRT.fs')
-local has_rules, rules = pcall(require, 'portrait_shaders')
-if has_rules and type(rules) == 'table' and rules.patches then
-    for _, rule in ipairs(rules.patches['CRT.fs'] or {}) do
-        local first, last = shipped:find(rule.find, 1, true)
-        if first then shipped = shipped:sub(1, first - 1) .. rule.replace .. shipped:sub(last + 1) end
-    end
-end
-
 local code = shipped:gsub('//[^\n]*', '')
 check(not code:find('mod(tc.x', 1, true), 'no noise seed in the CRT shader')
 check(not code:find('* dx', 1, true), 'no noise added to the picture')

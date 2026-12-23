@@ -1,8 +1,8 @@
 -- Discord Rich Presence, built into the game: Options > Settings > Discord.
 --
 -- The status goes to the Discord app through Discord's own library, by its C interface.
--- tools/discord_sdk.py puts that in the APK. Without it, as on an iPhone and in the official
--- app under the Zygisk module, there is nothing to load: no tab, and no work done.
+-- tools/discord_sdk.py puts that in the APK. Without it, as on an iPhone, there is nothing
+-- to load: no tab, and no work done.
 
 local text = require "portrait_discord_text"
 

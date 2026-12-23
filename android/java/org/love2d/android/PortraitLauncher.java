@@ -160,8 +160,6 @@ public class PortraitLauncher extends Activity {
         } catch (IOException e) {
             // Nothing installed yet.
         }
-        // A file chosen by hand moved with this folder (PortraitExternalStorage.adopt).
-        settings.setProperty("source", settings.getProperty("source", "").replace("/save/portrait_launcher/", "/portrait_launcher/"));
         return settings;
     }
 

@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.text.format.DateUtils;
 import android.widget.Toast;
 
-import java.io.IOException;
 
 /**
  * What the app icon opens. It settles where saves and mods live (PortraitExternalStorage),
@@ -34,18 +33,10 @@ public class PortraitStorageGate extends Activity {
     private boolean toSettings;
     private boolean inSettings;
     private boolean started;
-    /** Something of the player's could not be put in its place. */
-    private boolean left;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        try {
-            PortraitExternalStorage.adopt(this);
-        } catch (IOException e) {
-            left = true;
-            failed(e);
-        }
         // Made again after the settings, it goes on from there.
         toSettings = state == null && getIntent().getBooleanExtra(ALLOW_FILES, false);
         if (!toSettings) next();
@@ -181,7 +172,7 @@ public class PortraitStorageGate extends Activity {
     private void open() {
         if (started) return;
         started = true;
-        showOwnFolder(left || !PortraitExternalStorage.inDocuments(this));
+        showOwnFolder(!PortraitExternalStorage.inDocuments(this));
         boolean asked = getIntent().getBooleanExtra(LAUNCHER, false);
         String next = PortraitLauncher.wanted(this, asked) ? "PortraitLauncher" : "GameActivity";
         startActivity(new Intent().setClassName(this, "org.love2d.android." + next).putExtra(LAUNCHER, asked));

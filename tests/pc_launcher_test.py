@@ -102,7 +102,7 @@ check("a download's line", launcher.clean(b"\r    [###---] 10%  1.0/9.0 MB\r    
 check("any other line", launcher.clean(b"  [1/3] Resources already present.\r"), "[1/3] Resources already present.")
 
 # The scripts speak English. The launcher on the phone has its texts in PortraitText.java.
-for name in ("build.py", "launcher.py", "termux-build.sh", *(n for n in pack_launcher.tracked() if re.match(r"tools/\w+\.py$", n))):
+for name in ("build.py", "launcher.py", *(n for n in pack_launcher.tracked() if re.match(r"tools/\w+\.py$", n))):
     with open(os.path.join(ROOT, name), encoding="utf-8") as f:
         check(f"in English: {name}", re.findall("[\u0400-\u04ff]+", f.read()), [])
 

@@ -3,7 +3,7 @@
 
     python android/compile.py --android-jar PATH --r8 PATH --apktool PATH
 
-build.py, Termux included, only copies the smali, so this is for whoever edits the Java:
+build.py only copies the smali, so this is for whoever edits the Java:
 a JDK, android.jar from the Android SDK platform, D8 (r8.jar from Google's Maven
 repository) and apktool.jar, which build.py leaves in balatro-mobile-maker/.
 """

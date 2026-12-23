@@ -1,15 +1,9 @@
 # Mod Support
 
-Balatro Portrait Mobile has two Android paths. They use different package names,
-so their mod folders are different.
-
-## Path A: Rootless APK builder
-
-The normal path for most players.
+Lovely is in every build, and no root is needed. Most mods also need Steamodded, which
+both launchers put in unless it is turned off.
 
 - Package name: `com.unofficial.balatro`
-- Mod runtime: Lovely is always embedded in Android builds
-- Root: not required
 - With access to all files (Android 11 and newer), saves and mods are in shared storage:
   - Mods: `Documents/Balatro/ASET/Mods/`
   - Saves: `Documents/Balatro/game/save/`
@@ -29,9 +23,9 @@ With a save in both places the app asks which one to keep. The other goes to
 `Documents/Balatro/backups/`; the two are never mixed. If the access is taken away later,
 the app says so and can go on with a separate save until you give it back.
 
-### Bundle Steamodded at build time (easiest)
+### Another version of Steamodded
 
-Most mods need Steamodded, and the build can fetch and bundle it for you:
+The launchers bring the release this project is tested with. `build.py` takes any:
 
 ```sh
 python build.py --steamodded           # the release this build is tested with
@@ -78,28 +72,6 @@ When mods are inside the app, copy mod folders to:
 /data/user/0/com.unofficial.balatro/files/save/ASET/Mods/
 ```
 
-## Path B: Experimental Zygisk module
-
-The root-only path for the official Google Play app.
-
-- Package name: `com.playstack.balatro.android`
-- Root and Zygisk: required
-- APK patching/re-signing: not used
-- Current scope: portrait injection, orientation lock, shader/resource payload
-- Modding: experimental. Lovely is built into the module and starts when the
-  app's Mods folder has mods in it
-
-Put mods in `/sdcard/BalatroMods/`, then press the module's Action button in
-the root manager or reboot. The module copies them into the official app's mod
-folder with the app's owner and SELinux label (a root file manager does not):
-
-```text
-/data/user/0/com.playstack.balatro.android/files/save/ASET/Mods/
-```
-
-Lovely's log is in `Mods/lovely/log/` there, and `adb logcat -s BalatroPortrait`
-shows whether it started. With an empty folder Lovely never runs.
-
 ## Mod folder structure
 
 ```text
@@ -119,9 +91,7 @@ Mods/
 **"I can't see the Balatro app in Add storage."** Launch the game at least once
 first. With access to all files mods are in `Documents/Balatro/ASET/Mods/`, and you do
 not need the app's folder at all. Otherwise the app list is inside the Android document
-picker's menu, not the Material Files sidebar. Pick the
-right package: `com.unofficial.balatro` for the rootless builder,
-`com.playstack.balatro.android` for the Zygisk app.
+picker's menu, not the Material Files sidebar.
 
 **"Mods folder doesn't exist."** Launch the game once after installing. The
 app creates `ASET/Mods/` on the first run.
@@ -131,11 +101,4 @@ Shader-heavy mods can crash; remove the mod's `resources/shaders/` folder if it
 ships desktop shaders. Check `ASET/Mods/lovely/log/` for Lovely logs.
 
 **"Mod doesn't load / game runs vanilla."** Make sure the mod folder is directly
-inside `ASET/Mods/`, not nested one level deeper, and that you are in the rootless
-app.
-
-## Notes
-
-- `build.py` always uses the Lovely base APK for Android.
-- The Zygisk path keeps the official install intact and is documented separately
-  from the rootless Lovely APK path.
+inside `ASET/Mods/`, not nested one level deeper, and that you are not in the official app.

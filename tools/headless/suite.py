@@ -22,10 +22,8 @@ import run as R
 
 LANGS = ["de", "fr", "nl", "ru", "ja", "zh_CN", "zh_TW", "ko", "es_ES", "es_419", "pt_BR", "it", "pl", "id"]
 PHONES = ["narrow", "phone", "iphone-se", "tablet"]
-ZYGISK_PHONES = ["narrow", "phone", "tablet"]
 LANG_PHONES = ["narrow", "iphone-se", "tablet"]
 MOD_SETS = ["smods-26", "smods-1", "smods-26,talisman", "smods-26,jokerdisplay", "smods-26,amulet,cryptid"]
-ZYGISK_MOD_SETS = ["smods-26", "smods-26,talisman", "smods-26,amulet,cryptid"]
 LANG_SCENARIOS = ["layouts", "stress", "menus", "swipe", "blind_screen"]
 
 # Rough length of a run, to start the long ones first.
@@ -38,26 +36,22 @@ def group(name, scenarios, devices, source="src", mods="", lang=""):
 
 
 def full_matrix():
-    groups = [group("src", R.SUITE, list(R.DEVICES)),
-              group("zygisk", R.SUITE, PHONES, source="zygisk")]
-    groups += [group("zygisk-" + m, R.SUITE + ["mods"], ZYGISK_PHONES, source="zygisk", mods=m) for m in ZYGISK_MOD_SETS]
+    groups = [group("src", R.SUITE, list(R.DEVICES))]
     groups += [group(m, R.SUITE + ["mods"], PHONES, mods=m) for m in MOD_SETS]
     groups += [group(lang, LANG_SCENARIOS, LANG_PHONES, lang=lang) for lang in LANGS]
     # Taps on cards: a few sizes, and each language once for the option's label.
     groups += [group("tap", ["tap_tooltip"], PHONES)]
-    groups += [group("tap-zygisk", ["tap_tooltip"], ["phone"], source="zygisk")]
     # A sound played many times at once, and one that cannot be opened (#10).
-    groups += [group("sound", ["sound_burst"], ["phone"]), group("sound-zygisk", ["sound_burst"], ["phone"], source="zygisk")]
+    groups += [group("sound", ["sound_burst"], ["phone"])]
     # #12: the Full Deck screen, Steamodded's and the mod's own.
     groups += [group("deck-smods-26", ["deck_view"], ["phone", "narrow", "small", "razr", "iphone-se", "tablet", "fold"], mods="smods-26"),
                group("deck-smods-26-pl", ["deck_view"], ["narrow"], mods="smods-26", lang="pl"),
                group("deck", ["deck_view"], ["phone", "narrow", "small"])]
     # #11: a dragged card's description, and Game Over's buttons, on the reporter's screen.
-    groups += [group("issue11", ["drag_tooltip", "game_over_buttons"], ["razr"]), group("issue11-zygisk", ["drag_tooltip", "game_over_buttons"], ["razr"], source="zygisk")]
+    groups += [group("issue11", ["drag_tooltip", "game_over_buttons"], ["razr"])]
     groups += [group("tap-" + m, ["tap_tooltip"], ["phone"], mods=m) for m in ("smods-26", "smods-26,amulet,cryptid")]
     groups += [group("tap-" + lang, ["tap_tooltip"], ["small"], lang=lang) for lang in LANGS]
     groups += [group("mod_menus", ["mod_menus"], PHONES, mods="smods-26")]
-    groups += [group("mod_menus-zygisk", ["mod_menus"], ZYGISK_PHONES, source="zygisk", mods="smods-26", lang="es_ES")]
     groups += [group("mod_menus-" + lang, ["mod_menus"], LANG_PHONES, mods="smods-26", lang=lang) for lang in LANGS]
     return groups
 
@@ -74,13 +68,11 @@ def hunt_matrix():
     groups += [group("hunt-states", ["hunt_states", "monkey"], ["narrow", "phone", "iphone-se", "tablet", "fold", "small"])]
     groups += [group("hunt-states-" + m, ["hunt_states", "monkey"], ["narrow"], mods=m) for m in ("smods-26", "smods-26,talisman")]
     groups += [group("hunt-monkey-" + m, ["monkey"], ["phone", "tablet"], mods=m) for m in ("smods-26", "smods-26,amulet,cryptid")]
-    groups += [group("hunt-zygisk", ["hunt_states", "monkey"], ["phone"], source="zygisk")]
     return groups
 
 
 def quick_matrix():
     return [group("src", R.SUITE, ["narrow", "phone", "tablet"]),
-            group("zygisk", ["smoke", "menus"], ["phone"], source="zygisk"),
             group("smods-26,talisman", ["menus", "mods"], ["phone"], mods="smods-26,talisman"),
             group("mod_menus-es_ES", ["mod_menus"], ["narrow"], mods="smods-26", lang="es_ES"),
             group("ru", ["menus"], ["narrow"], lang="ru"),
@@ -113,7 +105,7 @@ def main():
     ap.add_argument("--realtime", action="store_true", help="follow the wall clock (much slower)")
     ap.add_argument("--balatro", metavar="PATH", help="Balatro.exe (default: Steam library guess or $BALATRO_EXE)")
     ap.add_argument("--hunt", action="store_true", help="sweep every screen for text out of place, and keep the reports")
-    ap.add_argument("--only", help="only the groups whose name contains this, e.g. zygisk, smods-1 or ru")
+    ap.add_argument("--only", help="only the groups whose name contains this, e.g. smods-1 or ru")
     ap.add_argument("--list", action="store_true", help="print the planned runs and stop")
     args = ap.parse_args()
 

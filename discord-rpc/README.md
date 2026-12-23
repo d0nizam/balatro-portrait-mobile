@@ -3,7 +3,7 @@
 Your run in your Discord status: ante, blind, score, money, hands, Jokers, deck and time, in any
 of the game's languages and in Bulgarian. No Steamodded needed.
 
-It is in the launcher app and in every APK that `build.py`, the PC launcher or Termux makes.
+It is in the launcher app and in every APK that `build.py` or the PC launcher makes.
 There is nothing to download or to set up:
 
 1. Have the Discord app on the phone, signed in.

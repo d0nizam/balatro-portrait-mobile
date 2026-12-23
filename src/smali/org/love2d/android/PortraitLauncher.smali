@@ -1735,7 +1735,7 @@
     :try_start_2
     invoke-virtual {v1}, Ljava/io/InputStream;->close()V
 
-    goto :goto_0
+    return-object v0
 
     :catchall_0
     move-exception p0
@@ -1747,25 +1747,6 @@
     .catch Ljava/io/IOException; {:try_start_2 .. :try_end_2} :catch_0
 
     :catch_0
-    :goto_0
-    const-string p0, ""
-
-    const-string v1, "source"
-
-    invoke-virtual {v0, v1, p0}, Ljava/util/Properties;->getProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p0
-
-    const-string v2, "/save/portrait_launcher/"
-
-    const-string v3, "/portrait_launcher/"
-
-    invoke-virtual {p0, v2, v3}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
-
-    move-result-object p0
-
-    invoke-virtual {v0, v1, p0}, Ljava/util/Properties;->setProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
-
     return-object v0
 .end method
 

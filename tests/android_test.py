@@ -79,7 +79,7 @@ def main():
             # build.py works in its own folder: give it a copy of the repository.
             repo = at("repo-" + game)
             for name in run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT).splitlines():
-                if name.startswith(("docs/", "discord-rpc/", "zygisk/")) or not os.path.isfile(os.path.join(ROOT, name)):
+                if name.startswith(("docs/", "discord-rpc/")) or not os.path.isfile(os.path.join(ROOT, name)):
                     continue
                 os.makedirs(os.path.dirname(os.path.join(repo, name)), exist_ok=True)
                 shutil.copy(os.path.join(ROOT, name), os.path.join(repo, name))

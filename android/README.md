@@ -61,7 +61,7 @@ leaves out the mods and the launcher's game. Saves inside the app are backed up;
 
 ## After editing the Java
 
-`build.py` only copies the smali in `src/smali`, so it needs no compiler, Termux included.
+`build.py` only copies the smali in `src/smali`, so it needs no compiler.
 Whoever edits the Java writes it anew:
 
 ```sh

@@ -153,21 +153,8 @@ def _sync_tree(src, dst):
     return copied
 
 
-def play_apk():
-    """The Play copy that --source zygisk starts from."""
-    apk = os.environ.get("BALATRO_APK") or os.path.join(WORK, "play.apk")
-    if not os.path.isfile(apk):
-        sys.exit("ERROR: --source zygisk needs the official APK. Copy base.apk from your Play\n"
-                 "       install to .headless/play.apk, or point $BALATRO_APK at it.")
-    return apk
-
-
 def _squash_head(main_head):
     return b" ".join(l.split(b"--")[0].strip() for l in main_head.splitlines()).strip()
-
-
-def _lua_quote(data):
-    return b'"' + data.replace(b"\\", b"\\\\").replace(b'"', b'\\"') + b'"'
 
 
 def stage_game(source, balatro_exe=None):
@@ -181,37 +168,6 @@ def stage_game(source, balatro_exe=None):
         with zipfile.ZipFile(balatro_exe) as z:
             z.extractall(game_dir)
         print("  stage: vanilla game from Balatro.exe -> .headless/stage/vanilla")
-    elif source == "zygisk":
-        # The official app with the Zygisk module in: the Play copy as shipped,
-        # and conf.lua swapped for the chunk the module carries. It builds the
-        # game into portrait_game/ in the save folder; zygisk_head.lua and
-        # zygisk_tail.lua stand in for the native side around it.
-        apk = play_apk()
-        game_dir = os.path.join(STAGE_DIR, "zygisk")
-        if os.path.isdir(game_dir):
-            shutil.rmtree(game_dir)
-        with zipfile.ZipFile(apk) as z:
-            for name in z.namelist():
-                if name.startswith("assets/") and not name.endswith("/"):
-                    path = os.path.join(game_dir, *name.split("/")[1:])
-                    os.makedirs(os.path.dirname(path), exist_ok=True)
-                    with open(path, "wb") as f:
-                        f.write(z.read(name))
-        sys.path.insert(0, os.path.join(ROOT, "zygisk"))
-        import gen_assets
-        payload, _ = gen_assets.build_payload(readabletro=True, crt_disable=False)
-        with open(os.path.join(HERE, "zygisk_head.lua"), "rb") as f:
-            head = f.read()
-        with open(os.path.join(HERE, "zygisk_tail.lua"), "rb") as f:
-            tail = f.read()
-        with open(os.path.join(HERE, "main_head.lua"), "rb") as f:
-            main_head = _squash_head(f.read())
-        os.replace(os.path.join(game_dir, "conf.lua"), os.path.join(game_dir, "bpm_play_conf.lua"))
-        with open(os.path.join(game_dir, "conf.lua"), "wb") as f:
-            f.write(head + payload + b"\nBPM_MAIN_HEAD = " + _lua_quote(main_head) + b"\n" + tail)
-        shutil.copy2(os.path.join(HERE, "harness.lua"), os.path.join(game_dir, "bpm_headless.lua"))
-        print(f"  stage: {os.path.basename(apk)} + the Zygisk chunk -> .headless/stage/zygisk")
-        return game_dir
     elif source == "src" or os.path.isdir(source):
         # A directory: another checkout's src/ (say, the last release, to tell
         # what a change did).
@@ -561,8 +517,7 @@ def main():
                     help=f"one of {', '.join(DEVICES)}, 'all', a comma list, or WxH")
     ap.add_argument("--source", default="src",
                     help="src (default), love (the built Game.love), vanilla (the unmodded game "
-                         "from Balatro.exe, a baseline for mod tests), zygisk (the unmodded game "
-                         "with the Zygisk module's chunks swapped in) or another src/ folder")
+                         "from Balatro.exe, a baseline for mod tests) or another src/ folder")
     ap.add_argument("--balatro", metavar="PATH", help="Balatro.exe (default: Steam library guess or $BALATRO_EXE)")
     ap.add_argument("--timeout", type=int, default=400, help="seconds per run (default 400)")
     ap.add_argument("--gamespeed", type=float, default=4,

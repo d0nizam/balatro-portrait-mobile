@@ -16,18 +16,10 @@ python tools/headless/run.py --scenario menus --lang de   # one language
 python tools/headless/sheet.py .headless/out/phone   # contact sheet of a run's screenshots
 python tools/headless/run.py --scenario all --mods smods-26,talisman   # with mods (see below)
 python tools/headless/run.py --scenario mods --mods smods-26 --source vanilla  # unmodded game as a baseline
-python tools/headless/run.py --scenario all --source zygisk   # the game as the Zygisk module makes it
-python tools/headless/suite.py --quick               # 24 runs, about a minute, while working
-python tools/headless/suite.py                       # all 574 runs, before a release
+python tools/headless/suite.py --quick               # the quick ones, while working
+python tools/headless/suite.py                       # everything, before a release
 python tools/headless/suite.py --only smods-1        # one group of the matrix
 ```
-
-`--source zygisk` extracts the Play copy from `.headless/play.apk` (or
-`$BALATRO_APK`) and swaps conf.lua for the chunk `zygisk/gen_assets.py` embeds in
-the module (Readabletro on, CRT kept). That chunk builds the game from the Play
-copy on every run, and files of our own are reachable only through the module's
-preloads. It tests the Lua side of the module; the native hooks still need a
-rooted phone.
 
 Every `screen_check` also measures the open menu's panel against the screen
 edges and records an issue when it sits closer than 0.2 tiles to either one.
