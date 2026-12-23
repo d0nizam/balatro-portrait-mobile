@@ -891,7 +891,7 @@
 
     iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
 
-    const-string v2, "steamodded"
+    const-string v2, "smods"
 
     invoke-virtual {v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;
 
@@ -2874,7 +2874,7 @@
 
     move-result-object v4
 
-    const-string v5, "steamodded"
+    const-string v5, "smods"
 
     const/4 v6, 0x1
 

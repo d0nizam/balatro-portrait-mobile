@@ -380,7 +380,8 @@ public class PortraitLauncher extends Activity {
         } catch (IOException e) {
             PortraitExternalStorage.warn("launcher", e);
         }
-        steamodded = option(options, PortraitText.STEAMODDED.get(smods).trim(), PortraitText.STEAMODDED_INFO.get(modsPath()), "steamodded", true);
+        // Not kept as "steamodded": the first versions left an off there that nobody had chosen.
+        steamodded = option(options, PortraitText.STEAMODDED.get(smods).trim(), PortraitText.STEAMODDED_INFO.get(modsPath()), "smods", true);
         if (PortraitDiscord.isInside(getClassLoader())) options.addView(label(PortraitText.DISCORD.get(), 14, MUTED), spaced(12));
 
         LinearLayout save = card(page, PortraitText.SAVE);
@@ -496,7 +497,7 @@ public class PortraitLauncher extends Activity {
                 || !(version + " " + chosen.stamp).equals(settings.getProperty("installed"))
                 || !String.valueOf(readabletro.isChecked()).equals(settings.getProperty("readabletro"))
                 || !String.valueOf(crt.isChecked()).equals(settings.getProperty("crt"))
-                || !String.valueOf(steamodded.isChecked()).equals(settings.getProperty("steamodded"))
+                || !String.valueOf(steamodded.isChecked()).equals(settings.getProperty("smods"))
                 || steamodded.isChecked() && noSteamodded;
     }
 
@@ -668,7 +669,7 @@ public class PortraitLauncher extends Activity {
                 settings.setProperty("installed", installer.version() + " " + source.stamp);
                 settings.setProperty("readabletro", String.valueOf(readabletro.isChecked()));
                 settings.setProperty("crt", String.valueOf(crt.isChecked()));
-                settings.setProperty("steamodded", String.valueOf(mods));
+                settings.setProperty("smods", String.valueOf(mods));
                 settings.remove("refused");
                 store();
             }

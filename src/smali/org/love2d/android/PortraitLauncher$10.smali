@@ -349,7 +349,7 @@
 
     move-result-object v0
 
-    const-string v1, "steamodded"
+    const-string v1, "smods"
 
     invoke-virtual {p1, v1, v0}, Ljava/util/Properties;->setProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
 
