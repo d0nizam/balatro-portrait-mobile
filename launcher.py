@@ -163,6 +163,8 @@ class Window:
         root.title("Balatro Launcher")
         root["background"] = BACKGROUND
         root.resizable(False, False)
+        # High enough for the longest it gets, also on a small laptop.
+        root.geometry("+%d+%d" % (max(root.winfo_screenwidth() - self.px(640), 0) // 2, max(root.winfo_screenheight() - self.px(800), 0) // 2))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.styles()
         page = ttk.Frame(root, padding=self.px(18))
