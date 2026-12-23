@@ -373,8 +373,8 @@
  	if G.SOUND_MANAGER then G.SOUND_MANAGER.channel:push({type = 'stop'}) end
  	if G.STEAM then G.STEAM:shutdown() end
 +	PORTRAIT_DISCORD.quit()
- end
- 
++end
++
 +G._needs_canvas_refresh = false
 +
 +function love.visible(v)
@@ -384,8 +384,8 @@
 +    if v then
 +        G._needs_canvas_refresh = true
 +    end
-+end
-+
+ end
+ 
  function love.update( dt )
 -	--Perf monitoring checkpoint
      timer_checkpoint(nil, 'update', true)

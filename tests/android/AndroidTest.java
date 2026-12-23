@@ -229,9 +229,9 @@ public class AndroidTest {
         installer.installSteamodded(mods, temporary);
         check("an older one of ours is replaced", get(at + "Steamodded/config.lua"), "-");
         PortraitExternalStorage.deleteTree(new File(mods, "Steamodded"));
-        put(at + "smods-26.1002.0/version.lua", "x", 1);
-        put(at + "smods-26.1002.0/src/core.lua", "x", 1);
-        put(at + "smods-26.1002.0/lovely/core.toml", "x", 1);
+        put(at + "smods-26.1223.0/version.lua", "x", 1);
+        put(at + "smods-26.1223.0/src/core.lua", "x", 1);
+        put(at + "smods-26.1223.0/lovely/core.toml", "x", 1);
         check("the player's own is left alone", installer.installSteamodded(mods, temporary), false);
         check("and not doubled", new File(mods, "Steamodded").exists(), false);
 

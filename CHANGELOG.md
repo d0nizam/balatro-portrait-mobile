@@ -35,6 +35,10 @@ On top of 1.0.8 of the original project.
 - **The bubbles of a description never cover each other.** What a Gold Card or a seal does
   is put beside the description, which makes room for it, or above or under it where the
   screen is too narrow for both.
+- **Steamodded 26.1223.0** in both launchers. Its new pages, the Collection's decks and Full Deck,
+  are fitted to the phone, and decks with several boxes in their description show all of them.
+- **A description no longer jumps** above and below a card that is held exactly halfway down the
+  screen.
 - **The tutorial stays on the screen**: Jimbo, what he says and the buttons. Skip and
   Steamodded's version on the title screen no longer touch the edge.
 - **The Wheel's chance is not doubled with Steamodded** (#16).

@@ -68,7 +68,7 @@ the runner looks in the Steam libraries, or pass `--balatro PATH`.
 ## Mods
 
 `--mods a,b,c` loads mods through Lovely: each name is the start of a folder
-in `.headless/mods-cache/x/` (one per download: `lovely-win`, `smods-26.1002.0`,
+in `.headless/mods-cache/x/` (one per download: `lovely-win`, `smods-26.1223.0`,
 `talisman-v2.7`, ...). The engine copy with Lovely lives in
 `.headless/engine-lovely`, so runs without mods stay vanilla, and each run gets
 a fresh mod folder in `.headless/moddir/` (Lovely's log and patched files land

@@ -449,12 +449,7 @@
  
        _F.timer = _F.timer + G.real_dt*(1 + _F.intensity*0.2)
        if _F.intensity_vel < 0 then _F.intensity_vel = _F.intensity_vel*(1 - 10*G.real_dt) end
-@@ -2142,11 +2404,14 @@
- 
-   G.FUNCS.show_infotip = function(e)
-     if e.config.ref_table then 
-       e.children.info = UIBox{
-         definition = {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.02}, nodes=e.config.ref_table},
+@@ -2147,6 +2409,9 @@
          config = {offset = {x=-0.03,y=0}, align = 'cl', parent = e}
        }
        e.children.info:align_to_major()

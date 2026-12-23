@@ -656,7 +656,7 @@ STEAMODDED_REPO = "Steamodded/smods"
 # The Steamodded release the headless suite was run against with this build
 # (tools/headless, --mods smods-...): what --steamodded bundles unless told
 # otherwise. 'latest' still fetches the newest, which may not be tested yet.
-STEAMODDED_TESTED = "26.1002.0"
+STEAMODDED_TESTED = "26.1223.0"
 
 
 def _steamodded_versions(limit=15):
