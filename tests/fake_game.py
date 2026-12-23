@@ -77,4 +77,3 @@ def write(path, target, prefix="", front=b"", more=None):
     with open(inner, "rb") as f, open(path, "ab") as out:
         out.write(f.read())
     os.remove(inner)
-
