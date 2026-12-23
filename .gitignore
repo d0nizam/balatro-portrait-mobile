@@ -48,11 +48,8 @@ logcat*.txt
 # Release staging (tools/make_release.py)
 dist/
 
-# BEGIN Balatro Discord RPC local build files
-/discord-rpc/vendor/
-/discord-rpc/build/
+# Where a private copy of Discord's SDK is, with its key
 /discord-rpc/sdk.env
 /discord-sdk.env
 /.discord-sdk-env
-# END Balatro Discord RPC local build files
 /.launcher.json

@@ -56,8 +56,8 @@ jobs:
       - name: Loading screen, tutorial and description bubbles
         run: luajit tests/screen_test.lua
 
-  discord-rpc:
-    name: Discord RPC tests
+  discord:
+    name: Discord
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,11 +66,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile Discord RPC tools
-        run: python -m py_compile discord-rpc/tools/*.py
+      - name: Install LuaJIT
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
 
-      - name: Run Discord RPC tests
-        run: python discord-rpc/tests/test_patch.py
+      - name: The calls into Discord's library, and finding the SDK
+        run: python tests/discord_sdk_test.py
 
   python-build:
     name: Build script check
@@ -83,7 +83,7 @@ jobs:
           python-version: "3.12"
 
       - name: Compile build.py
-        run: python -m py_compile build.py launcher.py tools/patches.py tools/launcher_payload.py tools/pack_launcher.py android/compile.py
+        run: python -m py_compile build.py launcher.py tools/patches.py tools/launcher_payload.py tools/pack_launcher.py tools/discord_sdk.py android/compile.py
 
       - name: Patch tool and patches
         run: |

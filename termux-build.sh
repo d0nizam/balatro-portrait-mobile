@@ -135,32 +135,15 @@ if [ "$has_smods_flag" -eq 0 ] && [ -r /dev/tty ]; then
 fi
 
 has_discord_flag=0
-discord_enabled=0
 for arg in "$@"; do
-  case "$arg" in
-    --discord-rpc) has_discord_flag=1; discord_enabled=1 ;;
-    --no-discord-rpc) has_discord_flag=1; discord_enabled=0 ;;
-  esac
+  case "$arg" in --discord-rpc|--no-discord-rpc) has_discord_flag=1 ;; esac
 done
 if [ "$has_discord_flag" -eq 0 ]; then
-  if ask_yes_no "Add Discord Rich Presence?" "no"; then
-    discord_enabled=1
+  if ask_yes_no "Add Discord Rich Presence? Needs a free download from Discord." "no"; then
     opts+=("--discord-rpc")
   else
-    discord_enabled=0
     opts+=("--no-discord-rpc")
   fi
-fi
-if [ "$discord_enabled" -eq 1 ]; then
-  if [ "${BALATRO_DISCORD_PREPARED:-0}" != "1" ]; then
-    echo
-    echo "Preparing Discord Rich Presence (SDK lookup + native bridge)..."
-    python discord-rpc/tools/auto_setup.py --termux
-    export BALATRO_DISCORD_PREPARED=1
-  fi
-  export BALATRO_DISCORD_RPC=1
-else
-  export BALATRO_DISCORD_RPC=off
 fi
 echo
 

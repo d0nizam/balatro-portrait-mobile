@@ -15,15 +15,11 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from pathlib import Path
-from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-sys.path.insert(0, os.path.join(ROOT, "discord-rpc", "tools"))
 import fake_game  # noqa: E402
 import launcher_payload  # noqa: E402
-import make_pack  # noqa: E402
 
 LOGIC = ("PortraitComponents", "PortraitDiscord", "PortraitExternalStorage", "PortraitFiles", "PortraitInstaller", "PortraitPatch", "PortraitText", "PortraitZip")
 
@@ -42,29 +38,23 @@ def contents(path):
         return {n.replace("\\", "/"): z.read(n) for n in z.namelist() if not n.endswith("/") and n != ".patched.json"}
 
 
-def discord_pack(tmp):
-    """make_pack.py's own pack, with stand-ins for Discord's library and the compiler."""
-    root = Path(tmp) / "discord-rpc"
-    native = root / "build" / "discord-rpc" / "native" / make_pack.ABI
-    native.mkdir(parents=True)
-    (root / "vendor").mkdir()
-    sdk = "ab" * 32
-    (root / "vendor" / "discord_sdk_info.json").write_text('{"sha256": "%s"}' % sdk)
-    (root / "build" / "discord-rpc" / "prepare_manifest.json").write_text("{}")
-    for name in ("libbalatro_discord_rpc.so", "libdiscord_partner_sdk.so", "libc++_shared.so"):
-        (native / name).write_bytes(os.urandom(50000))
-
-    def compiled(java, aar, android_jar, d8, temp):
-        (temp / "classes.dex").write_bytes(b"dex")
-        return [temp / "classes.dex"]
-
-    with mock.patch.object(make_pack.build_hook, "resolve_android_tools", return_value=(None, None, native.parent)), \
-            mock.patch.object(make_pack.inject_apk, "compile_bootstrap", side_effect=compiled):
-        pack = make_pack.make(root, Path(tmp) / make_pack.NAME)
-    with zipfile.ZipFile(pack) as whole, zipfile.ZipFile(Path(tmp) / "half.zip", "w") as half:
-        for name in ("pack.json", "discord.jar"):
-            half.writestr(name, whole.read(name))
-    return str(pack), sdk
+def discord_sdk(tmp):
+    """Discord's .aar and the zip it is downloaded in, as far as names go."""
+    aar = os.path.join(tmp, "discord_partner_sdk.aar")
+    with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("AndroidManifest.xml", "<manifest/>")
+        z.writestr("classes.jar", b"jar 0")
+        z.writestr("libs/more.jar", b"jar 1")
+        for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
+            for name in ("libdiscord_partner_sdk.so", "libc++_shared.so"):
+                z.writestr(f"prefab/modules/discord_partner_sdk/libs/android.{abi}/{name}", f"{name} for {abi}")
+        z.writestr("prefab/modules/discord_partner_sdk/include/discordpp.h", "// header")
+        z.writestr("jni/arm64-v8a/libhelper.so", "helper")
+    with zipfile.ZipFile(os.path.join(tmp, "DiscordSocialSdk-1.11.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("discord_social_sdk/lib/debug/discord_partner_sdk.aar", b"PK not this one")
+        z.write(aar, "discord_social_sdk/lib/release/discord_partner_sdk.aar")
+        z.writestr("discord_social_sdk/bin/release/discord_partner_sdk.dll", os.urandom(1000))
+    return aar
 
 
 def main():
@@ -102,7 +92,7 @@ def main():
             for name in ("settings.jkr", "1/profile.jkr", "1/meta.jkr", "1/save.jkr", "3/profile.jkr", "11/profile.jkr"):
                 z.writestr("Balatro/" + name, "x")
 
-        print(run([*test, "logic", at("payload"), at("Balatro.exe"), at("maker.apk"), at("junk"), *discord_pack(tmp)]), end="")
+        print(run([*test, "logic", at("payload"), at("Balatro.exe"), at("maker.apk"), at("junk"), discord_sdk(tmp)]), end="")
 
         for game in ("Balatro.exe", "play.apk", "maker.apk"):
             # build.py works in its own folder: give it a copy of the repository.

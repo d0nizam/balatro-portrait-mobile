@@ -30,9 +30,9 @@ Options:
     --import-save PATH    Bake a desktop save folder or Takeout zip into the APK
     --steamodded [TAG]    Bundle Steamodded into the APK: the release this build is
                           tested with (default), 'latest', or a release tag
-    --discord-rpc         Add native Discord Rich Presence: prepares the SDK/native
-                          bridge automatically and injects it into the APK
-    --no-discord-rpc      Build without Discord Rich Presence
+    --discord-rpc         Add Discord Rich Presence. Finds Discord's SDK in Downloads or
+                          through a discord-sdk.env, or says how to get it
+    --no-discord-rpc      Build without Discord Rich Presence (default)
     --launcher            Build the Android launcher instead: an APK without the game,
                           which installs it on the phone from the player's own copy
     --version             Print the mod version and exit
@@ -84,9 +84,7 @@ DEFAULT_BUILD_CONFIG = {
     "crt": False,
     "readabletro": True,
     "ios": False,
-    # Discord Rich Presence: True = prepare + inject, False = leave out,
-    # None = inject only when the SDK is already staged.
-    "discord_rpc": None,
+    "discord_rpc": False,
 }
 
 WORKDIR  = os.path.abspath("balatro-mobile-maker")
@@ -149,7 +147,11 @@ IOS_LOVELY_BASE_URL = "https://lmm.shorty.systems/base.ipa"
 # on the same app and keeps its saves.
 IOS_BUNDLE_ID = "org.htf65jud.balatro"
 
+# Google's converter from Java classes to Android's, for Discord's SDK.
+R8_URL = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8-8.9.35.jar"
+
 TOOL_SHA256 = {
+    R8_URL:       "204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8",
     JDK_URL:      JDK_SHA256,
     APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4" if IS_TERMUX else
                   "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423",
@@ -1022,63 +1024,7 @@ def _ensure_debug_keystore(signer):
     return keystore
 
 
-# BEGIN BALATRO DISCORD RPC BUILD HELPER
-# Optional hook maintained by the Balatro Discord RPC integration.
-def _balatro_discord_rpc_before_sign():
-    import os as _rpc_os
-    import subprocess as _rpc_subprocess
-    import sys as _rpc_sys
-
-    _rpc_mode = _rpc_os.environ.get("BALATRO_DISCORD_RPC", "auto").strip().lower()
-    if _rpc_mode in ("0", "false", "off", "no", "disabled"):
-        print("[Balatro Discord RPC] Disabled by BALATRO_DISCORD_RPC.")
-        return
-    if _rpc_mode not in ("auto", "1", "true", "on", "yes", "required"):
-        raise RuntimeError("[Balatro Discord RPC] Invalid BALATRO_DISCORD_RPC value: " + _rpc_mode)
-
-    _rpc_repo = _rpc_os.path.dirname(_rpc_os.path.abspath(__file__))
-    _rpc_root = _rpc_os.path.join(_rpc_repo, "discord-rpc")
-    _rpc_aar = _rpc_os.path.join(_rpc_root, "vendor", "discord_partner_sdk.aar")
-    if not _rpc_os.path.isfile(_rpc_aar):
-        if _rpc_mode in ("1", "true", "on", "yes", "required"):
-            raise RuntimeError(
-                "[Balatro Discord RPC] SDK AAR is required but missing: " + _rpc_aar
-                + "\nStage the official Discord SDK with discord-rpc/tools/prepare_discord.py."
-            )
-        print("[Balatro Discord RPC] Official SDK AAR not staged; skipping optional APK injection.")
-        return
-
-    _rpc_script = _rpc_os.path.join(_rpc_root, "tools", "build_hook.py")
-    if not _rpc_os.path.isfile(_rpc_script):
-        raise RuntimeError("[Balatro Discord RPC] Build hook is missing: " + _rpc_script)
-    _rpc_command = [
-        _rpc_sys.executable, _rpc_script,
-        "--repo-root", _rpc_repo,
-        "--apk", _rpc_os.path.join(WORKDIR, "balatro.apk"),
-        "--workdir", WORKDIR,
-        "--java", str(JAVA_BIN),
-    ]
-    _rpc_apktool = _rpc_os.environ.get("BALATRO_DISCORD_RPC_APKTOOL")
-    if _rpc_apktool:
-        _rpc_command.extend(["--apktool", _rpc_apktool])
-    _rpc_apktool_jar = _rpc_os.environ.get("BALATRO_DISCORD_RPC_APKTOOL_JAR")
-    if _rpc_apktool_jar:
-        _rpc_command.extend(["--apktool-jar", _rpc_apktool_jar])
-    _rpc_aapt2 = _rpc_os.environ.get("BALATRO_DISCORD_RPC_AAPT2")
-    if IS_TERMUX:
-        _rpc_aapt2 = str(_setup_termux_aapt2())
-    if _rpc_aapt2:
-        _rpc_command.extend(["--aapt2", _rpc_aapt2])
-
-    print("[Balatro Discord RPC] Injecting native Android integration before signing...")
-    _rpc_subprocess.run(_rpc_command, cwd=_rpc_repo, check=True)
-    print("[Balatro Discord RPC] APK payload injected; continuing with the upstream signer.")
-# END BALATRO DISCORD RPC BUILD HELPER
-
 def _sign_apk(signer):
-    # BEGIN BALATRO DISCORD RPC BUILD HOOK
-    _balatro_discord_rpc_before_sign()
-    # END BALATRO DISCORD RPC BUILD HOOK
     if not IS_TERMUX:
         _java(signer, ["-a", "balatro.apk"])
         return
@@ -1312,7 +1258,7 @@ DISCORD_ATTACH_CALL = (
 )
 
 
-def patch_manifest_gate(manifest, launcher=False):
+def patch_manifest_gate(manifest, launcher=False, discord=False):
     """Open the gate from the app icon, and let it ask for all-files access.
 
     Android 11+ needs MANAGE_EXTERNAL_STORAGE before an app may write to the
@@ -1320,17 +1266,18 @@ def patch_manifest_gate(manifest, launcher=False):
     it is given, then opens the game; in a launcher APK, the launcher first when
     there is something to install.
 
-    The launcher has its own process, so that the game's starts after it, and a
-    Discord pack is made part of the app by its component factory."""
+    The launcher has its own process, so that the game's starts after it, and
+    Discord, when it is added there, is made part of the app by the component
+    factory."""
     if GATE_ACTIVITY in manifest:
         return manifest
     anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
     if anchor not in manifest:
         raise RuntimeError("manifest: RECORD_AUDIO permission not found")
     added = '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n'
-    if launcher:
-        added += ("    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in (*LAUNCHER_LOOKS_FOR, DISCORD_PACKAGE))
-                  + "    </queries>\n")
+    looks_for = (LAUNCHER_LOOKS_FOR if launcher else ()) + ((DISCORD_PACKAGE,) if launcher or discord else ())
+    if looks_for:
+        added += "    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in looks_for) + "    </queries>\n"
     manifest = manifest.replace(anchor, anchor + added, 1)
 
     icon = re.compile(
@@ -1382,7 +1329,7 @@ def patch_gameactivity_guard(smali):
 
 
 def patch_gameactivity_discord(smali):
-    """Hand the activity to Discord's SDK, when a pack is installed, right after
+    """Hand the activity to Discord's SDK, when there is one, right after
     GameActivity's super.onCreate(): where Discord documents it."""
     if "PortraitDiscord;->attach" in smali:
         return smali
@@ -1392,7 +1339,7 @@ def patch_gameactivity_discord(smali):
     return smali[:call.end()] + DISCORD_ATTACH_CALL + smali[call.end():]
 
 
-def _patch_gate(apk_out, launcher=False):
+def _patch_gate(apk_out, launcher=False, discord=False):
     """The app icon opens the gate: saves and mods in Documents/Balatro when
     the player allows it, and the launcher in an APK that carries one."""
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "smali", ANDROID_PACKAGE)
@@ -1406,13 +1353,13 @@ def _patch_gate(apk_out, launcher=False):
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = f.read()
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(patch_manifest_gate(manifest, launcher))
+        f.write(patch_manifest_gate(manifest, launcher, discord))
 
     smali_path = os.path.join(dst, "GameActivity.smali")
     with open(smali_path, "r", encoding="utf-8") as f:
         smali = f.read()
     with open(smali_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(patch_gameactivity_discord(patch_gameactivity_guard(smali)) if launcher else patch_gameactivity_guard(smali))
+        f.write(patch_gameactivity_discord(patch_gameactivity_guard(smali)))
 
 
 def patch_manifest_android_backup(manifest):
@@ -1466,9 +1413,10 @@ def _patch_android_backup(apk_out):
         fh.write(manifest)
 
 
-def build_apk(profiler=None, launcher=False, steamodded=None):
+def build_apk(profiler=None, launcher=False, steamodded=None, discord=None):
     """Download tools, package, and sign the always-Lovely Android APK. With
-    `launcher` it carries no game: the player installs from their own on the phone."""
+    `launcher` it carries no game: the player installs from their own on the phone.
+    `discord` is the path of Discord's SDK, when it goes in."""
     game_love_src = os.path.abspath("Game.love")
     if not launcher and not os.path.exists(game_love_src):
         print("  ERROR: Game.love not found - run the build step first.")
@@ -1484,6 +1432,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None):
     signer    = os.path.join(WORKDIR, "uber-apk-signer.jar")
     patch_zip = os.path.join(WORKDIR, "Balatro-APK-Patch.zip")
     base_apk  = os.path.join(WORKDIR, apk_fn)
+    r8        = os.path.join(WORKDIR, "r8.jar")
 
     with p.step("JDK setup"):
         _setup_jdk()
@@ -1493,7 +1442,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None):
         # (bundled jar + ReVanced aapt2) when no native apktool is in PATH, and
         # it's harmless if an in-PATH apktool ends up being used instead.
         downloads = [(APKTOOL_URL, apktool), (SIGNER_URL, signer),
-                     (PATCH_URL, patch_zip), (apk_url, base_apk)]
+                     (PATCH_URL, patch_zip), (apk_url, base_apk)] + ([(R8_URL, r8)] if discord else [])
         for url, dest in downloads:
             _download(url, dest)
 
@@ -1534,9 +1483,12 @@ def build_apk(profiler=None, launcher=False, steamodded=None):
         _patch_love_vibrate(apk_out)
         print("  [Lovely] Keyboard watch and haptic power patched.")
 
-        _patch_gate(apk_out, launcher)
+        _patch_gate(apk_out, launcher, discord)
         _patch_android_backup(apk_out)
         print("  Saves and mods: Documents/Balatro on Android 11+, when the player allows it.")
+        if discord:
+            _load_tool("discord_sdk").add(discord, apk_out, JAVA_BIN, r8)
+            print("  Discord Rich Presence added.")
 
         # Icons
         for density in ["hdpi","mdpi","xhdpi","xxhdpi","xxxhdpi"]:
@@ -1733,7 +1685,7 @@ def _parse_args():
 
     discord = parser.add_mutually_exclusive_group()
     discord.add_argument("--discord-rpc", dest="discord_rpc", action="store_true", default=None,
-                         help="add native Discord Rich Presence (prepares SDK/native automatically)")
+                         help="add Discord Rich Presence, with the SDK you downloaded from Discord")
     discord.add_argument("--no-discord-rpc", dest="discord_rpc", action="store_false",
                          help="build without Discord Rich Presence")
 
@@ -1816,39 +1768,19 @@ def _resolve_import_save(flag_path, interactive):
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _prepare_discord_rpc():
-    """One-step native Discord setup driven by the yes/no build option."""
-    script = os.path.join("discord-rpc", "tools", "auto_setup.py")
-    if not os.path.isfile(script):
-        print("  ERROR: discord-rpc/tools/auto_setup.py not found.")
+def _find_discord_sdk():
+    """Discord's SDK for --discord-rpc, or a clear end to the build before it starts."""
+    sdk = _load_tool("discord_sdk")
+    try:
+        return sdk.locate(ask=sys.stdin is not None and sys.stdin.isatty())
+    except (sdk.Unusable, KeyboardInterrupt) as e:
+        print(f"\n  {e}\n  Or build without Discord: --no-discord-rpc")
         sys.exit(1)
-    command = [sys.executable, script]
-    if IS_TERMUX:
-        command.append("--termux")
-    print("\n[Discord RPC] Preparing native Discord integration ...")
-    result = subprocess.run(command)
-    if result.returncode != 0:
-        print("  ERROR: Discord Rich Presence setup failed.")
-        print("  Install the official Discord SDK once or configure ~/.discord-sdk-env,")
-        print("  or rebuild and answer 'n' for Discord Rich Presence.")
-        sys.exit(1)
-    os.environ["BALATRO_DISCORD_PREPARED"] = "1"
-
-
-def _use_discord_rpc(wanted, build_native=True):
-    if wanted is False:
-        os.environ["BALATRO_DISCORD_RPC"] = "off"
-    elif wanted is True:
-        os.environ["BALATRO_DISCORD_RPC"] = "1"
-        if not build_native:
-            print("\n[Discord RPC] --skip-apk: skipping native SDK preparation.")
-        elif os.environ.get("BALATRO_DISCORD_PREPARED") != "1":
-            _prepare_discord_rpc()
 
 
 def build_launcher(cli):
     """One APK for everyone: no questions, and no copy of the game needed."""
-    _use_discord_rpc(cli.get("discord_rpc"))
+    discord = _find_discord_sdk() if cli.get("discord_rpc") else None
     steamodded = _resolve_steamodded(cli.get("steamodded") or "tested", interactive=False)
     if not steamodded:
         sys.exit(1)
@@ -1857,7 +1789,7 @@ def build_launcher(cli):
         version = STEAMODDED_TESTED if version == "tested" else _steamodded_versions()[0]
     print()
     print("Building the launcher APK ...")
-    build_apk(profiler=BuildProfiler(), launcher=True, steamodded=(version, steamodded[1]))
+    build_apk(profiler=BuildProfiler(), launcher=True, steamodded=(version, steamodded[1]), discord=discord)
 
 
 def main():
@@ -1888,8 +1820,7 @@ def main():
                 print(f"    Readabletro:                   {'yes' if config.get('readabletro') else 'no'}")
                 print("    Lovely mod support:            yes (always on for Android)")
                 print(f"    iOS .ipa (experimental):       {'yes' if config.get('ios') else 'no'}")
-                _discord_state = config.get("discord_rpc")
-                print(f"    Discord Rich Presence:         {'auto' if _discord_state is None else ('yes' if _discord_state else 'no')}")
+                print(f"    Discord Rich Presence:         {'yes' if config.get('discord_rpc') else 'no'}")
                 print()
                 if not _ask("  Use these settings?", default=True):
                     config = {}
@@ -1923,8 +1854,7 @@ def main():
             else:
                 print("  4. Discord Rich Presence (Android, optional)")
                 print("     Your run in your Discord status, set up in Options > Settings > Discord.")
-                print("     Selecting yes finds the official Discord SDK automatically")
-                print("     from Downloads or your configured private artifact and builds it.")
+                print("     Needs a free download from Discord; yes tells you how to get it.")
                 config["discord_rpc"] = _ask("     Add Discord Rich Presence?", default=False)
                 print()
             with open(CONFIG_FILE, "w") as f:
@@ -1947,7 +1877,7 @@ def main():
     )
     import_mods       = dict([steamodded]) if steamodded else None
 
-    _use_discord_rpc(discord_rpc, build_native=not cli.get("skip_apk"))
+    discord = _find_discord_sdk() if discord_rpc and not cli.get("skip_apk") else None
 
     total = 4 if build_ios else 3
 
@@ -1985,7 +1915,7 @@ def main():
     else:
         print()
         print(f"[3/{total}] Building APK ...")
-        build_apk(profiler=BuildProfiler())
+        build_apk(profiler=BuildProfiler(), discord=discord)
 
         print()
         print("  Install on device:")

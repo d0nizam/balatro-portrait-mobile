@@ -1,14 +1,14 @@
 -- Discord Rich Presence, built into the game: Options > Settings > Discord.
 --
--- The status goes through libbalatro_discord_rpc.so (discord-rpc/native), which build.py
--- puts in the APK when Discord is chosen, and the launcher takes from a Discord pack. In a
--- build without it, on an iPhone and in the official app under the Zygisk module there is
--- nothing to load: no tab, and no work done.
+-- The status goes to the Discord app through Discord's own library, by its C interface. The
+-- library is Discord's to hand out: the launcher takes it from the SDK the player brings,
+-- build.py puts it in the APK when Discord is chosen. Without it, on an iPhone and in the
+-- official app under the Zygisk module there is nothing to load: no tab, and no work done.
 
 local text = require "portrait_discord_text"
 
 -- Public id of the "Balatro" application on Discord, not a secret.
-local APPLICATION_ID = '1584301502133051394'
+local APPLICATION_ID = 1584301502133051394ULL
 local FIELD_LIMIT = 128     -- bytes Discord takes in one field
 local INTERVAL = 5          -- seconds between looks at the game
 local REFRESH = 60          -- the same status again, for a Discord opened after the game
@@ -33,58 +33,138 @@ function D.settings()
     return all.portrait_discord
 end
 
--- ── Native bridge ──────────────────────────────────────────────────────────
+-- ── Discord's library ──────────────────────────────────────────────────────
 
 D.native = {}
+local ffi
 local lib       -- nil: not tried yet, false: not in this build
 local load_error
-local started = false
+local client, on_result, last_error
 
 local function load_library()
     if lib ~= nil then return lib end
     lib = false
     if love.system.getOS() ~= 'Android' then return lib end
-    local ok, ffi = pcall(require, 'ffi')
-    if not ok then return lib end
+    ffi = require 'ffi'
+    -- The part of the SDK's C interface used here, as discordpp.h calls it:
+    -- https://discord.com/developers/docs/social-sdk/discordpp_8h_source.html
     pcall(ffi.cdef, [[
-        int bdrpc_init(const char *application_id);
-        int bdrpc_update(const char *activity_name, const char *details, const char *state, long long start_time_seconds,
-                         const char *large_image, const char *large_text, const char *small_image, const char *small_text);
-        void bdrpc_run_callbacks(void);
-        void bdrpc_clear(void);
-        void bdrpc_shutdown(void);
-        const char *bdrpc_last_error(void);
+        typedef struct { const uint8_t *ptr; size_t size; } Discord_String;
+        typedef struct { void *opaque; } Discord_Client;
+        typedef struct { void *opaque; } Discord_ClientResult;
+        typedef struct { void *opaque; } Discord_Activity;
+        typedef struct { void *opaque; } Discord_ActivityAssets;
+        typedef struct { void *opaque; } Discord_ActivityTimestamps;
+        typedef void (*Discord_Client_UpdateRichPresenceCallback)(Discord_ClientResult *result, void *data);
+
+        void Discord_Client_Init(Discord_Client *self);
+        void Discord_Client_Drop(Discord_Client *self);
+        void Discord_Client_SetApplicationId(Discord_Client *self, uint64_t id);
+        void Discord_Client_UpdateRichPresence(Discord_Client *self, Discord_Activity *activity,
+            Discord_Client_UpdateRichPresenceCallback done, void (*free_data)(void *), void *data);
+        void Discord_Client_ClearRichPresence(Discord_Client *self);
+        int32_t Discord_Client_GetVersionMajor(void);
+        int32_t Discord_Client_GetVersionMinor(void);
+        int32_t Discord_Client_GetVersionPatch(void);
+        bool Discord_ClientResult_Successful(Discord_ClientResult *self);
+        void Discord_ClientResult_ToString(Discord_ClientResult *self, Discord_String *text);
+        void Discord_ClientResult_Drop(Discord_ClientResult *self);
+        void Discord_Activity_Init(Discord_Activity *self);
+        void Discord_Activity_Drop(Discord_Activity *self);
+        void Discord_Activity_SetType(Discord_Activity *self, int32_t type);
+        void Discord_Activity_SetSupportedPlatforms(Discord_Activity *self, int32_t platforms);
+        void Discord_Activity_SetName(Discord_Activity *self, Discord_String text);
+        void Discord_Activity_SetDetails(Discord_Activity *self, Discord_String *text);
+        void Discord_Activity_SetState(Discord_Activity *self, Discord_String *text);
+        void Discord_Activity_SetAssets(Discord_Activity *self, Discord_ActivityAssets *assets);
+        void Discord_Activity_SetTimestamps(Discord_Activity *self, Discord_ActivityTimestamps *times);
+        void Discord_ActivityAssets_Init(Discord_ActivityAssets *self);
+        void Discord_ActivityAssets_Drop(Discord_ActivityAssets *self);
+        void Discord_ActivityAssets_SetLargeImage(Discord_ActivityAssets *self, Discord_String *text);
+        void Discord_ActivityAssets_SetLargeText(Discord_ActivityAssets *self, Discord_String *text);
+        void Discord_ActivityAssets_SetSmallImage(Discord_ActivityAssets *self, Discord_String *text);
+        void Discord_ActivityAssets_SetSmallText(Discord_ActivityAssets *self, Discord_String *text);
+        void Discord_ActivityTimestamps_Init(Discord_ActivityTimestamps *self);
+        void Discord_ActivityTimestamps_Drop(Discord_ActivityTimestamps *self);
+        void Discord_ActivityTimestamps_SetStart(Discord_ActivityTimestamps *self, uint64_t start);
+        void Discord_RunCallbacks(void);
+        void Discord_Free(void *data);
     ]])
-    local found, loaded = pcall(ffi.load, 'balatro_discord_rpc')
+    local found, loaded = pcall(ffi.load, 'discord_partner_sdk')
     if found then lib = loaded else load_error = loaded end
     return lib
 end
 
+-- A view of a Lua string, good for the call it is made in: the SDK keeps its own copy.
+local function view(words) return ffi.new('Discord_String', words, #words) end
+
 function D.native.available() return load_library() and true or false end
 
 function D.native.start()
-    if not started then started = lib.bdrpc_init(APPLICATION_ID) ~= 0 end
-    return started
+    if client then return true end
+    client = ffi.new('Discord_Client')
+    lib.Discord_Client_Init(client)
+    lib.Discord_Client_SetApplicationId(client, APPLICATION_ID)
+    -- Made once and kept: the SDK calls it from RunCallbacks, in this thread.
+    on_result = on_result or ffi.cast('Discord_Client_UpdateRichPresenceCallback', function(result)
+        last_error = nil
+        if not lib.Discord_ClientResult_Successful(result) then
+            local message = ffi.new('Discord_String')
+            lib.Discord_ClientResult_ToString(result, message)
+            last_error = ffi.string(message.ptr, message.size)
+            lib.Discord_Free(ffi.cast('void *', message.ptr))
+        end
+        lib.Discord_ClientResult_Drop(result)
+    end)
+    return true
 end
 
 function D.native.send(s)
-    return lib.bdrpc_update(s.name, s.details, s.state, s.start, s.large_image, s.large_text, s.small_image, s.small_text) ~= 0
+    local activity = ffi.new('Discord_Activity')
+    lib.Discord_Activity_Init(activity)
+    lib.Discord_Activity_SetType(activity, 0) -- playing
+    lib.Discord_Activity_SetSupportedPlatforms(activity, 16) -- Android
+    lib.Discord_Activity_SetName(activity, view(s.name))
+    lib.Discord_Activity_SetDetails(activity, view(s.details))
+    lib.Discord_Activity_SetState(activity, view(s.state))
+
+    local assets = ffi.new('Discord_ActivityAssets')
+    lib.Discord_ActivityAssets_Init(assets)
+    for _, part in ipairs({{'LargeImage', s.large_image}, {'LargeText', s.large_text}, {'SmallImage', s.small_image}, {'SmallText', s.small_text}}) do
+        if part[2] and part[2] ~= '' then lib['Discord_ActivityAssets_Set' .. part[1]](assets, view(part[2])) end
+    end
+    lib.Discord_Activity_SetAssets(activity, assets)
+    lib.Discord_ActivityAssets_Drop(assets)
+
+    if s.start > 0 then
+        local times = ffi.new('Discord_ActivityTimestamps')
+        lib.Discord_ActivityTimestamps_Init(times)
+        lib.Discord_ActivityTimestamps_SetStart(times, s.start)
+        lib.Discord_Activity_SetTimestamps(activity, times)
+        lib.Discord_ActivityTimestamps_Drop(times)
+    end
+
+    lib.Discord_Client_UpdateRichPresence(client, activity, on_result, lib.Discord_Free, nil)
+    lib.Discord_Activity_Drop(activity)
+    return true
 end
 
-function D.native.pump() if started then lib.bdrpc_run_callbacks() end end
-function D.native.clear() if started then lib.bdrpc_clear() end end
-function D.native.stop() if started then lib.bdrpc_shutdown() end started = false end
-
-function D.native.error()
-    if not started then return nil end
-    local message = require('ffi').string(lib.bdrpc_last_error())
-    return message ~= '' and message or nil
+function D.native.pump() if client then lib.Discord_RunCallbacks() end end
+jit.off(D.native.pump) -- LuaJIT may not be compiling a call that calls back into Lua
+function D.native.clear() if client then lib.Discord_Client_ClearRichPresence(client) end end
+function D.native.stop()
+    D.native.clear()
+    if client then lib.Discord_Client_Drop(client) end
+    client = nil
 end
+function D.native.error() return last_error end
 
 -- One line for Options > Diagnostics. The launcher's Java leaves its error in the environment.
 function D.native.report()
     if not load_library() then return 'not loaded: ' .. tostring(load_error) end
-    return os.getenv('BALATRO_DISCORD_ERROR') or D.native.error() or (started and 'running' or 'loaded')
+    local version = ('SDK %d.%d.%d, '):format(lib.Discord_Client_GetVersionMajor(), lib.Discord_Client_GetVersionMinor(),
+        lib.Discord_Client_GetVersionPatch())
+    return version .. (os.getenv('BALATRO_DISCORD_ERROR') or last_error or (client and 'running' or 'loaded'))
 end
 
 -- ── Words ──────────────────────────────────────────────────────────────────

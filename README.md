@@ -339,13 +339,10 @@ score, Jokers, deck, each with its own switch, in any language the game knows an
 Bulgarian. It works without Steamodded and needs the Discord app on the phone, signed
 in. Android only.
 
-Discord's SDK is not ours to hand out, so the files on the Releases page come without
-it and the tab stays hidden there. With your own copy of the SDK there are two ways, both
-in [discord-rpc/README.md](discord-rpc/README.md):
-
-- **launcher app**: make a Discord pack once (`python discord-rpc/tools/make_pack.py`, in
-  Termux or on a PC) and choose it in the launcher; Android 10 or newer;
-- **an APK of your own**: build with `--discord-rpc`.
+It needs a file that only Discord gives out, free. The steps are in the **launcher app**
+(hold the Balatro icon → **Launcher**): download it once, and the launcher finds it and
+turns Discord on; Android 10 or newer. For an APK of your own, build with `--discord-rpc`.
+More in [discord-rpc/README.md](discord-rpc/README.md).
 
 ## Save transfer
 

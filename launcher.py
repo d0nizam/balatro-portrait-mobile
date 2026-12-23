@@ -132,10 +132,10 @@ def command(settings):
 
 
 def discord_ready():
-    """The Discord SDK is the builder's own download, set up once by discord-rpc/tools."""
-    root = os.path.join(HOME, "discord-rpc")
-    return (os.path.isfile(os.path.join(root, "vendor", "discord_partner_sdk.aar"))
-            and os.path.isfile(os.path.join(root, "build", "discord-rpc", "prepare_manifest.json")))
+    """Discord's SDK is the builder's own download: is there one?"""
+    sys.path.insert(0, os.path.join(HOME, "tools"))
+    import discord_sdk
+    return discord_sdk.ready()
 
 
 def hidden():

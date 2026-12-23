@@ -59,7 +59,7 @@
 
     iget-object v0, v0, Lorg/love2d/android/PortraitLauncher$Work;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$1400(Lorg/love2d/android/PortraitLauncher;)Landroid/os/Handler;
+    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$1600(Lorg/love2d/android/PortraitLauncher;)Landroid/os/Handler;
 
     move-result-object v0
 

@@ -35,12 +35,15 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import dalvik.system.DexClassLoader;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -101,6 +104,9 @@ public class PortraitLauncher extends Activity {
     private boolean saveChosen;
     private boolean busy;
     private boolean discordInside;
+    /** Discord's file in Downloads, and whether the player went to get it: then it goes in without another tap. */
+    private File discordFound;
+    private boolean discordAwaited;
     /** A file chosen while something else was running, as when Android rebuilt this screen meanwhile. */
     private Intent waiting;
     private int waitingFor;
@@ -115,6 +121,9 @@ public class PortraitLauncher extends Activity {
     private TextView message;
     private TextView chooseGame;
     private TextView chooseSave;
+    private TextView discordSteps;
+    private TextView openDiscord;
+    private TextView enableDiscord;
     private TextView chooseDiscord;
     private TextView removeDiscord;
     private TextView install;
@@ -257,7 +266,7 @@ public class PortraitLauncher extends Activity {
         installer = installer(this);
         settings = load(this);
         saveFile().delete();
-        discordInside = hasDiscordInside();
+        discordInside = PortraitDiscord.isInside(getClassLoader(), getFilesDir());
         setContentView(screen());
         look(game(this).isFile() && !getIntent().getBooleanExtra(PortraitStorageGate.LAUNCHER, false));
         offer();
@@ -321,11 +330,24 @@ public class PortraitLauncher extends Activity {
         LinearLayout discord = card(page, PortraitText.DISCORD);
         discordText = label("", 16, TEXT);
         discord.addView(discordText);
+        discordSteps = label(PortraitText.DISCORD_STEPS.get((PortraitExternalStorage.hasAccess()
+                ? PortraitText.DISCORD_COMES : PortraitText.DISCORD_PICK).get()), 14, MUTED);
+        discord.addView(discordSteps, spaced(8));
+        openDiscord = button(PortraitText.OPEN_DISCORD, CARD, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) { openDiscord(); }
+        });
+        discord.addView(openDiscord, spaced(12));
+        enableDiscord = button(PortraitText.ENABLE_DISCORD, BLUE, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) { take(PICK_DISCORD, new Intent().setData(Uri.fromFile(discordFound))); }
+        });
+        discord.addView(enableDiscord, spaced(12));
         chooseDiscord = button(PortraitText.CHOOSE_DISCORD, CARD, new View.OnClickListener() {
             @Override
             public void onClick(View view) { pick(PICK_DISCORD); }
         });
-        discord.addView(chooseDiscord, spaced(12));
+        discord.addView(chooseDiscord, spaced(8));
         removeDiscord = button(PortraitText.REMOVE_DISCORD, CARD, new View.OnClickListener() {
             @Override
             public void onClick(View view) { removeDiscord(); }
@@ -439,14 +461,19 @@ public class PortraitLauncher extends Activity {
         boolean installed = game(this).isFile();
         boolean ready = !busy;
         for (View view : new View[] {readabletro, crt, steamodded}) view.setEnabled(ready);
-        for (View view : new View[] {chooseGame, chooseSave, chooseDiscord, removeDiscord}) {
+        for (View view : new View[] {chooseGame, chooseSave, openDiscord, enableDiscord, chooseDiscord, removeDiscord}) {
             view.setEnabled(ready);
             view.setAlpha(ready ? 1 : 0.4f);
         }
         boolean discord = PortraitDiscord.isInstalled(getFilesDir());
         boolean possible = !discordInside && Build.VERSION.SDK_INT >= 29;
-        discordText.setText((discordInside || discord ? PortraitText.DISCORD_READY : possible ? PortraitText.DISCORD_INFO : PortraitText.DISCORD_OLD).get());
-        chooseDiscord.setVisibility(possible ? View.VISIBLE : View.GONE);
+        boolean missing = possible && !discord;
+        discordText.setText(discordInside || discord ? PortraitText.DISCORD_READY.get() : !possible ? PortraitText.DISCORD_OLD.get()
+                : PortraitText.DISCORD_INFO.get() + (discordFound == null ? "" : "\n" + PortraitText.DISCORD_FOUND.get(discordFound.getName())));
+        discordSteps.setVisibility(missing && discordFound == null ? View.VISIBLE : View.GONE);
+        openDiscord.setVisibility(missing ? View.VISIBLE : View.GONE);
+        enableDiscord.setVisibility(missing && discordFound != null ? View.VISIBLE : View.GONE);
+        chooseDiscord.setVisibility(missing ? View.VISIBLE : View.GONE);
         removeDiscord.setVisibility(possible && discord ? View.VISIBLE : View.GONE);
         message.setVisibility(message.getText().length() > 0 ? View.VISIBLE : View.GONE);
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
@@ -670,13 +697,66 @@ public class PortraitLauncher extends Activity {
         }.start();
     }
 
-    /** build.py --launcher --discord-rpc leaves this note in the APK. */
-    private boolean hasDiscordInside() {
+    private void openDiscord() {
         try {
-            getAssets().open("balatro-discord-rpc-build.json").close();
-            return true;
-        } catch (IOException e) {
-            return false;
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PortraitDiscord.PORTAL)));
+            discordAwaited = true;
+        } catch (RuntimeException e) {
+            show(PortraitText.FAILED.get(e.getMessage()));
+            refresh();
+        }
+    }
+
+    /** While this screen is open: is Discord's file in Downloads by now? */
+    private final Runnable lookForDiscord = new Runnable() {
+        @Override
+        public void run() {
+            File found = PortraitDiscord.find(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS));
+            if (!busy) {
+                boolean news = found == null ? discordFound != null : !found.equals(discordFound);
+                discordFound = found;
+                if (news) refresh();
+                if (news && found != null && discordAwaited) {
+                    discordAwaited = false;
+                    enableDiscord.performClick();
+                }
+            }
+            handler.postDelayed(this, 2000);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.post(lookForDiscord);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(lookForDiscord);
+    }
+
+    private void discord(File file, PortraitInstaller.Progress progress) throws Exception {
+        PortraitDiscord.install(file, getFilesDir(), Process.is64Bit() ? "arm64-v8a" : "armeabi-v7a", new PortraitDiscord.Dexer() {
+            @Override
+            public void run(File[] jars, File out) throws Exception { dex(jars, out); }
+        }, progress);
+    }
+
+    /** Google's D8 is in the APK as data, for the one time that Discord is added. */
+    private void dex(File[] jars, File out) throws Exception {
+        File d8 = new File(home(this), "dexer.jar");
+        try {
+            PortraitFiles.write(getAssets().open("portrait/dexer.jar"), d8);
+            if (!d8.setReadOnly()) throw new IOException("cannot protect " + d8);
+            // Not under the app's own classes: both have short names of the same kind.
+            new DexClassLoader(d8.getPath(), null, null, getClassLoader().getParent()).loadClass("org.love2d.android.PortraitDexer")
+                    .getMethod("run", File[].class, File.class, int.class).invoke(null, jars, out, 29);
+        } catch (InvocationTargetException e) {
+            throw new IOException(String.valueOf(e.getCause()), e);
+        } finally {
+            d8.delete();
         }
     }
 
@@ -744,6 +824,10 @@ public class PortraitLauncher extends Activity {
 
             @Override
             void run(PortraitInstaller.Progress progress) throws Exception {
+                if ("file".equals(uri.getScheme())) {
+                    discord(new File(uri.getPath()), progress);
+                    return;
+                }
                 long size = 0;
                 Cursor about = getContentResolver().query(uri, null, null, null, null);
                 if (about != null) {
@@ -764,7 +848,7 @@ public class PortraitLauncher extends Activity {
                     File file = new File(home(PortraitLauncher.this), "discord.chosen");
                     try {
                         PortraitFiles.write(in, file);
-                        PortraitDiscord.install(file, getFilesDir(), progress);
+                        discord(file, progress);
                     } finally {
                         file.delete();
                     }

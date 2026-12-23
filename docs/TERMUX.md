@@ -56,10 +56,8 @@ bash termux-build.sh --force --readabletro --keep-crt
 ```
 
 With `--launcher` it builds the launcher app instead, without the game inside, and
-copies it to `Download/balatro-portrait-launcher.apk`. Add `--discord-rpc` to have
-Discord Rich Presence in it. Choosing Discord accepts the
-[Android SDK terms](https://developer.android.com/studio/terms): part of the SDK is
-downloaded to build it.
+copies it to `Download/balatro-portrait-launcher.apk`. Discord can be turned on in the
+launcher itself; `--discord-rpc` puts it in the APK from the start.
 
 ## What The Script Does
 

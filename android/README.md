@@ -9,8 +9,9 @@ What `build.py` adds to the Lovely base APK, beside the game.
 | `PortraitLauncher` | the launcher's screen, in an APK built with `--launcher` |
 | `PortraitInstaller` | makes the portrait game from the player's copy; Steamodded; save import |
 | `PortraitZip`, `PortraitPatch`, `PortraitFiles` | reading the game, applying `patches/`, writing files whole |
-| `PortraitDiscord` | the launcher's Discord pack: getting it, checking it, putting it in place |
-| `PortraitComponents` | makes an installed pack part of the app |
+| `PortraitDiscord` | the launcher's Discord: finding the SDK, taking what the phone needs |
+| `PortraitComponents` | makes that part of the app |
+| `dexer/PortraitDexer` | D8, cut down to one call (`dexer.jar`) |
 | `PortraitText` | every text, in English and Bulgarian |
 
 ## Saves and mods
@@ -46,18 +47,17 @@ and stops the game's before it opens the game, so what was changed there is in f
 
 ## Discord in the launcher
 
-Discord's SDK cannot be in an APK for everyone, and a phone cannot compile. So
-`discord-rpc/tools/make_pack.py` does that part once, in Termux or on a PC, and leaves
-`balatro-discord-pack.zip`: the SDK's classes in Android's format, its library and our
-bridge. The launcher takes the pack itself or a `discord-sdk.env`; with the latter it looks
-for the pack in the releases of the GitHub repository the file points to. The key in the
-file goes to api.github.com alone and is not kept.
+Discord's SDK cannot be in an APK for everyone, so the player downloads it, by the steps on
+the launcher's screen. The launcher looks in Downloads while its screen is open and takes the
+zip, the `discord_partner_sdk.aar` out of it, or a `discord-sdk.env`:
 
-The parts go to `files/save/portrait_launcher/discord-1/`, read-only. On Android 10 and
-newer the app has a say in where its classes come from
-(`AppComponentFactory.instantiateClassLoader`): `PortraitComponents` answers with the APK
-and the pack together, so Discord's classes and libraries are found the way they are in an
-APK built with `--discord-rpc`, and `src/portrait_discord.lua` needs to know nothing of it.
+- the libraries for this phone go to `files/save/portrait_launcher/discord-2/`;
+- the Java classes go there too, turned into Android's format by D8. That is `dexer.jar`,
+  data in the APK that is loaded for this alone;
+- on Android 10 and newer an app has a say in where its classes come from
+  (`AppComponentFactory.instantiateClassLoader`). `PortraitComponents` answers with the APK and
+  that folder together, so all of it is found as in an APK built with `--discord-rpc`.
+
 What went wrong is in Options → Diagnostics, in the line Discord.
 
 ## Backup
@@ -73,6 +73,7 @@ Whoever edits the Java writes it anew:
 
 ```sh
 python android/compile.py --android-jar android.jar --r8 r8.jar
+python android/compile.py ... --dexer    # dexer.jar, for a new D8
 python tests/android_test.py      # the rules, and the installer against build.py
 python tests/apk_patch_test.py    # the manifest, the hook and the backup rules
 ```

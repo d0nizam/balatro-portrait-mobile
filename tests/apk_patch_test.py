@@ -72,6 +72,7 @@ check("the icon opens the gate", activities(plain),
       {"GameActivity": ["USB_DEVICE_ATTACHED"], "PortraitStorageGate": ["MAIN"]})
 check("all-files access can be asked for", "android.permission.MANAGE_EXTERNAL_STORAGE" in plain, True)
 check("an APK with the game inside does not look for other apps", "<queries>" in plain, False)
+check("with Discord in it, for Discord alone", re.findall(r'<package android:name="([^"]+)"', build.patch_manifest_gate(MANIFEST, discord=True)), ["com.discord"])
 check("patched once", build.patch_manifest_gate(plain), plain)
 
 launcher = build.patch_manifest_gate(MANIFEST, launcher=True)
@@ -84,7 +85,7 @@ check("it may see Balatro from Google Play, and Discord",
       [p.get(ANDROID + "name") for p in tree.find("queries")], [*build.LAUNCHER_LOOKS_FOR, "com.discord"])
 check("in a process of its own, so that the game's starts after it",
       [a.get(ANDROID + "process") for a in tree.iter("activity")], [None, None, ":launcher"])
-check("a Discord pack can be made part of the app", tree.find("application").get(ANDROID + "appComponentFactory"), build.COMPONENT_FACTORY)
+check("Discord can be made part of the app", tree.find("application").get(ANDROID + "appComponentFactory"), build.COMPONENT_FACTORY)
 theirs = MANIFEST.replace("<application ", '<application android:allowBackup="true" android:appComponentFactory="androidx.core.app.CoreComponentFactory" ')
 check("in place of the base app's own", re.findall(r'appComponentFactory="([^"]+)"', build.patch_manifest_gate(theirs, launcher=True)),
       [build.COMPONENT_FACTORY])

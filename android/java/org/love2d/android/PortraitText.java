@@ -47,31 +47,41 @@ final class PortraitText {
     static final PortraitText STEAMODDED = t("Steamodded %1$s", "Steamodded %1$s");
     static final PortraitText STEAMODDED_INFO = t("Needed for mods. They go in %1$s", "Нужен е за модове. Те стоят в %1$s");
     static final PortraitText DISCORD = t("Discord", "Discord");
-    static final PortraitText DISCORD_INFO = t(
-            "Shows your run in your Discord status. Choose your discord-sdk.env or a balatro-discord-pack.zip.",
-            "Показва играта ти в статуса в Discord. Избери своя discord-sdk.env или balatro-discord-pack.zip.");
+    static final PortraitText DISCORD_INFO = t("Shows your run in your Discord status.", "Показва играта ти в статуса в Discord.");
+    static final PortraitText DISCORD_STEPS = t(
+            "It needs a file that only Discord gives out. It is free, and you do this once:\n\n"
+                    + "1. Open Discord's page with the button below and sign in.\n"
+                    + "2. New Application: any name will do.\n"
+                    + "3. In it, Discord Social SDK → Getting Started: fill in the form and press Submit.\n"
+                    + "4. Then Downloads: the newest version, for C++.\n"
+                    + "5. Come back here%1$s",
+            "Трябва един файл, който дава само Discord. Безплатно е и се прави веднъж:\n\n"
+                    + "1. Отвори страницата на Discord с бутона отдолу и влез в профила си.\n"
+                    + "2. New Application: името може да е всякакво.\n"
+                    + "3. В приложението: Discord Social SDK → Getting Started, попълни формата и натисни Submit.\n"
+                    + "4. После Downloads: най-новата версия, за C++.\n"
+                    + "5. Върни се тук%1$s");
+    static final PortraitText DISCORD_COMES = t(": the launcher finds the file by itself.", ": launcher-ът сам намира файла.");
+    static final PortraitText DISCORD_PICK = t(" and choose the file.", " и избери файла.");
+    static final PortraitText DISCORD_FOUND = t("Found in Downloads: %1$s", "Намерен в Downloads: %1$s");
     static final PortraitText DISCORD_READY = t(
-            "Installed. You can set it up in the game: Options → Settings → Discord.",
-            "Инсталиран е. Настройва се в играта: Options → Settings → Discord.");
+            "On. You can set it up in the game: Options → Settings → Discord.",
+            "Включен е. Настройва се в играта: Options → Settings → Discord.");
     static final PortraitText DISCORD_OLD = t("Discord needs Android 10 or newer.", "За Discord трябва Android 10 или по-нов.");
-    static final PortraitText CHOOSE_DISCORD = t("Choose a file", "Избери файл");
-    static final PortraitText REMOVE_DISCORD = t("Remove Discord", "Махни Discord");
-    static final PortraitText DISCORD_COPYING = t("Getting Discord… %1$s%%", "Взимам Discord… %1$s%%");
+    static final PortraitText OPEN_DISCORD = t("Open Discord's page", "Отвори страницата на Discord");
+    static final PortraitText CHOOSE_DISCORD = t("Choose the file", "Избери файла");
+    static final PortraitText ENABLE_DISCORD = t("Turn on Discord", "Включи Discord");
+    static final PortraitText REMOVE_DISCORD = t("Turn off Discord", "Изключи Discord");
+    static final PortraitText DISCORD_COPYING = t("Getting Discord ready… %1$s%%", "Подготвям Discord… %1$s%%");
     static final PortraitText DISCORD_NOT_IT = t(
-            "This is not a discord-sdk.env, and not a Discord pack for this version of the app.",
-            "Това не е discord-sdk.env, нито Discord пакет за тази версия на приложението.");
-    static final PortraitText DISCORD_NOT_GITHUB = t(
-            "The address in discord-sdk.env is not on GitHub. Choose balatro-discord-pack.zip itself.",
-            "Адресът в discord-sdk.env не е от GitHub. Избери самия balatro-discord-pack.zip.");
+            "This is not Discord's SDK for Android. In Downloads on Discord's page choose the C++ version.",
+            "Това не е Discord SDK за Android. В Downloads на страницата на Discord избери версията за C++.");
     static final PortraitText DISCORD_NO_ACCESS = t(
-            "GitHub gives no access to the repository (code %1$s). Check the key in discord-sdk.env.",
-            "GitHub не дава достъп до хранилището (код %1$s). Провери ключа в discord-sdk.env.");
-    static final PortraitText DISCORD_NO_PACK = t(
-            "No release of %1$s has balatro-discord-pack.zip. Add it to one, or choose the pack itself.",
-            "В нито един release на %1$s няма balatro-discord-pack.zip. Качи го там или избери самия пакет.");
+            "The address in discord-sdk.env gives no access (code %1$s). Check the address and the key.",
+            "Адресът в discord-sdk.env не дава достъп (код %1$s). Провери адреса и ключа.");
     static final PortraitText DISCORD_OTHER_SDK = t(
-            "This pack was made from another Discord SDK than the one in discord-sdk.env. Make the pack again.",
-            "Пакетът е направен от друг Discord SDK, не от този в discord-sdk.env. Направи пакета наново.");
+            "The file is not the one discord-sdk.env describes: the SHA256 is different.",
+            "Файлът не е този, който описва discord-sdk.env: SHA256 е различен.");
     static final PortraitText SAVE = t("Your progress", "Твоят напредък");
     static final PortraitText SAVE_INFO = t(
             "Bring a save from Google Takeout or a zipped Steam save folder.",

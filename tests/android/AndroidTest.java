@@ -55,7 +55,7 @@ public class AndroidTest {
         }
         storage();
         install(args[1], new File(args[2]), new File(args[3]), new File(args[4]));
-        discord(new File(args[5]), args[6]);
+        discord(new File(args[5]));
         System.out.println(failed == 0 ? "all passed" : failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }
@@ -296,27 +296,32 @@ public class AndroidTest {
         public boolean usingProxy() { return false; }
     }
 
-    private static String choose(String text) throws IOException {
+    private static String choose(String text) throws Exception {
         put("chosen", text, 1);
         return choose(base.resolve("chosen").toFile());
     }
 
-    /** What the player reads when it is refused, or "installed". */
-    private static String choose(File file) throws IOException {
+    /** What the player reads when it is refused, or "installed". The classes "come out" as a list of what went in. */
+    private static String choose(File file) throws Exception {
         try {
-            PortraitDiscord.install(file, app.files, percent -> { });
+            PortraitDiscord.install(file, app.files, "arm64-v8a", (jars, out) -> {
+                StringBuilder all = new StringBuilder();
+                for (File jar : jars) all.append(new String(Files.readAllBytes(jar.toPath()), "UTF-8")).append(';');
+                Files.write(out.toPath(), all.toString().getBytes("UTF-8"));
+            }, percent -> { });
             return "installed";
         } catch (PortraitDiscord.Refused e) {
             return e.getMessage();
         }
     }
 
-    private static void discord(File pack, String sdk) throws Exception {
+    private static void discord(File aar) throws Exception {
         URL.setURLStreamHandlerFactory(protocol -> protocol.equals("https") ? new URLStreamHandler() {
             @Override
             protected URLConnection openConnection(URL url) { return new Answer(url); }
         } : null);
         fresh();
+        File zip = new File(aar.getParentFile(), "DiscordSocialSdk-1.11.zip");
         String folder = "files/save/portrait_launcher";
         ApplicationInfo info = new ApplicationInfo();
         info.dataDir = base.toString();
@@ -324,11 +329,15 @@ public class AndroidTest {
         info.nativeLibraryDir = "/data/app/lib/arm64";
         ClassLoader own = new PathClassLoader("", "", AndroidTest.class.getClassLoader());
 
-        check("no pack: the app's own classes", new PortraitComponents().instantiateClassLoader(own, info) == own, true);
-        check("the pack itself", choose(pack), "installed");
+        check("no Discord: the app's own classes", new PortraitComponents().instantiateClassLoader(own, info) == own, true);
+        check("the zip from Discord", choose(zip), "installed");
         File inside = PortraitDiscord.folder(app.files);
-        check("its parts, and nothing else", Arrays.asList(sorted(inside)).toString(),
-                "[discord.jar, libbalatro_discord_rpc.so, libdiscord_partner_sdk.so]");
+        String at = folder + "/" + inside.getName() + "/";
+        check("this phone's libraries, without the app's own, and the classes", Arrays.asList(sorted(inside)).toString(),
+                "[discord.jar, libdiscord_partner_sdk.so, libhelper.so]");
+        check("the right ones", get(at + "libdiscord_partner_sdk.so"), "libdiscord_partner_sdk.so for arm64-v8a");
+        check("every jar goes through the converter", get(at + "discord.jar"), "jar 0;jar 1;");
+        check("nothing else left", sorted(base.resolve(folder).toFile()).length, 1);
         boolean writable = false;
         for (File part : inside.listFiles()) writable |= Files.getPosixFilePermissions(part.toPath()).toString().contains("WRITE");
         check("read only, as Android 14 wants", writable, false);
@@ -339,35 +348,27 @@ public class AndroidTest {
         Activity game = new Activity();
         game.files = app.files;
         PortraitDiscord.attach(game);
-        check("a pack that does not work: the game goes on, and Diagnostics knows",
-                String.valueOf(System.getProperty("BALATRO_DISCORD_ERROR")).contains("DiscordRpcBootstrap"), true);
+        check("an SDK that does not work: the game goes on, and Diagnostics knows",
+                String.valueOf(System.getProperty("BALATRO_DISCORD_ERROR")).contains("DiscordSocialSdkInit"), true);
 
         check("another file", choose("nothing of the kind"), PortraitText.DISCORD_NOT_IT.get());
-        check("another zip", choose(new File(pack.getParentFile(), "takeout.zip")), PortraitText.DISCORD_NOT_IT.get());
-        check("half a pack", choose(new File(pack.getParentFile(), "half.zip")), PortraitText.DISCORD_NOT_IT.get());
+        check("another zip", choose(new File(aar.getParentFile(), "takeout.zip")), PortraitText.DISCORD_NOT_IT.get());
+        check("another app", choose(new File(aar.getParentFile(), "play.apk")), PortraitText.DISCORD_NOT_IT.get());
         check("refused: the one before stays", PortraitDiscord.isInstalled(app.files), true);
         check("and nothing half done", sorted(base.resolve(folder).toFile()).length, 1);
         PortraitDiscord.remove(app.files);
-        check("removed", tree(folder), "[]");
+        check("turned off", tree(folder), "[]");
+        check("the .aar itself", choose(aar), "installed");
 
-        String api = "https://api.github.com/repos/someone/private/releases";
-        String env = "# mine\nexport BALATRO_DISCORD_SDK_URL=\"" + api + "/assets/1\"\nBALATRO_DISCORD_SDK_TOKEN='secret-key'\r\n"
-                + "export BALATRO_DISCORD_SDK_SHA256=" + sdk.toUpperCase() + "\n";
+        String url = "https://api.github.com/repos/someone/private/releases/assets/1";
+        String env = "# mine\nexport BALATRO_DISCORD_SDK_URL=\"" + url + "\"\nBALATRO_DISCORD_SDK_TOKEN='secret-key'\r\n";
         check("no access", choose(env), PortraitText.DISCORD_NO_ACCESS.get(404));
-        String aar = "{\"url\":\"" + api + "/assets/1\",\"id\":1,\"node_id\":\"a\",\"name\":\"discord_partner_sdk.aar\",\"label\":null,"
-                + "\"uploader\":{\"login\":\"someone\",\"url\":\"https://api.github.com/users/someone\"},\"size\":5}";
-        String list = "[{\"url\":\"" + api + "/9\",\"tag_name\":\"sdk\",\"author\":{\"login\":\"someone\"},\"name\":\"SDK\",\"assets\":[" + aar + "%s]}]";
-        web.put(api + "?per_page=100", String.format(list, "").getBytes("UTF-8"));
-        check("the pack is not there", choose(env), PortraitText.DISCORD_NO_PACK.get("someone/private"));
-        web.put(api + "?per_page=100", String.format(list, "," + aar.replace("assets/1", "assets/2")
-                .replace("discord_partner_sdk.aar", PortraitDiscord.PACK)).getBytes("UTF-8"));
-        web.put(api + "/assets/2", "https://files.example/pack?signature=x");
-        web.put("https://files.example/pack?signature=x", Files.readAllBytes(pack.toPath()));
+        web.put(url, "https://files.example/sdk?signature=x");
+        web.put("https://files.example/sdk?signature=x", Files.readAllBytes(aar.toPath()));
         asked.clear();
+        PortraitDiscord.remove(app.files);
         check("through discord-sdk.env", choose(env), "installed");
-        check("the key is for GitHub alone", asked.toString(),
-                "[api.github.com Bearer secret-key, api.github.com Bearer secret-key, files.example null]");
-        check("installed whole", sorted(inside).length, 3);
+        check("the key is for its own address alone", asked.toString(), "[api.github.com Bearer secret-key, files.example null]");
         boolean kept = false;
         try (Stream<Path> all = Files.walk(base.resolve("files"))) {
             for (Path path : (Iterable<Path>) all.filter(Files::isRegularFile)::iterator) {
@@ -375,11 +376,24 @@ public class AndroidTest {
             }
         }
         check("the key is not kept", kept, false);
-        check("a pack of another SDK", choose(env.replace(sdk.toUpperCase(), sdk.replace('a', 'b') + "0")), PortraitText.DISCORD_OTHER_SDK.get());
-        check("an address elsewhere", choose("BALATRO_DISCORD_SDK_URL=https://example.com/sdk.aar"), PortraitText.DISCORD_NOT_GITHUB.get());
-        web.put(api + "/assets/2", "http://files.example/pack");
+        StringBuilder sum = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(aar.toPath()))) sum.append(String.format("%02X", b));
+        check("the sum fits", choose(env + "export BALATRO_DISCORD_SDK_SHA256=" + sum), "installed");
+        check("the sum does not", choose(env + "export BALATRO_DISCORD_SDK_SHA256=00"), PortraitText.DISCORD_OTHER_SDK.get());
+        web.put(url, "http://files.example/sdk");
         check("never without https", choose(env), PortraitText.DISCORD_NO_ACCESS.get(302));
         check("the one before still stays", PortraitDiscord.isInstalled(app.files), true);
+
+        File downloads = base.resolve("sdcard/Download").toFile();
+        check("no Downloads to look in", PortraitDiscord.find(downloads) == null, true);
+        put("sdcard/Download/Balatro.exe", "x", 9);
+        put("sdcard/Download/DiscordSocialSdk-1.12.zip.crdownload", "half", 9);
+        check("still downloading", PortraitDiscord.find(downloads) == null, true);
+        put("sdcard/Download/discord-sdk.env", "x", 9);
+        check("only the env file", PortraitDiscord.find(downloads).getName(), "discord-sdk.env");
+        put("sdcard/Download/discord_partner_sdk.aar", "x", 1);
+        put("sdcard/Download/DiscordSocialSdk-1.12.25943 (1).zip", "x", 2);
+        check("the newest download", PortraitDiscord.find(downloads).getName(), "DiscordSocialSdk-1.12.25943 (1).zip");
     }
 
     private static String[] sorted(File folder) {

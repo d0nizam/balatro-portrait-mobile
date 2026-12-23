@@ -10,9 +10,9 @@ On top of 1.0.8 of the original project.
   Google Play on the phone, or takes a Steam copy (`Balatro.exe` or `Balatro.love`), and
   installs the portrait game with a tap. Readabletro, the CRT effect, Steamodded and a save
   to bring along are chosen there. No PC, no Termux. Built with `python build.py --launcher`.
-- **Discord in the Android launcher**: choose a `balatro-discord-pack.zip`, made once with
-  `python discord-rpc/tools/make_pack.py`, or the `discord-sdk.env` of the private repository
-  that has it. Android 10 or newer.
+- **Discord in the Android launcher**, for anyone: the steps to get Discord's SDK are there, and
+  the launcher finds the download and turns Discord on. Android 10 or newer.
+- Discord needs no compiling any more: no NDK and no Android SDK, in Termux and on a PC too.
 - Holding the app icon opens the launcher, to change what was chosen.
 - **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page):
   finds Balatro on Steam, makes the APK, and installs it over USB.
