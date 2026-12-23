@@ -139,7 +139,7 @@ class Window:
         import tkinter as tk
         from tkinter import ttk
         self.tk, self.ttk, self.root = tk, ttk, root
-        self.settings = {"readabletro": True, "crt": True, "steamodded": False, **load()}
+        self.settings = {"readabletro": True, "crt": True, "steamodded": True, **load()}
         self.settings.pop("save", None)
         if not os.path.isfile(self.settings.get("game") or ""):
             self.settings["game"] = find_game()

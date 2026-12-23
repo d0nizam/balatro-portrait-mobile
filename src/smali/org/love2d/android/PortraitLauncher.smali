@@ -2876,7 +2876,7 @@
 
     const-string v5, "steamodded"
 
-    const/4 v6, 0x0
+    const/4 v6, 0x1
 
     move-object v1, p0
 

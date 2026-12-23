@@ -380,7 +380,7 @@ public class PortraitLauncher extends Activity {
         } catch (IOException e) {
             PortraitExternalStorage.warn("launcher", e);
         }
-        steamodded = option(options, PortraitText.STEAMODDED.get(smods).trim(), PortraitText.STEAMODDED_INFO.get(modsPath()), "steamodded", false);
+        steamodded = option(options, PortraitText.STEAMODDED.get(smods).trim(), PortraitText.STEAMODDED_INFO.get(modsPath()), "steamodded", true);
         if (PortraitDiscord.isInside(getClassLoader())) options.addView(label(PortraitText.DISCORD.get(), 14, MUTED), spaced(12));
 
         LinearLayout save = card(page, PortraitText.SAVE);
