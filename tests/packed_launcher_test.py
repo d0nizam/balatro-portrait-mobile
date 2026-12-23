@@ -15,7 +15,8 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import fake_game  # noqa: E402  (tools/ is on the path with it)
+import fake_game  # noqa: E402  (the repository and tools/ are on the path with it)
+import launcher  # noqa: E402
 import phone  # noqa: E402
 
 
@@ -48,10 +49,7 @@ check("the window opens", window.poll() is None, window.poll() is not None and w
 if os.name == "nt" and len(sys.argv) > 2:
     from PIL import ImageGrab
     ImageGrab.grab().save(sys.argv[2])
-if os.name == "nt":
-    subprocess.run(["taskkill", "/f", "/t", "/pid", str(window.pid)], stdout=subprocess.DEVNULL)
-else:
-    window.terminate()
+launcher.kill(window)
 window.wait()
 check("it brought the repository", os.path.isfile(os.path.join(work, "build.py")))
 
@@ -67,7 +65,7 @@ while phone.CONNECT not in said:
     check("adb, and then it waits for a phone", line, said) if not line else None
     said += line
 print("ok   adb, and then it waits for a phone")
-waiting.terminate()
+launcher.kill(waiting)
 waiting.wait()
 subprocess.run([os.path.join(work, "balatro-mobile-maker", "platform-tools", os.path.basename(phone.ADB)), "kill-server"])
 if os.name == "nt":

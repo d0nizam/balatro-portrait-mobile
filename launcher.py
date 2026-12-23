@@ -135,6 +135,15 @@ def hidden():
     return {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 
 
+def kill(process):
+    """With what it has started. On Windows a program packed in one file is two processes,
+    and ending the one we know leaves the other at work."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/f", "/t", "/pid", str(process.pid)], stdout=subprocess.DEVNULL, **hidden())
+    else:
+        process.terminate()
+
+
 class Window:
     def __init__(self, root):
         import tkinter as tk
@@ -414,7 +423,7 @@ class Window:
         self.root.after(100, self.poll, process, output, said, finished)
 
     def stop(self):
-        self.process.terminate()
+        kill(self.process)
         self.process, self.waiting = None, False
 
     def show_file(self):
