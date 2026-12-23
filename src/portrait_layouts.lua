@@ -1500,10 +1500,11 @@ G.FUNCS.change_portrait_screen = function(args)
 end
 
 -- ── Pictures of mods ───────────────────────────────────────────────────────
--- Steamodded reads every picture of every mod at the start and keeps it. Aura's 201 come to
--- 2 GB, twice that with the copy LÖVE holds, and Android closes the game. On a phone the
--- first 128 MB are read as always; past them a picture is read when a card first shows it,
--- and those not seen for longest go when the ones read that way pass 192 MB.
+-- Steamodded unpacks every picture of every mod at the start and keeps it. Aura's 201 are
+-- 25 MB of files and 2 GB of memory, twice that with the copy LÖVE holds, and Android closes
+-- the game. On a phone the first 128 MB are read as always; past them a picture is read
+-- when a card first shows it, and those not seen for longest go when the ones read that way
+-- pass 192 MB.
 
 local MB = 2^20
 local READ_AT_START, SMALL, KEPT, HUGE = 128 * MB, 1 * MB, 192 * MB, 32 * MB
