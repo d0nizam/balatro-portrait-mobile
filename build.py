@@ -360,34 +360,41 @@ def _download(url, dest, optional=False):
         os.remove(dest)
     print(f"  Downloading {os.path.basename(dest)} ...")
     tmp = dest + ".part"
-    try:
-        req  = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        resp = urllib.request.urlopen(req, timeout=120)
-        total = int(resp.headers.get("Content-Length", 0))
-        done  = 0
-        with open(tmp, "wb") as f:
-            while True:
-                chunk = resp.read(8192)
-                if not chunk:
-                    break
-                f.write(chunk)
-                done += len(chunk)
-                if total:
-                    pct    = min(done / total * 100, 100)
-                    filled = int(30 * pct / 100)
-                    bar    = "#" * filled + "-" * (30 - filled)
-                    sys.stdout.write(f"\r    [{bar}] {pct:.0f}%  {done/1e6:.1f}/{total/1e6:.1f} MB")
-                    sys.stdout.flush()
-        sys.stdout.write("\n")
-        os.rename(tmp, dest)
-    except Exception as exc:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        if optional:
-            print(f"  Not downloaded: {exc}")
-            return False
-        print(f"\n  ERROR: could not download {url}: {exc}")
-        sys.exit(1)
+    for again in (True, True, False):
+        try:
+            req  = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            resp = urllib.request.urlopen(req, timeout=120)
+            total = int(resp.headers.get("Content-Length", 0))
+            done  = 0
+            with open(tmp, "wb") as f:
+                while True:
+                    chunk = resp.read(8192)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    done += len(chunk)
+                    if total:
+                        pct    = min(done / total * 100, 100)
+                        filled = int(30 * pct / 100)
+                        bar    = "#" * filled + "-" * (30 - filled)
+                        sys.stdout.write(f"\r    [{bar}] {pct:.0f}%  {done/1e6:.1f}/{total/1e6:.1f} MB")
+                        sys.stdout.flush()
+            sys.stdout.write("\n")
+            if done < total:
+                raise OSError(f"the connection broke off after {done/1e6:.1f} of {total/1e6:.1f} MB")
+            os.rename(tmp, dest)
+            break
+        except Exception as exc:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            if optional:
+                print(f"  Not downloaded: {exc}")
+                return False
+            if again:
+                print(f"\n  {exc}. Trying again ...")
+                continue
+            print(f"\n  ERROR: could not download {url}: {exc}")
+            sys.exit(1)
     _verify_download(url, dest)
     return True
 

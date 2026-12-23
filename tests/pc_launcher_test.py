@@ -4,10 +4,12 @@ and what it packs.
     python tests/pc_launcher_test.py
 """
 
+import http.server
 import os
 import re
 import sys
 import tempfile
+import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -71,6 +73,30 @@ with tempfile.TemporaryDirectory() as home:
     patches.TESTED_VERSIONS, tested = ("9.9",), patches.TESTED_VERSIONS
     check("a version it is not made for", launcher.look_at(copy)[1], False)
     patches.TESTED_VERSIONS = tested
+
+
+
+class BreaksOff(http.server.BaseHTTPRequestHandler):
+    """Sends a file whole only the second time."""
+    times = 0
+
+    def do_GET(self):
+        BreaksOff.times += 1
+        self.send_response(200)
+        self.send_header("Content-Length", "50000")
+        self.end_headers()
+        self.wfile.write(bytes(50000 if BreaksOff.times == 2 else 9000))
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 0), BreaksOff)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+with tempfile.TemporaryDirectory() as folder:
+    build._download(f"http://127.0.0.1:{server.server_port}/tool.zip", os.path.join(folder, "tool.zip"))
+    check("a download that breaks off starts again", (os.path.getsize(os.path.join(folder, "tool.zip")), BreaksOff.times), (50000, 2))
+server.shutdown()
 
 check("a download's line", launcher.clean(b"\r    [###---] 10%  1.0/9.0 MB\r    [####--] 43%  3.9/9.0 MB"), "43%  3.9/9.0 MB")
 check("any other line", launcher.clean(b"  [1/3] Resources already present.\r"), "[1/3] Resources already present.")
