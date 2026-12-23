@@ -22,6 +22,8 @@ import java.io.IOException;
 public class PortraitStorageGate extends Activity {
     /** In the intent that holding the app icon sends: open the launcher, not the game. */
     static final String LAUNCHER = "portrait_launcher";
+    /** From the launcher: straight to where Android gives access to all files. */
+    static final String ALLOW_FILES = "allow_files";
 
     private static final int ALLOW = 0;
     private static final int PLAY_PRIVATE = 1;
@@ -29,6 +31,7 @@ public class PortraitStorageGate extends Activity {
     private static final int KEEP_DOCUMENTS = 3;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean toSettings;
     private boolean inSettings;
     private boolean started;
     /** Something of the player's could not be put in its place. */
@@ -43,12 +46,19 @@ public class PortraitStorageGate extends Activity {
             left = true;
             failed(e);
         }
-        next();
+        // Made again after the settings, it goes on from there.
+        toSettings = state == null && getIntent().getBooleanExtra(ALLOW_FILES, false);
+        if (!toSettings) next();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (toSettings) {
+            toSettings = false;
+            openSettings();
+            return;
+        }
         if (!inSettings) return;
         inSettings = false;
         next();
@@ -59,7 +69,8 @@ public class PortraitStorageGate extends Activity {
         if (state == PortraitExternalStorage.READY) {
             open();
         } else if (state == PortraitExternalStorage.ASK) {
-            ask(PortraitText.STORAGE_TITLE, PortraitText.STORAGE_ASK.get(),
+            ask(PortraitText.STORAGE_TITLE, PortraitText.STORAGE_ASK.get()
+                            + (PortraitLauncher.wanted(this, true) ? "\n\n" + PortraitText.STORAGE_FINDS.get() : ""),
                     PortraitText.ALLOW, ALLOW, PortraitText.PLAY_WITHOUT, PLAY_PRIVATE);
         } else if (state == PortraitExternalStorage.LOST) {
             ask(PortraitText.LOST_TITLE, PortraitText.LOST.get(),

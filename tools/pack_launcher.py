@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack launcher.py into one program that needs no Python (dist/BalatroPortraitLauncher).
+"""Pack launcher.py into one program that needs no Python (dist/BalatroLauncher).
 
     pip install pyinstaller
     python tools/pack_launcher.py
@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = "BalatroPortraitLauncher"
+NAME = "BalatroLauncher"
 SKIP = ("docs/", "tests/", "zygisk/", ".github/", "tools/headless/", "android/java/")
 
 

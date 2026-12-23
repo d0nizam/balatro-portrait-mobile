@@ -270,6 +270,12 @@ final class PortraitInstaller {
     }
 
     /** Steamodded's own files, whatever its folder is called: a release zip has smods-<version>. */
+    static boolean hasSteamodded(File mods) {
+        File[] installed = mods.listFiles();
+        if (installed != null) for (File mod : installed) if (isSteamodded(mod)) return true;
+        return false;
+    }
+
     private static boolean isSteamodded(File mod) {
         return new File(mod, "src/core.lua").isFile() && new File(mod, "lovely").isDirectory()
                 && new File(mod, "version.lua").isFile();

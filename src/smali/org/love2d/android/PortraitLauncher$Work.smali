@@ -75,7 +75,7 @@
 
     const/4 v1, 0x0
 
-    invoke-static {v0, v1}, Lorg/love2d/android/PortraitLauncher;->access$402(Lorg/love2d/android/PortraitLauncher;Z)Z
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitLauncher;->access$502(Lorg/love2d/android/PortraitLauncher;Z)Z
 
     iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Work;->this$0:Lorg/love2d/android/PortraitLauncher;
 
@@ -94,7 +94,7 @@
 
     iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Work;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$400(Lorg/love2d/android/PortraitLauncher;)Z
+    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$500(Lorg/love2d/android/PortraitLauncher;)Z
 
     move-result v0
 
@@ -180,11 +180,11 @@
 
     const/4 v1, 0x1
 
-    invoke-static {v0, v1}, Lorg/love2d/android/PortraitLauncher;->access$402(Lorg/love2d/android/PortraitLauncher;Z)Z
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitLauncher;->access$502(Lorg/love2d/android/PortraitLauncher;Z)Z
 
     iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Work;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$700(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/ProgressBar;
+    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$800(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/ProgressBar;
 
     move-result-object v0
 
@@ -194,7 +194,7 @@
 
     iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Work;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$800(Lorg/love2d/android/PortraitLauncher;)V
+    invoke-static {v0}, Lorg/love2d/android/PortraitLauncher;->access$400(Lorg/love2d/android/PortraitLauncher;)V
 
     new-instance v0, Ljava/lang/Thread;
 

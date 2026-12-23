@@ -38,11 +38,13 @@
 
 # virtual methods
 .method public onClick(Landroid/view/View;)V
-    .locals 0
+    .locals 1
 
     iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$5;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    invoke-static {p1}, Lorg/love2d/android/PortraitLauncher;->access$300(Lorg/love2d/android/PortraitLauncher;)V
+    const/4 v0, 0x0
+
+    invoke-static {p1, v0}, Lorg/love2d/android/PortraitLauncher;->access$200(Lorg/love2d/android/PortraitLauncher;Z)V
 
     return-void
 .end method

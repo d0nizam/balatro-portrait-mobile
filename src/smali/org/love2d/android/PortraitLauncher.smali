@@ -17,6 +17,10 @@
 
 .field private static final CARD:I
 
+.field private static final DEEP:I = 0x6
+
+.field private static final FILE:Ljava/util/regex/Pattern;
+
 .field private static final LINE:I
 
 .field private static final MUTED:I
@@ -32,6 +36,8 @@
 .field private static final TEXT:I
 
 # instance fields
+.field private allow:Landroid/widget/TextView;
+
 .field private busy:Z
 
 .field private chooseGame:Landroid/widget/TextView;
@@ -41,6 +47,8 @@
 .field private chosen:Lorg/love2d/android/PortraitLauncher$Source;
 
 .field private crt:Landroid/widget/Switch;
+
+.field private front:Z
 
 .field private gameText:Landroid/widget/TextView;
 
@@ -53,6 +61,10 @@
 .field private installer:Lorg/love2d/android/PortraitInstaller;
 
 .field private message:Landroid/widget/TextView;
+
+.field private noSteamodded:Z
+
+.field private openLater:Z
 
 .field private play:Landroid/widget/TextView;
 
@@ -78,6 +90,8 @@
 
 .field private steamodded:Landroid/widget/Switch;
 
+.field private version:Ljava/lang/String;
+
 .field private waiting:Landroid/content/Intent;
 
 .field private waitingFor:I
@@ -95,6 +109,14 @@
     move-result-object v0
 
     sput-object v0, Lorg/love2d/android/PortraitLauncher;->PACKAGES:[Ljava/lang/String;
+
+    const-string v0, ".*\\.[a-z][a-z0-9]{2,3}"
+
+    invoke-static {v0}, Ljava/util/regex/Pattern;->compile(Ljava/lang/String;)Ljava/util/regex/Pattern;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitLauncher;->FILE:Ljava/util/regex/Pattern;
 
     const/16 v0, 0x24
 
@@ -204,6 +226,10 @@
 
     iput-object v0, p0, Lorg/love2d/android/PortraitLauncher;->sources:Ljava/util/List;
 
+    const-string v0, ""
+
+    iput-object v0, p0, Lorg/love2d/android/PortraitLauncher;->version:Ljava/lang/String;
+
     return-void
 .end method
 
@@ -255,7 +281,35 @@
     return-object p0
 .end method
 
-.method static synthetic access$1500(Lorg/love2d/android/PortraitLauncher;)Ljava/util/List;
+.method static synthetic access$1502(Lorg/love2d/android/PortraitLauncher;Z)Z
+    .locals 0
+
+    iput-boolean p1, p0, Lorg/love2d/android/PortraitLauncher;->noSteamodded:Z
+
+    return p1
+.end method
+
+.method static synthetic access$1600(Lorg/love2d/android/PortraitLauncher;)Lorg/love2d/android/PortraitLauncher$Source;
+    .locals 0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->last()Lorg/love2d/android/PortraitLauncher$Source;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method static synthetic access$1700(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)Z
+    .locals 0
+
+    invoke-direct {p0, p1}, Lorg/love2d/android/PortraitLauncher;->check(Lorg/love2d/android/PortraitLauncher$Source;)Z
+
+    move-result p0
+
+    return p0
+.end method
+
+.method static synthetic access$1800(Lorg/love2d/android/PortraitLauncher;)Ljava/util/List;
     .locals 0
 
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->find()Ljava/util/List;
@@ -265,46 +319,10 @@
     return-object p0
 .end method
 
-.method static synthetic access$1600(Lorg/love2d/android/PortraitLauncher;)Ljava/util/Properties;
+.method static synthetic access$1900(Lorg/love2d/android/PortraitLauncher;)Ljava/util/Properties;
     .locals 0
 
     iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
-
-    return-object p0
-.end method
-
-.method static synthetic access$1700(Lorg/love2d/android/PortraitLauncher;)Ljava/util/List;
-    .locals 0
-
-    iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->sources:Ljava/util/List;
-
-    return-object p0
-.end method
-
-.method static synthetic access$1702(Lorg/love2d/android/PortraitLauncher;Ljava/util/List;)Ljava/util/List;
-    .locals 0
-
-    iput-object p1, p0, Lorg/love2d/android/PortraitLauncher;->sources:Ljava/util/List;
-
-    return-object p1
-.end method
-
-.method static synthetic access$1800(Lorg/love2d/android/PortraitLauncher;)Ljava/io/File;
-    .locals 0
-
-    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->inner()Ljava/io/File;
-
-    move-result-object p0
-
-    return-object p0
-.end method
-
-.method static synthetic access$1900(Landroid/content/Context;)Ljava/io/File;
-    .locals 0
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->game(Landroid/content/Context;)Ljava/io/File;
-
-    move-result-object p0
 
     return-object p0
 .end method
@@ -317,7 +335,43 @@
     return-void
 .end method
 
-.method static synthetic access$2000(Lorg/love2d/android/PortraitLauncher;)Lorg/love2d/android/PortraitInstaller;
+.method static synthetic access$2000(Lorg/love2d/android/PortraitLauncher;)Ljava/util/List;
+    .locals 0
+
+    iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->sources:Ljava/util/List;
+
+    return-object p0
+.end method
+
+.method static synthetic access$2002(Lorg/love2d/android/PortraitLauncher;Ljava/util/List;)Ljava/util/List;
+    .locals 0
+
+    iput-object p1, p0, Lorg/love2d/android/PortraitLauncher;->sources:Ljava/util/List;
+
+    return-object p1
+.end method
+
+.method static synthetic access$2100(Lorg/love2d/android/PortraitLauncher;)Ljava/io/File;
+    .locals 0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->inner()Ljava/io/File;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method static synthetic access$2200(Landroid/content/Context;)Ljava/io/File;
+    .locals 0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->game(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method static synthetic access$2300(Lorg/love2d/android/PortraitLauncher;)Lorg/love2d/android/PortraitInstaller;
     .locals 0
 
     iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->installer:Lorg/love2d/android/PortraitInstaller;
@@ -325,41 +379,12 @@
     return-object p0
 .end method
 
-.method static synthetic access$2100(Landroid/content/Context;)Ljava/io/File;
+.method static synthetic access$2400(Landroid/content/Context;)Ljava/io/File;
     .locals 0
 
     invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->home(Landroid/content/Context;)Ljava/io/File;
 
     move-result-object p0
-
-    return-object p0
-.end method
-
-.method static synthetic access$2200(Lorg/love2d/android/PortraitLauncher;)V
-    .locals 0
-    .annotation system Ldalvik/annotation/Throws;
-        value = {
-            Ljava/io/IOException;
-        }
-    .end annotation
-
-    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->importSave()V
-
-    return-void
-.end method
-
-.method static synthetic access$2300(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/Switch;
-    .locals 0
-
-    iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->readabletro:Landroid/widget/Switch;
-
-    return-object p0
-.end method
-
-.method static synthetic access$2400(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/Switch;
-    .locals 0
-
-    iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->crt:Landroid/widget/Switch;
 
     return-object p0
 .end method
@@ -372,45 +397,46 @@
         }
     .end annotation
 
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->importSave()V
+
+    return-void
+.end method
+
+.method static synthetic access$2600(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/Switch;
+    .locals 0
+
+    iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->readabletro:Landroid/widget/Switch;
+
+    return-object p0
+.end method
+
+.method static synthetic access$2700(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/Switch;
+    .locals 0
+
+    iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->crt:Landroid/widget/Switch;
+
+    return-object p0
+.end method
+
+.method static synthetic access$2800(Lorg/love2d/android/PortraitLauncher;)V
+    .locals 0
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->store()V
 
     return-void
 .end method
 
-.method static synthetic access$2600(Lorg/love2d/android/PortraitLauncher;)V
-    .locals 0
-
-    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->open()V
-
-    return-void
-.end method
-
-.method static synthetic access$2700(Lorg/love2d/android/PortraitLauncher;Ljava/lang/Exception;Lorg/love2d/android/PortraitLauncher$Source;)V
+.method static synthetic access$2900(Lorg/love2d/android/PortraitLauncher;Ljava/lang/Exception;Lorg/love2d/android/PortraitLauncher$Source;)V
     .locals 0
 
     invoke-direct {p0, p1, p2}, Lorg/love2d/android/PortraitLauncher;->failed(Ljava/lang/Exception;Lorg/love2d/android/PortraitLauncher$Source;)V
 
     return-void
-.end method
-
-.method static synthetic access$2800(Lorg/love2d/android/PortraitLauncher;)Ljava/io/File;
-    .locals 0
-
-    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->saveFile()Ljava/io/File;
-
-    move-result-object p0
-
-    return-object p0
-.end method
-
-.method static synthetic access$2900(Lorg/love2d/android/PortraitLauncher;)Ljava/io/File;
-    .locals 0
-
-    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->pickedFolder()Ljava/io/File;
-
-    move-result-object p0
-
-    return-object p0
 .end method
 
 .method static synthetic access$300(Lorg/love2d/android/PortraitLauncher;)V
@@ -421,7 +447,35 @@
     return-void
 .end method
 
-.method static synthetic access$3000(Ljava/io/File;)Lorg/love2d/android/PortraitLauncher$Source;
+.method static synthetic access$3000(Lorg/love2d/android/PortraitLauncher;)V
+    .locals 0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->open()V
+
+    return-void
+.end method
+
+.method static synthetic access$3100(Lorg/love2d/android/PortraitLauncher;)Ljava/io/File;
+    .locals 0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->saveFile()Ljava/io/File;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method static synthetic access$3200(Lorg/love2d/android/PortraitLauncher;)Ljava/io/File;
+    .locals 0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->pickedFolder()Ljava/io/File;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method static synthetic access$3300(Ljava/io/File;)Lorg/love2d/android/PortraitLauncher$Source;
     .locals 0
 
     invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->fromFile(Ljava/io/File;)Lorg/love2d/android/PortraitLauncher$Source;
@@ -431,17 +485,7 @@
     return-object p0
 .end method
 
-.method static synthetic access$3100(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)Z
-    .locals 0
-
-    invoke-direct {p0, p1}, Lorg/love2d/android/PortraitLauncher;->check(Lorg/love2d/android/PortraitLauncher$Source;)Z
-
-    move-result p0
-
-    return p0
-.end method
-
-.method static synthetic access$3200(Lorg/love2d/android/PortraitLauncher;)Z
+.method static synthetic access$3400(Lorg/love2d/android/PortraitLauncher;)Z
     .locals 0
 
     iget-boolean p0, p0, Lorg/love2d/android/PortraitLauncher;->saveChosen:Z
@@ -449,7 +493,7 @@
     return p0
 .end method
 
-.method static synthetic access$3202(Lorg/love2d/android/PortraitLauncher;Z)Z
+.method static synthetic access$3402(Lorg/love2d/android/PortraitLauncher;Z)Z
     .locals 0
 
     iput-boolean p1, p0, Lorg/love2d/android/PortraitLauncher;->saveChosen:Z
@@ -457,7 +501,7 @@
     return p1
 .end method
 
-.method static synthetic access$3300(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/TextView;
+.method static synthetic access$3500(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/TextView;
     .locals 0
 
     iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->saveText:Landroid/widget/TextView;
@@ -465,7 +509,7 @@
     return-object p0
 .end method
 
-.method static synthetic access$3400(Lorg/love2d/android/PortraitLauncher;Z)V
+.method static synthetic access$3600(Lorg/love2d/android/PortraitLauncher;Z)V
     .locals 0
 
     invoke-direct {p0, p1}, Lorg/love2d/android/PortraitLauncher;->look(Z)V
@@ -473,7 +517,15 @@
     return-void
 .end method
 
-.method static synthetic access$400(Lorg/love2d/android/PortraitLauncher;)Z
+.method static synthetic access$400(Lorg/love2d/android/PortraitLauncher;)V
+    .locals 0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->refresh()V
+
+    return-void
+.end method
+
+.method static synthetic access$500(Lorg/love2d/android/PortraitLauncher;)Z
     .locals 0
 
     iget-boolean p0, p0, Lorg/love2d/android/PortraitLauncher;->busy:Z
@@ -481,7 +533,7 @@
     return p0
 .end method
 
-.method static synthetic access$402(Lorg/love2d/android/PortraitLauncher;Z)Z
+.method static synthetic access$502(Lorg/love2d/android/PortraitLauncher;Z)Z
     .locals 0
 
     iput-boolean p1, p0, Lorg/love2d/android/PortraitLauncher;->busy:Z
@@ -489,7 +541,7 @@
     return p1
 .end method
 
-.method static synthetic access$500(Lorg/love2d/android/PortraitLauncher;)Lorg/love2d/android/PortraitLauncher$Source;
+.method static synthetic access$600(Lorg/love2d/android/PortraitLauncher;)Lorg/love2d/android/PortraitLauncher$Source;
     .locals 0
 
     iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
@@ -497,7 +549,7 @@
     return-object p0
 .end method
 
-.method static synthetic access$502(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)Lorg/love2d/android/PortraitLauncher$Source;
+.method static synthetic access$602(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)Lorg/love2d/android/PortraitLauncher$Source;
     .locals 0
 
     iput-object p1, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
@@ -505,7 +557,7 @@
     return-object p1
 .end method
 
-.method static synthetic access$600(Lorg/love2d/android/PortraitLauncher;)V
+.method static synthetic access$700(Lorg/love2d/android/PortraitLauncher;)V
     .locals 0
 
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->showSources()V
@@ -513,20 +565,12 @@
     return-void
 .end method
 
-.method static synthetic access$700(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/ProgressBar;
+.method static synthetic access$800(Lorg/love2d/android/PortraitLauncher;)Landroid/widget/ProgressBar;
     .locals 0
 
     iget-object p0, p0, Lorg/love2d/android/PortraitLauncher;->progress:Landroid/widget/ProgressBar;
 
     return-object p0
-.end method
-
-.method static synthetic access$800(Lorg/love2d/android/PortraitLauncher;)V
-    .locals 0
-
-    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->refresh()V
-
-    return-void
 .end method
 
 .method static synthetic access$900(Lorg/love2d/android/PortraitLauncher;)Landroid/content/Intent;
@@ -728,6 +772,161 @@
     invoke-virtual {p1, v0, p2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
     return-object v0
+.end method
+
+.method private changed()Z
+    .locals 3
+
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
+
+    iget-object v0, v0, Lorg/love2d/android/PortraitLauncher$Source;->id:Ljava/lang/String;
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
+
+    const-string v2, "source"
+
+    invoke-virtual {v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->version:Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v1, " "
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
+
+    iget-object v1, v1, Lorg/love2d/android/PortraitLauncher$Source;->stamp:Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
+
+    const-string v2, "installed"
+
+    invoke-virtual {v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->readabletro:Landroid/widget/Switch;
+
+    invoke-virtual {v0}, Landroid/widget/Switch;->isChecked()Z
+
+    move-result v0
+
+    invoke-static {v0}, Ljava/lang/String;->valueOf(Z)Ljava/lang/String;
+
+    move-result-object v0
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
+
+    const-string v2, "readabletro"
+
+    invoke-virtual {v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->crt:Landroid/widget/Switch;
+
+    invoke-virtual {v0}, Landroid/widget/Switch;->isChecked()Z
+
+    move-result v0
+
+    invoke-static {v0}, Ljava/lang/String;->valueOf(Z)Ljava/lang/String;
+
+    move-result-object v0
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
+
+    const-string v2, "crt"
+
+    invoke-virtual {v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->steamodded:Landroid/widget/Switch;
+
+    invoke-virtual {v0}, Landroid/widget/Switch;->isChecked()Z
+
+    move-result v0
+
+    invoke-static {v0}, Ljava/lang/String;->valueOf(Z)Ljava/lang/String;
+
+    move-result-object v0
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
+
+    const-string v2, "steamodded"
+
+    invoke-virtual {v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->steamodded:Landroid/widget/Switch;
+
+    invoke-virtual {v0}, Landroid/widget/Switch;->isChecked()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    iget-boolean v0, p0, Lorg/love2d/android/PortraitLauncher;->noSteamodded:Z
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_1
+    :goto_0
+    const/4 v0, 0x1
+
+    return v0
 .end method
 
 .method private check(Lorg/love2d/android/PortraitLauncher$Source;)Z
@@ -1009,7 +1208,7 @@
 .end method
 
 .method private find()Ljava/util/List;
-    .locals 11
+    .locals 6
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()",
@@ -1067,125 +1266,130 @@
 
     move-result-object v1
 
-    const-string v2, "Documents"
+    invoke-static {v1, v3, v0}, Lorg/love2d/android/PortraitLauncher;->scan(Ljava/io/File;ILjava/util/List;)V
 
-    const-string v4, "Documents/Balatro"
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
 
-    const-string v5, "Download"
+    move-result v1
 
-    filled-new-array {v5, v2, v4}, [Ljava/lang/String;
+    if-eqz v1, :cond_4
+
+    const-class v1, Landroid/os/storage/StorageManager;
+
+    invoke-virtual {p0, v1}, Lorg/love2d/android/PortraitLauncher;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Landroid/os/storage/StorageManager;
+
+    invoke-virtual {v1}, Landroid/os/storage/StorageManager;->getStorageVolumes()Ljava/util/List;
+
+    move-result-object v1
+
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v1
+
+    :cond_3
+    :goto_1
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_4
+
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
     move-result-object v2
 
-    const/4 v4, 0x0
+    check-cast v2, Landroid/os/storage/StorageVolume;
 
-    :goto_1
-    const/4 v5, 0x3
+    invoke-virtual {v2}, Landroid/os/storage/StorageVolume;->isPrimary()Z
 
-    if-ge v4, v5, :cond_7
+    move-result v4
 
-    aget-object v5, v2, v4
+    if-nez v4, :cond_3
 
-    new-instance v6, Ljava/io/File;
+    invoke-virtual {v2}, Landroid/os/storage/StorageVolume;->getDirectory()Ljava/io/File;
 
-    invoke-direct {v6, v1, v5}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    move-result-object v4
 
-    invoke-virtual {v6}, Ljava/io/File;->listFiles()[Ljava/io/File;
+    if-eqz v4, :cond_3
 
-    move-result-object v5
+    invoke-virtual {v2}, Landroid/os/storage/StorageVolume;->getDirectory()Ljava/io/File;
 
-    if-nez v5, :cond_3
+    move-result-object v2
 
-    goto :goto_3
-
-    :cond_3
-    array-length v6, v5
-
-    const/4 v7, 0x0
-
-    :goto_2
-    if-ge v7, v6, :cond_6
-
-    aget-object v8, v5, v7
-
-    invoke-virtual {v8}, Ljava/io/File;->getName()Ljava/lang/String;
-
-    move-result-object v9
-
-    sget-object v10, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
-
-    invoke-virtual {v9, v10}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
-
-    move-result-object v9
-
-    const-string v10, "balatro.exe"
-
-    invoke-virtual {v9, v10}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v10
-
-    if-nez v10, :cond_4
-
-    const-string v10, "balatro.love"
-
-    invoke-virtual {v9, v10}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v9
-
-    if-eqz v9, :cond_5
-
-    :cond_4
-    invoke-static {v8}, Lorg/love2d/android/PortraitLauncher;->fromFile(Ljava/io/File;)Lorg/love2d/android/PortraitLauncher$Source;
-
-    move-result-object v8
-
-    invoke-interface {v0, v8}, Ljava/util/List;->add(Ljava/lang/Object;)Z
-
-    :cond_5
-    add-int/lit8 v7, v7, 0x1
-
-    goto :goto_2
-
-    :cond_6
-    :goto_3
-    add-int/lit8 v4, v4, 0x1
+    invoke-static {v2, v3, v0}, Lorg/love2d/android/PortraitLauncher;->scan(Ljava/io/File;ILjava/util/List;)V
 
     goto :goto_1
 
-    :cond_7
+    :cond_4
     new-instance v1, Ljava/util/ArrayList;
 
     invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
+
+    new-instance v2, Ljava/util/HashSet;
+
+    invoke-direct {v2}, Ljava/util/HashSet;-><init>()V
 
     invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object v0
 
-    :cond_8
-    :goto_4
+    :cond_5
+    :goto_2
     invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v2
-
-    if-eqz v2, :cond_9
-
-    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
-    move-result-object v2
-
-    check-cast v2, Lorg/love2d/android/PortraitLauncher$Source;
-
-    invoke-direct {p0, v2}, Lorg/love2d/android/PortraitLauncher;->check(Lorg/love2d/android/PortraitLauncher$Source;)Z
 
     move-result v3
 
-    if-eqz v3, :cond_8
+    if-eqz v3, :cond_6
 
-    invoke-interface {v1, v2}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
-    goto :goto_4
+    move-result-object v3
 
-    :cond_9
+    check-cast v3, Lorg/love2d/android/PortraitLauncher$Source;
+
+    iget-object v4, v3, Lorg/love2d/android/PortraitLauncher$Source;->file:Ljava/io/File;
+
+    invoke-virtual {v4}, Ljava/io/File;->length()J
+
+    move-result-wide v4
+
+    invoke-static {v4, v5}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+
+    move-result-object v4
+
+    invoke-interface {v2, v4}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-nez v4, :cond_5
+
+    invoke-direct {p0, v3}, Lorg/love2d/android/PortraitLauncher;->check(Lorg/love2d/android/PortraitLauncher$Source;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_5
+
+    invoke-interface {v1, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    iget-object v3, v3, Lorg/love2d/android/PortraitLauncher$Source;->file:Ljava/io/File;
+
+    invoke-virtual {v3}, Ljava/io/File;->length()J
+
+    move-result-wide v3
+
+    invoke-static {v3, v4}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+
+    move-result-object v3
+
+    invoke-interface {v2, v3}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
+
+    goto :goto_2
+
+    :cond_6
     return-object v1
 .end method
 
@@ -1392,15 +1596,15 @@
 
     move-result-object v4
 
-    new-instance v0, Lorg/love2d/android/PortraitLauncher$8;
+    new-instance v0, Lorg/love2d/android/PortraitLauncher$10;
 
     move-object v1, p0
 
     move v2, p1
 
-    invoke-direct/range {v0 .. v5}, Lorg/love2d/android/PortraitLauncher$8;-><init>(Lorg/love2d/android/PortraitLauncher;ZLorg/love2d/android/PortraitLauncher$Source;Ljava/util/Set;Z)V
+    invoke-direct/range {v0 .. v5}, Lorg/love2d/android/PortraitLauncher$10;-><init>(Lorg/love2d/android/PortraitLauncher;ZLorg/love2d/android/PortraitLauncher$Source;Ljava/util/Set;Z)V
 
-    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$8;->start()V
+    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$10;->start()V
 
     return-void
 .end method
@@ -1433,6 +1637,68 @@
     invoke-virtual {v0, p1}, Landroid/widget/TextView;->setTextSize(F)V
 
     invoke-virtual {v0, p3}, Landroid/widget/TextView;->setTextColor(I)V
+
+    return-object v0
+.end method
+
+.method private last()Lorg/love2d/android/PortraitLauncher$Source;
+    .locals 4
+
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
+
+    const-string v1, "source"
+
+    const-string v2, ""
+
+    invoke-virtual {v0, v1, v2}, Ljava/util/Properties;->getProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "package:"
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_0
+
+    const/16 v1, 0x8
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {p0, v0}, Lorg/love2d/android/PortraitLauncher;->fromPackage(Landroid/content/Context;Ljava/lang/String;)Lorg/love2d/android/PortraitLauncher$Source;
+
+    move-result-object v0
+
+    return-object v0
+
+    :cond_0
+    new-instance v1, Ljava/io/File;
+
+    const-string v3, "^file:"
+
+    invoke-virtual {v0, v3, v2}, Ljava/lang/String;->replaceFirst(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-direct {v1, v0}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1}, Ljava/io/File;->isFile()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    invoke-static {v1}, Lorg/love2d/android/PortraitLauncher;->fromFile(Ljava/io/File;)Lorg/love2d/android/PortraitLauncher$Source;
+
+    move-result-object v0
+
+    return-object v0
+
+    :cond_1
+    const/4 v0, 0x0
 
     return-object v0
 .end method
@@ -1506,11 +1772,11 @@
 .method private look(Z)V
     .locals 1
 
-    new-instance v0, Lorg/love2d/android/PortraitLauncher$7;
+    new-instance v0, Lorg/love2d/android/PortraitLauncher$9;
 
-    invoke-direct {v0, p0, p1}, Lorg/love2d/android/PortraitLauncher$7;-><init>(Lorg/love2d/android/PortraitLauncher;Z)V
+    invoke-direct {v0, p0, p1}, Lorg/love2d/android/PortraitLauncher$9;-><init>(Lorg/love2d/android/PortraitLauncher;Z)V
 
-    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$7;->start()V
+    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$9;->start()V
 
     return-void
 .end method
@@ -1631,6 +1897,19 @@
 .method private open()V
     .locals 2
 
+    iget-boolean v0, p0, Lorg/love2d/android/PortraitLauncher;->front:Z
+
+    xor-int/lit8 v1, v0, 0x1
+
+    iput-boolean v1, p0, Lorg/love2d/android/PortraitLauncher;->openLater:Z
+
+    if-nez v0, :cond_0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->refresh()V
+
+    return-void
+
+    :cond_0
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->stopGame()V
 
     new-instance v0, Landroid/content/Intent;
@@ -1690,6 +1969,12 @@
     move-result p2
 
     invoke-virtual {v0, p2}, Landroid/widget/Switch;->setChecked(Z)V
+
+    new-instance p2, Lorg/love2d/android/PortraitLauncher$7;
+
+    invoke-direct {p2, p0}, Lorg/love2d/android/PortraitLauncher$7;-><init>(Lorg/love2d/android/PortraitLauncher;)V
+
+    invoke-virtual {v0, p2}, Landroid/widget/Switch;->setOnCheckedChangeListener(Landroid/widget/CompoundButton$OnCheckedChangeListener;)V
 
     const/4 p2, 0x2
 
@@ -1897,17 +2182,17 @@
     return-void
 
     :cond_0
-    new-instance v0, Lorg/love2d/android/PortraitLauncher$9;
+    new-instance v0, Lorg/love2d/android/PortraitLauncher$11;
 
-    invoke-direct {v0, p0}, Lorg/love2d/android/PortraitLauncher$9;-><init>(Lorg/love2d/android/PortraitLauncher;)V
+    invoke-direct {v0, p0}, Lorg/love2d/android/PortraitLauncher$11;-><init>(Lorg/love2d/android/PortraitLauncher;)V
 
-    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$9;->start()V
+    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$11;->start()V
 
     return-void
 .end method
 
 .method private refresh()V
-    .locals 8
+    .locals 9
 
     invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->game(Landroid/content/Context;)Ljava/io/File;
 
@@ -1921,82 +2206,118 @@
 
     xor-int/lit8 v2, v1, 0x1
 
-    const/4 v3, 0x5
+    iget-object v3, p0, Lorg/love2d/android/PortraitLauncher;->allow:Landroid/widget/TextView;
 
-    new-array v4, v3, [Landroid/view/View;
-
-    iget-object v5, p0, Lorg/love2d/android/PortraitLauncher;->chooseGame:Landroid/widget/TextView;
-
-    const/4 v6, 0x0
-
-    aput-object v5, v4, v6
-
-    iget-object v5, p0, Lorg/love2d/android/PortraitLauncher;->chooseSave:Landroid/widget/TextView;
-
-    const/4 v7, 0x1
-
-    aput-object v5, v4, v7
-
-    const/4 v5, 0x2
-
-    iget-object v7, p0, Lorg/love2d/android/PortraitLauncher;->readabletro:Landroid/widget/Switch;
-
-    aput-object v7, v4, v5
-
-    const/4 v5, 0x3
-
-    iget-object v7, p0, Lorg/love2d/android/PortraitLauncher;->crt:Landroid/widget/Switch;
-
-    aput-object v7, v4, v5
-
-    const/4 v5, 0x4
-
-    iget-object v7, p0, Lorg/love2d/android/PortraitLauncher;->steamodded:Landroid/widget/Switch;
-
-    aput-object v7, v4, v5
+    const/16 v4, 0x8
 
     const/4 v5, 0x0
 
-    :goto_0
-    if-ge v5, v3, :cond_0
+    if-nez v1, :cond_0
 
-    aget-object v7, v4, v5
+    iget-object v6, p0, Lorg/love2d/android/PortraitLauncher;->sources:Ljava/util/List;
 
-    invoke-virtual {v7, v2}, Landroid/view/View;->setEnabled(Z)V
+    invoke-interface {v6}, Ljava/util/List;->isEmpty()Z
 
-    add-int/lit8 v5, v5, 0x1
+    move-result v6
+
+    if-eqz v6, :cond_0
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->isSupported()Z
+
+    move-result v6
+
+    if-eqz v6, :cond_0
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
+
+    move-result v6
+
+    if-nez v6, :cond_0
+
+    const/4 v6, 0x0
 
     goto :goto_0
 
     :cond_0
-    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->chooseGame:Landroid/widget/TextView;
+    const/16 v6, 0x8
 
-    const/high16 v3, 0x3f800000    # 1.0f
+    :goto_0
+    invoke-virtual {v3, v6}, Landroid/widget/TextView;->setVisibility(I)V
 
-    const v4, 0x3ecccccd    # 0.4f
+    const/4 v3, 0x5
 
-    if-nez v1, :cond_1
+    new-array v6, v3, [Landroid/view/View;
 
-    const/high16 v5, 0x3f800000    # 1.0f
+    iget-object v7, p0, Lorg/love2d/android/PortraitLauncher;->chooseGame:Landroid/widget/TextView;
+
+    aput-object v7, v6, v5
+
+    iget-object v7, p0, Lorg/love2d/android/PortraitLauncher;->chooseSave:Landroid/widget/TextView;
+
+    const/4 v8, 0x1
+
+    aput-object v7, v6, v8
+
+    const/4 v7, 0x2
+
+    iget-object v8, p0, Lorg/love2d/android/PortraitLauncher;->readabletro:Landroid/widget/Switch;
+
+    aput-object v8, v6, v7
+
+    const/4 v7, 0x3
+
+    iget-object v8, p0, Lorg/love2d/android/PortraitLauncher;->crt:Landroid/widget/Switch;
+
+    aput-object v8, v6, v7
+
+    const/4 v7, 0x4
+
+    iget-object v8, p0, Lorg/love2d/android/PortraitLauncher;->steamodded:Landroid/widget/Switch;
+
+    aput-object v8, v6, v7
+
+    const/4 v7, 0x0
+
+    :goto_1
+    if-ge v7, v3, :cond_1
+
+    aget-object v8, v6, v7
+
+    invoke-virtual {v8, v2}, Landroid/view/View;->setEnabled(Z)V
+
+    add-int/lit8 v7, v7, 0x1
 
     goto :goto_1
 
     :cond_1
-    const v5, 0x3ecccccd    # 0.4f
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->chooseGame:Landroid/widget/TextView;
 
-    :goto_1
-    invoke-virtual {v2, v5}, Landroid/widget/TextView;->setAlpha(F)V
+    const/high16 v3, 0x3f800000    # 1.0f
 
-    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->chooseSave:Landroid/widget/TextView;
+    const v6, 0x3ecccccd    # 0.4f
 
     if-nez v1, :cond_2
+
+    const/high16 v7, 0x3f800000    # 1.0f
 
     goto :goto_2
 
     :cond_2
-    const v3, 0x3ecccccd    # 0.4f
+    const v7, 0x3ecccccd    # 0.4f
 
     :goto_2
+    invoke-virtual {v2, v7}, Landroid/widget/TextView;->setAlpha(F)V
+
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->chooseSave:Landroid/widget/TextView;
+
+    if-nez v1, :cond_3
+
+    goto :goto_3
+
+    :cond_3
+    const v3, 0x3ecccccd    # 0.4f
+
+    :goto_3
     invoke-virtual {v2, v3}, Landroid/widget/TextView;->setAlpha(F)V
 
     iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->message:Landroid/widget/TextView;
@@ -2009,25 +2330,7 @@
 
     move-result v3
 
-    const/16 v4, 0x8
-
-    if-lez v3, :cond_3
-
-    const/4 v3, 0x0
-
-    goto :goto_3
-
-    :cond_3
-    const/16 v3, 0x8
-
-    :goto_3
-    invoke-virtual {v2, v3}, Landroid/widget/TextView;->setVisibility(I)V
-
-    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->progress:Landroid/widget/ProgressBar;
-
-    iget-boolean v3, p0, Lorg/love2d/android/PortraitLauncher;->busy:Z
-
-    if-eqz v3, :cond_4
+    if-lez v3, :cond_4
 
     const/4 v3, 0x0
 
@@ -2037,13 +2340,11 @@
     const/16 v3, 0x8
 
     :goto_4
-    invoke-virtual {v2, v3}, Landroid/widget/ProgressBar;->setVisibility(I)V
+    invoke-virtual {v2, v3}, Landroid/widget/TextView;->setVisibility(I)V
 
-    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->install:Landroid/widget/TextView;
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->progress:Landroid/widget/ProgressBar;
 
-    if-nez v1, :cond_5
-
-    iget-object v3, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
+    iget-boolean v3, p0, Lorg/love2d/android/PortraitLauncher;->busy:Z
 
     if-eqz v3, :cond_5
 
@@ -2055,27 +2356,71 @@
     const/16 v3, 0x8
 
     :goto_5
-    invoke-virtual {v2, v3}, Landroid/widget/TextView;->setVisibility(I)V
+    invoke-virtual {v2, v3}, Landroid/widget/ProgressBar;->setVisibility(I)V
 
-    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->play:Landroid/widget/TextView;
-
-    if-nez v1, :cond_6
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->install:Landroid/widget/TextView;
 
     if-eqz v0, :cond_6
+
+    sget-object v3, Lorg/love2d/android/PortraitText;->APPLY:Lorg/love2d/android/PortraitText;
 
     goto :goto_6
 
     :cond_6
-    const/16 v6, 0x8
+    sget-object v3, Lorg/love2d/android/PortraitText;->INSTALL:Lorg/love2d/android/PortraitText;
 
     :goto_6
-    invoke-virtual {v2, v6}, Landroid/widget/TextView;->setVisibility(I)V
+    new-array v6, v5, [Ljava/lang/Object;
+
+    invoke-virtual {v3, v6}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-virtual {v2, v3}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->install:Landroid/widget/TextView;
+
+    if-nez v1, :cond_8
+
+    iget-object v3, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
+
+    if-eqz v3, :cond_8
+
+    if-eqz v0, :cond_7
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->changed()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_8
+
+    :cond_7
+    const/4 v3, 0x0
+
+    goto :goto_7
+
+    :cond_8
+    const/16 v3, 0x8
+
+    :goto_7
+    invoke-virtual {v2, v3}, Landroid/widget/TextView;->setVisibility(I)V
+
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher;->play:Landroid/widget/TextView;
+
+    if-nez v1, :cond_9
+
+    if-eqz v0, :cond_9
+
+    const/4 v4, 0x0
+
+    :cond_9
+    invoke-virtual {v2, v4}, Landroid/widget/TextView;->setVisibility(I)V
 
     iget-boolean v0, p0, Lorg/love2d/android/PortraitLauncher;->busy:Z
 
     const/16 v1, 0x80
 
-    if-eqz v0, :cond_7
+    if-eqz v0, :cond_a
 
     invoke-virtual {p0}, Lorg/love2d/android/PortraitLauncher;->getWindow()Landroid/view/Window;
 
@@ -2085,7 +2430,7 @@
 
     return-void
 
-    :cond_7
+    :cond_a
     invoke-virtual {p0}, Lorg/love2d/android/PortraitLauncher;->getWindow()Landroid/view/Window;
 
     move-result-object v0
@@ -2109,6 +2454,137 @@
     invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
     return-object v0
+.end method
+
+.method private static scan(Ljava/io/File;ILjava/util/List;)V
+    .locals 5
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Ljava/io/File;",
+            "I",
+            "Ljava/util/List<",
+            "Lorg/love2d/android/PortraitLauncher$Source;",
+            ">;)V"
+        }
+    .end annotation
+
+    invoke-virtual {p0}, Ljava/io/File;->listFiles()[Ljava/io/File;
+
+    move-result-object p0
+
+    if-nez p0, :cond_0
+
+    goto :goto_2
+
+    :cond_0
+    array-length v0, p0
+
+    const/4 v1, 0x0
+
+    :goto_0
+    if-ge v1, v0, :cond_5
+
+    aget-object v2, p0, v1
+
+    invoke-virtual {v2}, Ljava/io/File;->getName()Ljava/lang/String;
+
+    move-result-object v3
+
+    sget-object v4, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+
+    move-result-object v3
+
+    const-string v4, "balatro"
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_2
+
+    const-string v4, ".exe"
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
+
+    move-result v4
+
+    if-nez v4, :cond_1
+
+    const-string v4, ".love"
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_2
+
+    :cond_1
+    invoke-static {v2}, Lorg/love2d/android/PortraitLauncher;->fromFile(Ljava/io/File;)Lorg/love2d/android/PortraitLauncher$Source;
+
+    move-result-object v2
+
+    invoke-interface {p2, v2}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    goto :goto_1
+
+    :cond_2
+    const/4 v4, 0x6
+
+    if-ge p1, v4, :cond_4
+
+    const-string v4, "."
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v4
+
+    if-nez v4, :cond_4
+
+    if-nez p1, :cond_3
+
+    const-string v4, "android"
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-nez v4, :cond_4
+
+    :cond_3
+    sget-object v4, Lorg/love2d/android/PortraitLauncher;->FILE:Ljava/util/regex/Pattern;
+
+    invoke-virtual {v4, v3}, Ljava/util/regex/Pattern;->matcher(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
+
+    move-result-object v3
+
+    invoke-virtual {v3}, Ljava/util/regex/Matcher;->matches()Z
+
+    move-result v3
+
+    if-nez v3, :cond_4
+
+    invoke-virtual {v2}, Ljava/io/File;->isDirectory()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_4
+
+    add-int/lit8 v3, p1, 0x1
+
+    invoke-static {v2, v3, p2}, Lorg/love2d/android/PortraitLauncher;->scan(Ljava/io/File;ILjava/util/List;)V
+
+    :cond_4
+    :goto_1
+    add-int/lit8 v1, v1, 0x1
+
+    goto :goto_0
+
+    :cond_5
+    :goto_2
+    return-void
 .end method
 
 .method private screen()Landroid/view/View;
@@ -2162,7 +2638,7 @@
 
     sget v2, Lorg/love2d/android/PortraitLauncher;->TEXT:I
 
-    const-string v3, "Balatro Portrait"
+    const-string v3, "Balatro Launcher"
 
     invoke-direct {p0, v3, v0, v2}, Lorg/love2d/android/PortraitLauncher;->label(Ljava/lang/String;II)Landroid/widget/TextView;
 
@@ -2251,9 +2727,9 @@
 
     invoke-virtual {v0, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
-    sget-object v2, Lorg/love2d/android/PortraitText;->CHOOSE_GAME:Lorg/love2d/android/PortraitText;
+    sget-object v2, Lorg/love2d/android/PortraitText;->ALLOW:Lorg/love2d/android/PortraitText;
 
-    sget v3, Lorg/love2d/android/PortraitLauncher;->CARD:I
+    sget v3, Lorg/love2d/android/PortraitLauncher;->BLUE:I
 
     new-instance v4, Lorg/love2d/android/PortraitLauncher$2;
 
@@ -2263,9 +2739,29 @@
 
     move-result-object v2
 
-    iput-object v2, p0, Lorg/love2d/android/PortraitLauncher;->chooseGame:Landroid/widget/TextView;
+    iput-object v2, p0, Lorg/love2d/android/PortraitLauncher;->allow:Landroid/widget/TextView;
 
     const/16 v14, 0xc
+
+    invoke-direct {p0, v14}, Lorg/love2d/android/PortraitLauncher;->spaced(I)Landroid/widget/LinearLayout$LayoutParams;
+
+    move-result-object v3
+
+    invoke-virtual {v0, v2, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    sget-object v2, Lorg/love2d/android/PortraitText;->CHOOSE_GAME:Lorg/love2d/android/PortraitText;
+
+    sget v3, Lorg/love2d/android/PortraitLauncher;->CARD:I
+
+    new-instance v4, Lorg/love2d/android/PortraitLauncher$3;
+
+    invoke-direct {v4, p0}, Lorg/love2d/android/PortraitLauncher$3;-><init>(Lorg/love2d/android/PortraitLauncher;)V
+
+    invoke-direct {p0, v2, v3, v4}, Lorg/love2d/android/PortraitLauncher;->button(Lorg/love2d/android/PortraitText;ILandroid/view/View$OnClickListener;)Landroid/widget/TextView;
+
+    move-result-object v2
+
+    iput-object v2, p0, Lorg/love2d/android/PortraitLauncher;->chooseGame:Landroid/widget/TextView;
 
     invoke-direct {p0, v14}, Lorg/love2d/android/PortraitLauncher;->spaced(I)Landroid/widget/LinearLayout$LayoutParams;
 
@@ -2449,9 +2945,9 @@
 
     sget v4, Lorg/love2d/android/PortraitLauncher;->CARD:I
 
-    new-instance v5, Lorg/love2d/android/PortraitLauncher$3;
+    new-instance v5, Lorg/love2d/android/PortraitLauncher$4;
 
-    invoke-direct {v5, p0}, Lorg/love2d/android/PortraitLauncher$3;-><init>(Lorg/love2d/android/PortraitLauncher;)V
+    invoke-direct {v5, p0}, Lorg/love2d/android/PortraitLauncher$4;-><init>(Lorg/love2d/android/PortraitLauncher;)V
 
     invoke-direct {p0, v2, v4, v5}, Lorg/love2d/android/PortraitLauncher;->button(Lorg/love2d/android/PortraitText;ILandroid/view/View$OnClickListener;)Landroid/widget/TextView;
 
@@ -2515,9 +3011,9 @@
 
     sget v3, Lorg/love2d/android/PortraitLauncher;->RED:I
 
-    new-instance v4, Lorg/love2d/android/PortraitLauncher$4;
+    new-instance v4, Lorg/love2d/android/PortraitLauncher$5;
 
-    invoke-direct {v4, p0}, Lorg/love2d/android/PortraitLauncher$4;-><init>(Lorg/love2d/android/PortraitLauncher;)V
+    invoke-direct {v4, p0}, Lorg/love2d/android/PortraitLauncher$5;-><init>(Lorg/love2d/android/PortraitLauncher;)V
 
     invoke-direct {p0, v0, v3, v4}, Lorg/love2d/android/PortraitLauncher;->button(Lorg/love2d/android/PortraitText;ILandroid/view/View$OnClickListener;)Landroid/widget/TextView;
 
@@ -2533,9 +3029,9 @@
 
     sget-object v0, Lorg/love2d/android/PortraitText;->PLAY:Lorg/love2d/android/PortraitText;
 
-    new-instance v3, Lorg/love2d/android/PortraitLauncher$5;
+    new-instance v3, Lorg/love2d/android/PortraitLauncher$6;
 
-    invoke-direct {v3, p0}, Lorg/love2d/android/PortraitLauncher$5;-><init>(Lorg/love2d/android/PortraitLauncher;)V
+    invoke-direct {v3, p0}, Lorg/love2d/android/PortraitLauncher$6;-><init>(Lorg/love2d/android/PortraitLauncher;)V
 
     invoke-direct {p0, v0, v2, v3}, Lorg/love2d/android/PortraitLauncher;->button(Lorg/love2d/android/PortraitText;ILandroid/view/View$OnClickListener;)Landroid/widget/TextView;
 
@@ -2603,8 +3099,26 @@
 
     iget-object v0, p0, Lorg/love2d/android/PortraitLauncher;->gameText:Landroid/widget/TextView;
 
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->isSupported()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_1
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
+
+    move-result v1
+
+    if-nez v1, :cond_1
+
+    sget-object v1, Lorg/love2d/android/PortraitText;->NO_GAME_SEEN:Lorg/love2d/android/PortraitText;
+
+    goto :goto_1
+
+    :cond_1
     sget-object v1, Lorg/love2d/android/PortraitText;->NO_GAME:Lorg/love2d/android/PortraitText;
 
+    :goto_1
     new-array v3, v2, [Ljava/lang/Object;
 
     invoke-virtual {v1, v3}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
@@ -2623,12 +3137,12 @@
 
     move-result-object v0
 
-    :goto_1
+    :goto_2
     invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
 
     move-result v1
 
-    if-eqz v1, :cond_2
+    if-eqz v1, :cond_3
 
     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
@@ -2670,21 +3184,21 @@
 
     iget-object v4, p0, Lorg/love2d/android/PortraitLauncher;->chosen:Lorg/love2d/android/PortraitLauncher$Source;
 
-    if-ne v1, v4, :cond_1
+    if-ne v1, v4, :cond_2
 
     const/4 v4, 0x1
 
-    goto :goto_2
+    goto :goto_3
 
-    :cond_1
+    :cond_2
     const/4 v4, 0x0
 
-    :goto_2
+    :goto_3
     invoke-virtual {v3, v4}, Landroid/widget/RadioButton;->setChecked(Z)V
 
-    new-instance v4, Lorg/love2d/android/PortraitLauncher$6;
+    new-instance v4, Lorg/love2d/android/PortraitLauncher$8;
 
-    invoke-direct {v4, p0, v1}, Lorg/love2d/android/PortraitLauncher$6;-><init>(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)V
+    invoke-direct {v4, p0, v1}, Lorg/love2d/android/PortraitLauncher$8;-><init>(Lorg/love2d/android/PortraitLauncher;Lorg/love2d/android/PortraitLauncher$Source;)V
 
     invoke-virtual {v3, v4}, Landroid/widget/RadioButton;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
@@ -2692,9 +3206,9 @@
 
     invoke-virtual {v1, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
-    goto :goto_1
+    goto :goto_2
 
-    :cond_2
+    :cond_3
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->refresh()V
 
     return-void
@@ -2885,11 +3399,11 @@
 
     move-result-object p2
 
-    new-instance v0, Lorg/love2d/android/PortraitLauncher$10;
+    new-instance v0, Lorg/love2d/android/PortraitLauncher$12;
 
-    invoke-direct {v0, p0, p2, p1}, Lorg/love2d/android/PortraitLauncher$10;-><init>(Lorg/love2d/android/PortraitLauncher;Landroid/net/Uri;I)V
+    invoke-direct {v0, p0, p2, p1}, Lorg/love2d/android/PortraitLauncher$12;-><init>(Lorg/love2d/android/PortraitLauncher;Landroid/net/Uri;I)V
 
-    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$10;->start()V
+    invoke-virtual {v0}, Lorg/love2d/android/PortraitLauncher$12;->start()V
 
     return-void
 .end method
@@ -3075,6 +3589,27 @@
 
     iput-object p1, p0, Lorg/love2d/android/PortraitLauncher;->settings:Ljava/util/Properties;
 
+    :try_start_0
+    iget-object p1, p0, Lorg/love2d/android/PortraitLauncher;->installer:Lorg/love2d/android/PortraitInstaller;
+
+    invoke-virtual {p1}, Lorg/love2d/android/PortraitInstaller;->version()Ljava/lang/String;
+
+    move-result-object p1
+
+    iput-object p1, p0, Lorg/love2d/android/PortraitLauncher;->version:Ljava/lang/String;
+    :try_end_0
+    .catch Ljava/io/IOException; {:try_start_0 .. :try_end_0} :catch_0
+
+    goto :goto_0
+
+    :catch_0
+    move-exception p1
+
+    const-string v0, "launcher"
+
+    invoke-static {v0, p1}, Lorg/love2d/android/PortraitExternalStorage;->warn(Ljava/lang/String;Ljava/lang/Throwable;)V
+
+    :goto_0
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->saveFile()Ljava/io/File;
 
     move-result-object p1
@@ -3118,5 +3653,36 @@
 
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->offer()V
 
+    return-void
+.end method
+
+.method protected onPause()V
+    .locals 1
+
+    invoke-super {p0}, Landroid/app/Activity;->onPause()V
+
+    const/4 v0, 0x0
+
+    iput-boolean v0, p0, Lorg/love2d/android/PortraitLauncher;->front:Z
+
+    return-void
+.end method
+
+.method protected onResume()V
+    .locals 1
+
+    invoke-super {p0}, Landroid/app/Activity;->onResume()V
+
+    const/4 v0, 0x1
+
+    iput-boolean v0, p0, Lorg/love2d/android/PortraitLauncher;->front:Z
+
+    iget-boolean v0, p0, Lorg/love2d/android/PortraitLauncher;->openLater:Z
+
+    if-eqz v0, :cond_0
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->open()V
+
+    :cond_0
     return-void
 .end method

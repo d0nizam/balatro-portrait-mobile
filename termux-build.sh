@@ -142,8 +142,8 @@ python build.py --no-ios --allow-untested-game "${opts[@]}" "$@"
 apk="balatro-mobile-maker/balatro-aligned-debugSigned.apk"
 download_apk="/sdcard/Download/balatro-portrait-mobile.apk"
 if [ "$launcher" -eq 1 ]; then
-  apk="balatro-mobile-maker/balatro-portrait-launcher.apk"
-  download_apk="/sdcard/Download/balatro-portrait-launcher.apk"
+  apk="balatro-mobile-maker/balatro-launcher.apk"
+  download_apk="/sdcard/Download/balatro-launcher.apk"
 fi
 
 if [ ! -f "$apk" ]; then

@@ -11,6 +11,8 @@
 # static fields
 .field private static final ALLOW:I = 0x0
 
+.field static final ALLOW_FILES:Ljava/lang/String; = "allow_files"
+
 .field private static final KEEP_DOCUMENTS:I = 0x3
 
 .field private static final KEEP_PHONE:I = 0x2
@@ -27,6 +29,8 @@
 .field private left:Z
 
 .field private started:Z
+
+.field private toSettings:Z
 
 # direct methods
 .method public constructor <init>()V
@@ -228,32 +232,76 @@
 
     invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->state(Landroid/content/Context;)I
 
-    move-result v0
+    move-result v1
 
-    if-nez v0, :cond_0
+    if-nez v1, :cond_0
 
     invoke-direct {p0}, Lorg/love2d/android/PortraitStorageGate;->open()V
 
     return-void
 
     :cond_0
-    const/4 v1, 0x0
+    const/4 v2, 0x0
 
-    const/4 v2, 0x1
+    const/4 v3, 0x1
 
-    if-ne v0, v2, :cond_1
+    if-ne v1, v3, :cond_2
 
-    sget-object v0, Lorg/love2d/android/PortraitText;->STORAGE_TITLE:Lorg/love2d/android/PortraitText;
+    sget-object v1, Lorg/love2d/android/PortraitText;->STORAGE_TITLE:Lorg/love2d/android/PortraitText;
 
-    sget-object v2, Lorg/love2d/android/PortraitText;->STORAGE_ASK:Lorg/love2d/android/PortraitText;
+    new-instance v4, Ljava/lang/StringBuilder;
 
-    new-array v1, v1, [Ljava/lang/Object;
+    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
 
-    invoke-virtual {v2, v1}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
+    sget-object v5, Lorg/love2d/android/PortraitText;->STORAGE_ASK:Lorg/love2d/android/PortraitText;
+
+    new-array v6, v2, [Ljava/lang/Object;
+
+    invoke-virtual {v5, v6}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
+
+    move-result-object v5
+
+    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-static {p0, v3}, Lorg/love2d/android/PortraitLauncher;->wanted(Landroid/content/Context;Z)Z
+
+    move-result v3
+
+    if-eqz v3, :cond_1
+
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    const-string v5, "\n\n"
+
+    invoke-direct {v3, v5}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    sget-object v5, Lorg/love2d/android/PortraitText;->STORAGE_FINDS:Lorg/love2d/android/PortraitText;
+
+    new-array v2, v2, [Ljava/lang/Object;
+
+    invoke-virtual {v5, v2}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
 
     move-result-object v2
 
+    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v2
+
+    goto :goto_0
+
+    :cond_1
+    const-string v2, ""
+
     :goto_0
+    invoke-virtual {v4, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v2
+
+    :goto_1
     sget-object v3, Lorg/love2d/android/PortraitText;->ALLOW:Lorg/love2d/android/PortraitText;
 
     sget-object v5, Lorg/love2d/android/PortraitText;->PLAY_WITHOUT:Lorg/love2d/android/PortraitText;
@@ -262,38 +310,34 @@
 
     const/4 v4, 0x0
 
-    move-object v1, v0
-
-    :goto_1
+    :goto_2
     move-object v0, p0
 
     invoke-direct/range {v0 .. v6}, Lorg/love2d/android/PortraitStorageGate;->ask(Lorg/love2d/android/PortraitText;Ljava/lang/String;Lorg/love2d/android/PortraitText;ILorg/love2d/android/PortraitText;I)V
 
     return-void
 
-    :cond_1
-    const/4 v3, 0x2
+    :cond_2
+    const/4 v0, 0x2
 
-    if-ne v0, v3, :cond_2
+    if-ne v1, v0, :cond_3
 
-    sget-object v0, Lorg/love2d/android/PortraitText;->LOST_TITLE:Lorg/love2d/android/PortraitText;
+    sget-object v1, Lorg/love2d/android/PortraitText;->LOST_TITLE:Lorg/love2d/android/PortraitText;
 
-    sget-object v2, Lorg/love2d/android/PortraitText;->LOST:Lorg/love2d/android/PortraitText;
+    sget-object v0, Lorg/love2d/android/PortraitText;->LOST:Lorg/love2d/android/PortraitText;
 
-    new-array v1, v1, [Ljava/lang/Object;
+    new-array v2, v2, [Ljava/lang/Object;
 
-    invoke-virtual {v2, v1}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
+    invoke-virtual {v0, v2}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
 
     move-result-object v2
 
-    goto :goto_0
+    goto :goto_1
 
-    :cond_2
+    :cond_3
     const/4 v5, 0x4
 
-    if-ne v0, v5, :cond_3
-
-    const/4 v0, 0x0
+    if-ne v1, v5, :cond_4
 
     sget-object v1, Lorg/love2d/android/PortraitText;->TWO_SAVES_TITLE:Lorg/love2d/android/PortraitText;
 
@@ -315,13 +359,13 @@
 
     move-result-object v7
 
-    new-array v3, v3, [Ljava/lang/Object;
+    new-array v0, v0, [Ljava/lang/Object;
 
-    aput-object v6, v3, v0
+    aput-object v6, v0, v2
 
-    aput-object v7, v3, v2
+    aput-object v7, v0, v3
 
-    invoke-virtual {v5, v3}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
+    invoke-virtual {v5, v0}, Lorg/love2d/android/PortraitText;->get([Ljava/lang/Object;)Ljava/lang/String;
 
     move-result-object v2
 
@@ -333,10 +377,10 @@
 
     const/4 v4, 0x3
 
-    goto :goto_1
+    goto :goto_2
 
-    :cond_3
-    invoke-direct {p0, v2}, Lorg/love2d/android/PortraitStorageGate;->move(Z)V
+    :cond_4
+    invoke-direct {p0, v3}, Lorg/love2d/android/PortraitStorageGate;->move(Z)V
 
     return-void
 .end method
@@ -567,9 +611,11 @@
 
 # virtual methods
 .method protected onCreate(Landroid/os/Bundle;)V
-    .locals 1
+    .locals 3
 
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
+
+    const/4 v0, 0x1
 
     :try_start_0
     invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->adopt(Landroid/content/Context;)V
@@ -579,35 +625,71 @@
     goto :goto_0
 
     :catch_0
-    move-exception p1
-
-    const/4 v0, 0x1
+    move-exception v1
 
     iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->left:Z
 
-    invoke-direct {p0, p1}, Lorg/love2d/android/PortraitStorageGate;->failed(Ljava/lang/Exception;)V
+    invoke-direct {p0, v1}, Lorg/love2d/android/PortraitStorageGate;->failed(Ljava/lang/Exception;)V
 
     :goto_0
-    invoke-direct {p0}, Lorg/love2d/android/PortraitStorageGate;->next()V
+    const/4 v1, 0x0
 
-    return-void
-.end method
+    if-nez p1, :cond_0
 
-.method protected onResume()V
-    .locals 1
+    invoke-virtual {p0}, Lorg/love2d/android/PortraitStorageGate;->getIntent()Landroid/content/Intent;
 
-    invoke-super {p0}, Landroid/app/Activity;->onResume()V
+    move-result-object p1
 
-    iget-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->inSettings:Z
+    const-string v2, "allow_files"
 
-    if-nez v0, :cond_0
+    invoke-virtual {p1, v2, v1}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
 
-    return-void
+    move-result p1
+
+    if-eqz p1, :cond_0
+
+    goto :goto_1
 
     :cond_0
     const/4 v0, 0x0
 
-    iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->inSettings:Z
+    :goto_1
+    iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->toSettings:Z
+
+    if-nez v0, :cond_1
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitStorageGate;->next()V
+
+    :cond_1
+    return-void
+.end method
+
+.method protected onResume()V
+    .locals 2
+
+    invoke-super {p0}, Landroid/app/Activity;->onResume()V
+
+    iget-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->toSettings:Z
+
+    const/4 v1, 0x0
+
+    if-eqz v0, :cond_0
+
+    iput-boolean v1, p0, Lorg/love2d/android/PortraitStorageGate;->toSettings:Z
+
+    invoke-direct {p0}, Lorg/love2d/android/PortraitStorageGate;->openSettings()V
+
+    return-void
+
+    :cond_0
+    iget-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->inSettings:Z
+
+    if-nez v0, :cond_1
+
+    return-void
+
+    :cond_1
+    iput-boolean v1, p0, Lorg/love2d/android/PortraitStorageGate;->inSettings:Z
 
     invoke-direct {p0}, Lorg/love2d/android/PortraitStorageGate;->next()V
 

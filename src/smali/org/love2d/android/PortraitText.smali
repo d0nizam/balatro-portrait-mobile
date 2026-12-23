@@ -4,6 +4,8 @@
 # static fields
 .field static final ALLOW:Lorg/love2d/android/PortraitText;
 
+.field static final APPLY:Lorg/love2d/android/PortraitText;
+
 .field static final CHOOSE_GAME:Lorg/love2d/android/PortraitText;
 
 .field static final CHOOSE_SAVE:Lorg/love2d/android/PortraitText;
@@ -15,8 +17,6 @@
 .field static final CRT_INFO:Lorg/love2d/android/PortraitText;
 
 .field static final DISCORD:Lorg/love2d/android/PortraitText;
-
-.field static final DONE:Lorg/love2d/android/PortraitText;
 
 .field static final FAILED:Lorg/love2d/android/PortraitText;
 
@@ -50,6 +50,8 @@
 
 .field static final NO_GAME:Lorg/love2d/android/PortraitText;
 
+.field static final NO_GAME_SEEN:Lorg/love2d/android/PortraitText;
+
 .field static final NO_SAVE:Lorg/love2d/android/PortraitText;
 
 .field static final OPTIONS:Lorg/love2d/android/PortraitText;
@@ -77,6 +79,8 @@
 .field static final STEAMODDED_INFO:Lorg/love2d/android/PortraitText;
 
 .field static final STORAGE_ASK:Lorg/love2d/android/PortraitText;
+
+.field static final STORAGE_FINDS:Lorg/love2d/android/PortraitText;
 
 .field static final STORAGE_TITLE:Lorg/love2d/android/PortraitText;
 
@@ -114,6 +118,16 @@
     move-result-object v0
 
     sput-object v0, Lorg/love2d/android/PortraitText;->STORAGE_ASK:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "It also lets the launcher find your Steam copy by itself."
+
+    const-string v1, "\u0421 \u043d\u0435\u0433\u043e launcher-\u044a\u0442 \u043d\u0430\u043c\u0438\u0440\u0430 \u0441\u0430\u043c \u0438 Steam \u043a\u043e\u043f\u0438\u0435\u0442\u043e \u0442\u0438."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->STORAGE_FINDS:Lorg/love2d/android/PortraitText;
 
     const-string v0, "Allow access"
 
@@ -235,15 +249,25 @@
 
     sput-object v0, Lorg/love2d/android/PortraitText;->LOOKING:Lorg/love2d/android/PortraitText;
 
-    const-string v0, "Balatro was not found. Install it from Google Play, or choose Balatro.exe or Balatro.love from your Steam copy."
+    const-string v0, "Balatro was not found. Install it from Google Play, or copy Balatro.exe or Balatro.love from Steam to this phone."
 
-    const-string v1, "\u041d\u0435 \u043d\u0430\u043c\u0435\u0440\u0438\u0445 Balatro. \u0418\u043d\u0441\u0442\u0430\u043b\u0438\u0440\u0430\u0439 \u0433\u043e \u043e\u0442 Google Play \u0438\u043b\u0438 \u0438\u0437\u0431\u0435\u0440\u0438 Balatro.exe \u0438\u043b\u0438 Balatro.love \u043e\u0442 Steam \u043a\u043e\u043f\u0438\u0435\u0442\u043e \u0441\u0438."
+    const-string v1, "\u041d\u0435 \u043d\u0430\u043c\u0435\u0440\u0438\u0445 Balatro. \u0418\u043d\u0441\u0442\u0430\u043b\u0438\u0440\u0430\u0439 \u0433\u043e \u043e\u0442 Google Play \u0438\u043b\u0438 \u043a\u043e\u043f\u0438\u0440\u0430\u0439 \u043d\u0430 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430 Balatro.exe \u0438\u043b\u0438 Balatro.love \u043e\u0442 Steam."
 
     invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
 
     move-result-object v0
 
     sput-object v0, Lorg/love2d/android/PortraitText;->NO_GAME:Lorg/love2d/android/PortraitText;
+
+    const-string v0, "Balatro from Google Play was not found. Without access to your files Android does not show me a Steam copy. Allow it and I will find it myself, or choose the file."
+
+    const-string v1, "\u041d\u0435 \u043d\u0430\u043c\u0435\u0440\u0438\u0445 Balatro \u043e\u0442 Google Play. \u0411\u0435\u0437 \u0434\u043e\u0441\u0442\u044a\u043f \u0434\u043e \u0444\u0430\u0439\u043b\u043e\u0432\u0435\u0442\u0435 Android \u043d\u0435 \u043c\u0438 \u043f\u043e\u043a\u0430\u0437\u0432\u0430 \u043a\u043e\u043f\u0438\u0435 \u043e\u0442 Steam. \u0420\u0430\u0437\u0440\u0435\u0448\u0438 \u0433\u043e \u0438 \u0449\u0435 \u0433\u043e \u043d\u0430\u043c\u0435\u0440\u044f \u0441\u0430\u043c, \u0438\u043b\u0438 \u0438\u0437\u0431\u0435\u0440\u0438 \u0444\u0430\u0439\u043b\u0430."
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->NO_GAME_SEEN:Lorg/love2d/android/PortraitText;
 
     const-string v0, "Google Play, version %1$s"
 
@@ -413,6 +437,16 @@
 
     sput-object v0, Lorg/love2d/android/PortraitText;->INSTALL:Lorg/love2d/android/PortraitText;
 
+    const-string v0, "Apply and play"
+
+    const-string v1, "\u041f\u0440\u0438\u043b\u043e\u0436\u0438 \u0438 \u0438\u0433\u0440\u0430\u0439"
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
+
+    move-result-object v0
+
+    sput-object v0, Lorg/love2d/android/PortraitText;->APPLY:Lorg/love2d/android/PortraitText;
+
     const-string v0, "Play"
 
     const-string v1, "\u0418\u0433\u0440\u0430\u0439"
@@ -453,19 +487,9 @@
 
     sput-object v0, Lorg/love2d/android/PortraitText;->UPDATING:Lorg/love2d/android/PortraitText;
 
-    const-string v0, "Ready."
+    const-string v0, "Your own Steamodded stays as it is."
 
-    const-string v1, "\u0413\u043e\u0442\u043e\u0432\u043e."
-
-    invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
-
-    move-result-object v0
-
-    sput-object v0, Lorg/love2d/android/PortraitText;->DONE:Lorg/love2d/android/PortraitText;
-
-    const-string v0, "Ready. You already have Steamodded in the mod folder, so it was left as it is."
-
-    const-string v1, "\u0413\u043e\u0442\u043e\u0432\u043e. \u0412\u0435\u0447\u0435 \u0438\u043c\u0430\u0448 Steamodded \u0432 \u043f\u0430\u043f\u043a\u0430\u0442\u0430 \u0437\u0430 \u043c\u043e\u0434\u043e\u0432\u0435, \u0437\u0430\u0442\u043e\u0432\u0430 \u043e\u0441\u0442\u0430\u043d\u0430 \u043a\u0430\u043a\u0442\u043e \u0435."
+    const-string v1, "\u0422\u0432\u043e\u044f\u0442 Steamodded \u043e\u0441\u0442\u0430\u0432\u0430 \u043a\u0430\u043a\u0442\u043e \u0435."
 
     invoke-static {v0, v1}, Lorg/love2d/android/PortraitText;->t(Ljava/lang/String;Ljava/lang/String;)Lorg/love2d/android/PortraitText;
 

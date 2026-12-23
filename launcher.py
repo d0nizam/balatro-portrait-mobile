@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Balatro Portrait Launcher for the PC: build.py behind a window.
+"""Balatro Launcher for the PC: build.py behind a window.
 
     python launcher.py
 
@@ -150,7 +150,7 @@ class Window:
         if style.theme_use() == "default":  # Linux: Tk's own look is from the nineties
             style.theme_use("clam")
             root["background"] = style.lookup("TFrame", "background")
-        root.title("Balatro Portrait Launcher")
+        root.title("Balatro Launcher")
         root.minsize(560, 560)
         root.protocol("WM_DELETE_WINDOW", self.close)
         page = ttk.Frame(root, padding=20)
@@ -304,7 +304,7 @@ class Window:
     def close(self):
         if self.process:
             from tkinter import messagebox
-            if not messagebox.askyesno("Balatro Portrait", t("stop"), parent=self.root):
+            if not messagebox.askyesno("Balatro Launcher", t("stop"), parent=self.root):
                 return
             if self.process:
                 self.process.terminate()

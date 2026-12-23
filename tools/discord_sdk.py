@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKDIR = os.path.join(ROOT, "balatro-mobile-maker")
 AAR = os.path.join(WORKDIR, "discord_partner_sdk.aar")
 LAUNCHER = os.path.join(WORKDIR, "discord-from-launcher.apk")
-LAUNCHER_URL = "https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/balatro-portrait-launcher.apk"
+LAUNCHER_URL = "https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/balatro-launcher.apk"
 LIBRARY = "libdiscord_partner_sdk.so"
 
 # SDK 1.11.25943, and its classes as D8 8.9.35 writes them.

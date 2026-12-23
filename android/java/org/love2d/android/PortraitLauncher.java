@@ -23,17 +23,21 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -45,9 +49,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The launcher: finds the player's Balatro on the phone, installs the portrait game from it
@@ -61,6 +67,10 @@ import java.util.Set;
 public class PortraitLauncher extends Activity {
     /** Balatro from Google Play, and Lovely Mobile Maker's app with the Steam game in it. */
     private static final String[] PACKAGES = {"com.playstack.balatro.android", "systems.shorty.lmm"};
+    /** Folders further in than this are an app's own, not where a person puts a file. */
+    private static final int DEEP = 6;
+    /** Photo.jpg and the like. Asking Android what each of ten thousand files is takes seconds. */
+    private static final Pattern FILE = Pattern.compile(".*\\.[a-z][a-z0-9]{2,3}");
     private static final int PICK_GAME = 1;
     private static final int PICK_SAVE = 2;
 
@@ -97,8 +107,13 @@ public class PortraitLauncher extends Activity {
     private Properties settings;
     private List<Source> sources = new ArrayList<Source>();
     private Source chosen;
+    private String version = "";
+    private boolean noSteamodded;
     private boolean saveChosen;
     private boolean busy;
+    private boolean front;
+    /** The game is ready, and the player in another app. */
+    private boolean openLater;
     /** A file chosen while something else was running, as when Android rebuilt this screen meanwhile. */
     private Intent waiting;
     private int waitingFor;
@@ -110,6 +125,7 @@ public class PortraitLauncher extends Activity {
     private TextView gameText;
     private TextView saveText;
     private TextView message;
+    private TextView allow;
     private TextView chooseGame;
     private TextView chooseSave;
     private TextView install;
@@ -196,6 +212,14 @@ public class PortraitLauncher extends Activity {
         return new Source("file:" + file.getPath(), file, file.length() + "-" + file.lastModified());
     }
 
+    /** The copy that the game was installed from, or null when it is gone. */
+    private Source last() {
+        String id = settings.getProperty("source", "");
+        if (id.startsWith("package:")) return fromPackage(this, id.substring(8));
+        File file = new File(id.replaceFirst("^file:", ""));
+        return file.isFile() ? fromFile(file) : null;
+    }
+
     private List<Source> find() {
         List<Source> found = new ArrayList<Source>();
         for (String name : PACKAGES) {
@@ -204,18 +228,35 @@ public class PortraitLauncher extends Activity {
         }
         File picked = picked();
         if (picked != null) found.add(fromFile(picked));
-        File shared = Environment.getExternalStorageDirectory();
-        for (String folder : new String[] {"Download", "Documents", "Documents/Balatro"}) {
-            File[] files = new File(shared, folder).listFiles();
-            if (files == null) continue;
-            for (File file : files) {
-                String name = file.getName().toLowerCase(java.util.Locale.ROOT);
-                if (name.equals("balatro.exe") || name.equals("balatro.love")) found.add(fromFile(file));
+        scan(Environment.getExternalStorageDirectory(), 0, found);
+        if (PortraitExternalStorage.hasAccess()) {
+            for (StorageVolume card : getSystemService(StorageManager.class).getStorageVolumes()) {
+                if (!card.isPrimary() && card.getDirectory() != null) scan(card.getDirectory(), 0, found);
             }
         }
         List<Source> usable = new ArrayList<Source>();
-        for (Source source : found) if (check(source)) usable.add(source);
+        Set<Long> sizes = new HashSet<Long>();
+        // The same size is the same copy, as the file chosen by hand and where it came from.
+        for (Source source : found) if (!sizes.contains(source.file.length()) && check(source)) {
+            usable.add(source);
+            sizes.add(source.file.length());
+        }
         return usable;
+    }
+
+    /** Balatro.exe and Balatro.love, also as "Balatro (1).exe". Without access to all files Android shows none. */
+    private static void scan(File folder, int depth, List<Source> found) {
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            String name = file.getName().toLowerCase(Locale.ROOT);
+            if (name.startsWith("balatro") && (name.endsWith(".exe") || name.endsWith(".love"))) {
+                found.add(fromFile(file));
+            } else if (depth < DEEP && !name.startsWith(".") && !(depth == 0 && name.equals("android"))
+                    && !FILE.matcher(name).matches() && file.isDirectory()) {
+                scan(file, depth + 1, found);
+            }
+        }
     }
 
     private boolean check(Source source) {
@@ -253,10 +294,28 @@ public class PortraitLauncher extends Activity {
         super.onCreate(state);
         installer = installer(this);
         settings = load(this);
+        try {
+            version = installer.version();
+        } catch (IOException e) {
+            PortraitExternalStorage.warn("launcher", e);
+        }
         saveFile().delete();
         setContentView(screen());
         look(game(this).isFile() && !getIntent().getBooleanExtra(PortraitStorageGate.LAUNCHER, false));
         offer();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        front = true;
+        if (openLater) open();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        front = false;
     }
 
     /** What holding the app icon shows: this screen, for when the icon goes straight into the game. */
@@ -281,22 +340,31 @@ public class PortraitLauncher extends Activity {
         LinearLayout page = column();
         page.setPadding(dp(20), dp(28), dp(20), dp(24));
 
-        TextView title = label("Balatro Portrait", 28, TEXT);
+        TextView title = label("Balatro Launcher", 28, TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         page.addView(title);
-        String version = "";
+        String shown = "";
         try {
-            version = installer.lines("version.txt").get(1);
+            shown = installer.lines("version.txt").get(1);
         } catch (IOException e) {
             PortraitExternalStorage.warn("launcher", e);
         }
-        page.addView(label(version, 14, MUTED));
+        page.addView(label(shown, 14, MUTED));
 
         LinearLayout game = card(page, PortraitText.GAME);
         gameText = label(PortraitText.LOOKING.get(), 16, TEXT);
         game.addView(gameText);
         games = column();
         game.addView(games);
+        allow = button(PortraitText.ALLOW, BLUE, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent().setClassName(PortraitLauncher.this, "org.love2d.android.PortraitStorageGate")
+                        .putExtra(PortraitStorageGate.LAUNCHER, true).putExtra(PortraitStorageGate.ALLOW_FILES, true));
+                finish();
+            }
+        });
+        game.addView(allow, spaced(12));
         chooseGame = button(PortraitText.CHOOSE_GAME, CARD, new View.OnClickListener() {
             @Override
             public void onClick(View view) { pick(PICK_GAME); }
@@ -411,6 +479,10 @@ public class PortraitLauncher extends Activity {
         option.setTextColor(TEXT);
         option.setMinHeight(dp(48));
         option.setChecked(Boolean.parseBoolean(settings.getProperty(key, String.valueOf(fallback))));
+        option.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton view, boolean on) { refresh(); }
+        });
         card.addView(option, spaced(2));
         card.addView(label(info, 14, MUTED));
         return option;
@@ -418,15 +490,28 @@ public class PortraitLauncher extends Activity {
 
     private void show(String text) { message.setText(text); }
 
+    /** Something else is chosen than what is installed. */
+    private boolean changed() {
+        return !chosen.id.equals(settings.getProperty("source"))
+                || !(version + " " + chosen.stamp).equals(settings.getProperty("installed"))
+                || !String.valueOf(readabletro.isChecked()).equals(settings.getProperty("readabletro"))
+                || !String.valueOf(crt.isChecked()).equals(settings.getProperty("crt"))
+                || !String.valueOf(steamodded.isChecked()).equals(settings.getProperty("steamodded"))
+                || steamodded.isChecked() && noSteamodded;
+    }
+
     private void refresh() {
         boolean installed = game(this).isFile();
         boolean ready = !busy;
+        allow.setVisibility(ready && sources.isEmpty() && PortraitExternalStorage.isSupported()
+                && !PortraitExternalStorage.hasAccess() ? View.VISIBLE : View.GONE);
         for (View view : new View[] {chooseGame, chooseSave, readabletro, crt, steamodded}) view.setEnabled(ready);
         chooseGame.setAlpha(ready ? 1 : 0.4f);
         chooseSave.setAlpha(ready ? 1 : 0.4f);
         message.setVisibility(message.getText().length() > 0 ? View.VISIBLE : View.GONE);
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
-        install.setVisibility(ready && chosen != null ? View.VISIBLE : View.GONE);
+        install.setText((installed ? PortraitText.APPLY : PortraitText.INSTALL).get());
+        install.setVisibility(ready && chosen != null && (!installed || changed()) ? View.VISIBLE : View.GONE);
         play.setVisibility(ready && installed ? View.VISIBLE : View.GONE);
         if (busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -434,7 +519,8 @@ public class PortraitLauncher extends Activity {
 
     private void showSources() {
         gameText.setVisibility(sources.isEmpty() ? View.VISIBLE : View.GONE);
-        gameText.setText(PortraitText.NO_GAME.get());
+        gameText.setText((PortraitExternalStorage.isSupported() && !PortraitExternalStorage.hasAccess()
+                ? PortraitText.NO_GAME_SEEN : PortraitText.NO_GAME).get());
         games.removeAllViews();
         for (final Source source : sources) {
             RadioButton row = new RadioButton(this);
@@ -519,7 +605,12 @@ public class PortraitLauncher extends Activity {
             private List<Source> found = new ArrayList<Source>();
 
             @Override
-            void run(PortraitInstaller.Progress progress) { found = find(); }
+            void run(PortraitInstaller.Progress progress) {
+                noSteamodded = !PortraitInstaller.hasSteamodded(PortraitExternalStorage.modsFolder(PortraitLauncher.this));
+                // An update goes on with the same copy and has no need to look for others.
+                Source last = update ? last() : null;
+                found = last != null && check(last) ? Collections.singletonList(last) : find();
+            }
 
             @Override
             void done(Exception error) {
@@ -584,13 +675,15 @@ public class PortraitLauncher extends Activity {
 
             @Override
             void done(Exception error) {
-                if (error == null && update) {
-                    open();
+                if (error != null) {
+                    failed(error, source);
+                    refresh();
                     return;
                 }
-                if (error == null) show((ownSteamodded ? PortraitText.OWN_STEAMODDED : PortraitText.DONE).get());
-                else failed(error, source);
-                refresh();
+                if (ownSteamodded && !update) {
+                    Toast.makeText(getApplicationContext(), PortraitText.OWN_STEAMODDED.get(), Toast.LENGTH_LONG).show();
+                }
+                open();
             }
         }.start();
     }
@@ -657,7 +750,13 @@ public class PortraitLauncher extends Activity {
         }
     }
 
+    /** Android lets no app open a screen from behind another; then the game opens when the player is back. */
     private void open() {
+        openLater = !front;
+        if (openLater) {
+            refresh();
+            return;
+        }
         stopGame();
         startActivity(new Intent().setClassName(this, "org.love2d.android.GameActivity"));
         finish();

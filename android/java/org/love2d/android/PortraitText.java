@@ -13,6 +13,8 @@ final class PortraitText {
                     + "and they stay when you uninstall the app.\n\nWithout it they stay inside the app and the game works the same.",
             "С достъп до всички файлове отиват в Documents/Balatro. Отваряш ги с всеки файлов мениджър "
                     + "и остават, ако махнеш приложението.\n\nБез него остават вътре в приложението, а играта работи по същия начин.");
+    static final PortraitText STORAGE_FINDS = t("It also lets the launcher find your Steam copy by itself.",
+            "С него launcher-ът намира сам и Steam копието ти.");
     static final PortraitText ALLOW = t("Allow access", "Разреши достъп");
     static final PortraitText PLAY_WITHOUT = t("Play without it", "Играй без него");
     static final PortraitText LOST_TITLE = t("Your saves are out of reach", "Записите ти не се виждат");
@@ -34,8 +36,13 @@ final class PortraitText {
     static final PortraitText GAME = t("Your Balatro", "Твоето Balatro");
     static final PortraitText LOOKING = t("Looking for Balatro on this phone…", "Търся Balatro на телефона…");
     static final PortraitText NO_GAME = t(
-            "Balatro was not found. Install it from Google Play, or choose Balatro.exe or Balatro.love from your Steam copy.",
-            "Не намерих Balatro. Инсталирай го от Google Play или избери Balatro.exe или Balatro.love от Steam копието си.");
+            "Balatro was not found. Install it from Google Play, or copy Balatro.exe or Balatro.love from Steam to this phone.",
+            "Не намерих Balatro. Инсталирай го от Google Play или копирай на телефона Balatro.exe или Balatro.love от Steam.");
+    static final PortraitText NO_GAME_SEEN = t(
+            "Balatro from Google Play was not found. Without access to your files Android does not show me a Steam copy. "
+                    + "Allow it and I will find it myself, or choose the file.",
+            "Не намерих Balatro от Google Play. Без достъп до файловете Android не ми показва копие от Steam. "
+                    + "Разреши го и ще го намеря сам, или избери файла.");
     static final PortraitText FROM_PLAY = t("Google Play, version %1$s", "Google Play, версия %1$s");
     static final PortraitText FROM_FILE = t("%2$s, version %1$s", "%2$s, версия %1$s");
     static final PortraitText CHOOSE_GAME = t("Choose a Steam file", "Избери файл от Steam");
@@ -57,14 +64,12 @@ final class PortraitText {
     static final PortraitText SAVE_CHOSEN = t("Ready to import: profile %1$s", "Готов за внасяне: профил %1$s");
     static final PortraitText NO_SAVE = t("No Balatro save in this file.", "В този файл няма запис от Balatro.");
     static final PortraitText INSTALL = t("Install", "Инсталирай");
+    static final PortraitText APPLY = t("Apply and play", "Приложи и играй");
     static final PortraitText PLAY = t("Play", "Играй");
     static final PortraitText COPYING = t("Copying the file… %1$s%%", "Копирам файла… %1$s%%");
     static final PortraitText INSTALLING = t("Installing… %1$s%%", "Инсталирам… %1$s%%");
     static final PortraitText UPDATING = t("Updating… %1$s%%", "Обновявам… %1$s%%");
-    static final PortraitText DONE = t("Ready.", "Готово.");
-    static final PortraitText OWN_STEAMODDED = t(
-            "Ready. You already have Steamodded in the mod folder, so it was left as it is.",
-            "Готово. Вече имаш Steamodded в папката за модове, затова остана както е.");
+    static final PortraitText OWN_STEAMODDED = t("Your own Steamodded stays as it is.", "Твоят Steamodded остава както е.");
     static final PortraitText FAILED = t("That did not work: %1$s", "Не се получи: %1$s");
     static final PortraitText NOT_BALATRO = t("%1$s is not Balatro.", "%1$s не е Balatro.");
     static final PortraitText OTHER_VERSION = t(

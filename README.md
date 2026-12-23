@@ -68,8 +68,8 @@ from it. Pick the row that matches you:
 
 | File | What it is | For |
 |---|---|---|
-| `balatro-portrait-launcher.apk` | the launcher app, with nothing of the game in it | Android |
-| `BalatroPortraitLauncher-windows.exe`, `-macos.zip`, `-linux` | the PC launcher, no Python needed | a PC |
+| `balatro-launcher.apk` | the launcher app, with nothing of the game in it | Android |
+| `BalatroLauncher-windows.exe`, `-macos.zip`, `-linux` | the PC launcher, no Python needed | a PC |
 | `Source code (zip)` | the build scripts and the portrait code, at this release | building it yourself |
 
 There is no APK with the game inside, and there will not be one: the game is not
@@ -79,15 +79,15 @@ ours to hand out. Yours is made from your own copy.
 
 ### 🚀 Launcher app on the phone
 
-1. Download `balatro-portrait-launcher.apk` from the
+1. Download `balatro-launcher.apk` from the
    [latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest) and open it.
 2. Choose where your saves live: in `Documents/Balatro` (Android 11 and newer, asks
    for access to all files) or inside the app.
-3. The launcher finds **Balatro from Google Play** by itself. With a **Steam copy**,
-   put `Balatro.exe` or `Balatro.love` in the phone's `Download` folder, or choose it
-   wherever it is.
+3. The launcher finds **Balatro from Google Play** by itself. A **Steam copy**
+   (`Balatro.exe` or `Balatro.love`) it finds anywhere on the phone or its SD card with
+   access to all files; without it Android shows no such file to an app, and you choose it.
 4. Pick what you want (Readabletro, the CRT effect, Steamodded, a save to bring
-   along), then **Install** and **Play**.
+   along), then **Install**. The game opens by itself.
 
 From then on the icon opens the game straight away. The launcher comes back after an
 update of this app or of Balatro, does its work with the same choices and goes on
@@ -97,7 +97,7 @@ into the game. To choose again, hold the Balatro icon and tap **Launcher**.
 
 ### 💻 Launcher on a PC
 
-Download `BalatroPortraitLauncher` for your system from the
+Download `BalatroLauncher` for your system from the
 [latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest), or run `python launcher.py` from the source.
 It finds Balatro in your Steam library, makes the APK and, when `adb` is there,
 installs it over USB. The first time it downloads its tools (about 250 MB).

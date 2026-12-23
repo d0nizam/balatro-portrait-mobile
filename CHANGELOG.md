@@ -9,7 +9,9 @@ On top of 1.0.8 of the original project.
 - **A launcher app for Android.** One APK without the game in it: it finds Balatro from
   Google Play on the phone, or takes a Steam copy (`Balatro.exe` or `Balatro.love`), and
   installs the portrait game with a tap. Readabletro, the CRT effect, Steamodded and a save
-  to bring along are chosen there. No PC, no Termux. Built with `python build.py --launcher`.
+  to bring along are chosen there, and the game opens as soon as it is installed. With access
+  to all files a Steam copy is found anywhere on the phone. No PC, no Termux. Built with
+  `python build.py --launcher`.
 - Holding the app icon opens the launcher, to change what was chosen.
 - **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page):
   finds Balatro on Steam, makes the APK, and installs it over USB.

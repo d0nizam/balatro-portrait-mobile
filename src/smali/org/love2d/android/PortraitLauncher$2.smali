@@ -38,13 +38,41 @@
 
 # virtual methods
 .method public onClick(Landroid/view/View;)V
-    .locals 1
+    .locals 3
 
     iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$2;->this$0:Lorg/love2d/android/PortraitLauncher;
 
-    const/4 v0, 0x1
+    new-instance v0, Landroid/content/Intent;
 
-    invoke-static {p1, v0}, Lorg/love2d/android/PortraitLauncher;->access$100(Lorg/love2d/android/PortraitLauncher;I)V
+    invoke-direct {v0}, Landroid/content/Intent;-><init>()V
+
+    iget-object v1, p0, Lorg/love2d/android/PortraitLauncher$2;->this$0:Lorg/love2d/android/PortraitLauncher;
+
+    const-string v2, "org.love2d.android.PortraitStorageGate"
+
+    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
+
+    move-result-object v0
+
+    const-string v1, "portrait_launcher"
+
+    const/4 v2, 0x1
+
+    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+
+    move-result-object v0
+
+    const-string v1, "allow_files"
+
+    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+
+    move-result-object v0
+
+    invoke-virtual {p1, v0}, Lorg/love2d/android/PortraitLauncher;->startActivity(Landroid/content/Intent;)V
+
+    iget-object p1, p0, Lorg/love2d/android/PortraitLauncher$2;->this$0:Lorg/love2d/android/PortraitLauncher;
+
+    invoke-virtual {p1}, Lorg/love2d/android/PortraitLauncher;->finish()V
 
     return-void
 .end method

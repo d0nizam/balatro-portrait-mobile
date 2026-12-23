@@ -30,7 +30,7 @@ jobs:
           mkdir -p balatro-mobile-maker
           apk=balatro-mobile-maker/discord-from-launcher.apk
           for tag in $(gh release list --limit 30 --json tagName --jq '.[].tagName'); do
-            gh release download "$tag" --pattern balatro-portrait-launcher.apk --output "$apk" --clobber || continue
+            gh release download "$tag" --pattern balatro-launcher.apk --output "$apk" --clobber || continue
             if unzip -l "$apk" | grep -q libdiscord_partner_sdk.so; then exit 0; fi
           done
           rm -f "$apk"
@@ -39,8 +39,8 @@ jobs:
         run: |
           python build.py --launcher
           mkdir -p dist
-          cp balatro-mobile-maker/balatro-portrait-launcher.apk dist/
-          unzip -l dist/balatro-portrait-launcher.apk | grep -q libdiscord_partner_sdk.so ||
+          cp balatro-mobile-maker/balatro-launcher.apk dist/
+          unzip -l dist/balatro-launcher.apk | grep -q libdiscord_partner_sdk.so ||
             echo "::warning::This launcher has no Discord inside"
 
       - uses: actions/upload-artifact@v4
@@ -81,9 +81,9 @@ jobs:
           python tools/pack_launcher.py
           mkdir -p out
           case "$SYSTEM" in
-            windows) mv dist/BalatroPortraitLauncher.exe out/BalatroPortraitLauncher-windows.exe ;;
-            macos) ditto -c -k --keepParent dist/BalatroPortraitLauncher.app out/BalatroPortraitLauncher-macos.zip ;;
-            linux) mv dist/BalatroPortraitLauncher out/BalatroPortraitLauncher-linux ;;
+            windows) mv dist/BalatroLauncher.exe out/BalatroLauncher-windows.exe ;;
+            macos) ditto -c -k --keepParent dist/BalatroLauncher.app out/BalatroLauncher-macos.zip ;;
+            linux) mv dist/BalatroLauncher out/BalatroLauncher-linux ;;
           esac
 
       - uses: actions/upload-artifact@v4

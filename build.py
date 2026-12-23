@@ -76,7 +76,7 @@ MOD_VERSION = _read_mod_version()
 CONFIG_FILE = ".buildconfig.json"
 CACHE_FILE  = ".build_cache.json"
 OFFICIAL_ANDROID_PACKAGE = "com.playstack.balatro.android"
-LAUNCHER_APK = "balatro-portrait-launcher.apk"
+LAUNCHER_APK = "balatro-launcher.apk"
 DEFAULT_BUILD_CONFIG = {
     # Legacy key name kept for saved .buildconfig.json files: "crt": True
     # means the CRT shader gets DISABLED (the user-facing flag is --disable-crt).
