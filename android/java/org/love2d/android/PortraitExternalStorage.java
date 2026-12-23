@@ -74,6 +74,10 @@ public final class PortraitExternalStorage {
 
     private static File sharedMods() { return new File(sharedRoot(), "ASET"); }
 
+    private static File backups(Context context) { return new File(saveRoot(context), "backups"); }
+
+    private static File sharedBackups() { return new File(sharedRoot(), "backups"); }
+
     public static boolean isSupported() { return Build.VERSION.SDK_INT >= 30; }
 
     public static boolean hasAccess() {
@@ -91,6 +95,9 @@ public final class PortraitExternalStorage {
         boolean own = !isLink(saves(context)) && lastPlayed(saves(context)) > 0;
         return own && lastPlayed(sharedSaves()) > 0 ? TWO_SAVES : MOVE;
     }
+
+    /** Everything of the player's is in Documents, and files/save has only the links to it. */
+    static boolean inDocuments(Context context) { return hasAccess() && state(context) == READY; }
 
     /** When a profile in this folder was last written, 0 without one. */
     private static long lastPlayed(File folder) {
@@ -122,13 +129,8 @@ public final class PortraitExternalStorage {
                 if (!own.delete()) throw new IOException("cannot remove " + own);
             } else if (own.isDirectory()) {
                 File loser = lastPlayed(own) > lastPlayed(stray) ? stray : own;
-                File backup = backupIn(new File(saveRoot(context), "backups"));
-                if (lastPlayed(loser) > 0) {
-                    mkdirs(backup.getParentFile());
-                    rename(loser, backup);
-                } else {
-                    deleteTree(loser);
-                }
+                if (lastPlayed(loser) > 0) copyTree(loser, freshBackup(context), false);
+                deleteTree(loser);
             }
             if (stray.isDirectory()) rename(stray, own);
         }
@@ -168,7 +170,7 @@ public final class PortraitExternalStorage {
             if (!isLink(own) && own.isDirectory()) {
                 if (lastPlayed(own) > 0 && lastPlayed(shared) > 0) {
                     File loser = useOwn ? shared : own;
-                    copyTree(loser, freshBackup(), false);
+                    copyTree(loser, freshBackup(context), false);
                     if (useOwn) deleteTree(shared);
                     if (useOwn) copyTree(own, shared, false);
                 } else {
@@ -196,15 +198,18 @@ public final class PortraitExternalStorage {
             link(ownMods, sharedMods());
         }
         mkdirs(modsFolder(context));
+
+        File ownBackups = backups(context);
+        if (ownBackups.isDirectory()) {
+            copyTree(ownBackups, sharedBackups(), true);
+            deleteTree(ownBackups);
+        }
         new File(context.getFilesDir(), DECLINED).delete();
     }
 
     /** A new folder for a save about to be replaced. */
-    static File freshBackup() {
-        return backupIn(new File(sharedRoot(), "backups"));
-    }
-
-    static File backupIn(File backups) {
+    static File freshBackup(Context context) {
+        File backups = hasAccess() ? sharedBackups() : backups(context);
         String day = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new Date());
         File folder = new File(backups, day);
         for (int n = 2; folder.exists(); n++) folder = new File(backups, day + "_" + n);

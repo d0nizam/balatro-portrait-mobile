@@ -2,8 +2,10 @@ package org.love2d.android;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -29,6 +31,8 @@ public class PortraitStorageGate extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean inSettings;
     private boolean started;
+    /** Something of the player's could not be put in its place. */
+    private boolean left;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -36,6 +40,7 @@ public class PortraitStorageGate extends Activity {
         try {
             PortraitExternalStorage.adopt(this);
         } catch (IOException e) {
+            left = true;
             failed(e);
         }
         next();
@@ -147,9 +152,25 @@ public class PortraitStorageGate extends Activity {
         Toast.makeText(this, PortraitText.MOVE_FAILED.get(error.getMessage()), Toast.LENGTH_LONG).show();
     }
 
+    /**
+     * LÖVE has the phone's file manager list files/save as a storage of its own. That is how a
+     * player without access to Documents gets to saves and mods; with them in Documents it
+     * would only be the same files a second time.
+     */
+    private void showOwnFolder(boolean show) {
+        try {
+            getPackageManager().setComponentEnabledSetting(new ComponentName(this, "org.love2d.android.LoveDocumentsProvider"),
+                    show ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP);
+        } catch (RuntimeException e) {
+            PortraitExternalStorage.warn("storage", e);
+        }
+    }
+
     private void open() {
         if (started) return;
         started = true;
+        showOwnFolder(left || !PortraitExternalStorage.inDocuments(this));
         boolean asked = getIntent().getBooleanExtra(LAUNCHER, false);
         String next = PortraitLauncher.wanted(this, asked) ? "PortraitLauncher" : "GameActivity";
         startActivity(new Intent().setClassName(this, "org.love2d.android." + next).putExtra(LAUNCHER, asked));

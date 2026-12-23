@@ -1334,43 +1334,19 @@
     return-void
 
     :cond_0
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
-
-    move-result v0
-
-    if-eqz v0, :cond_1
-
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->freshBackup()Ljava/io/File;
-
-    move-result-object v0
-
-    goto :goto_0
-
-    :cond_1
-    new-instance v0, Ljava/io/File;
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
-
-    move-result-object v1
-
-    const-string v2, "backups"
-
-    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->backupIn(Ljava/io/File;)Ljava/io/File;
-
-    move-result-object v0
-
-    :goto_0
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->saveFile()Ljava/io/File;
 
-    move-result-object v1
+    move-result-object v0
 
     invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->savesFolder(Landroid/content/Context;)Ljava/io/File;
 
+    move-result-object v1
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->freshBackup(Landroid/content/Context;)Ljava/io/File;
+
     move-result-object v2
 
-    invoke-static {v1, v2, v0}, Lorg/love2d/android/PortraitInstaller;->importSaves(Ljava/io/File;Ljava/io/File;Ljava/io/File;)V
+    invoke-static {v0, v1, v2}, Lorg/love2d/android/PortraitInstaller;->importSaves(Ljava/io/File;Ljava/io/File;Ljava/io/File;)V
 
     invoke-direct {p0}, Lorg/love2d/android/PortraitLauncher;->saveFile()Ljava/io/File;
 

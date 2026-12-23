@@ -115,8 +115,12 @@ public class AndroidTest {
         put("files/save/ASET/Mods/Steamodded/a.lua", "mod", 5);
         Environment.access = true;
         check("access given later: move", state(), PortraitExternalStorage.MOVE);
+        put("files/save/backups/before/1/profile.jkr", "replaced", 4);
+        check("until then a file manager needs the app's own folder", PortraitExternalStorage.inDocuments(app), false);
         PortraitExternalStorage.move(app, true);
         check("moved", state(), PortraitExternalStorage.READY);
+        check("nothing is left there but the links", PortraitExternalStorage.inDocuments(app) + Arrays.toString(sorted("files/save")), "true[ASET, game]");
+        check("backups went along", get("sdcard/Documents/Balatro/backups/before/1/profile.jkr"), "replaced");
         check("the save is in Documents", get(save + "1/profile.jkr"), "played");
         check("and LOVE finds it at its own path", get("files/save/game/1/profile.jkr"), "played");
         check("mods are under Documents/Balatro/ASET/Mods", get(mods + "Steamodded/a.lua"), "mod");
@@ -127,6 +131,7 @@ public class AndroidTest {
         check("access taken away: say so", state(), PortraitExternalStorage.LOST);
         PortraitExternalStorage.stayPrivate(app);
         check("played on without it: starts", state(), PortraitExternalStorage.READY);
+        check("and the app's own folder is there again", PortraitExternalStorage.inDocuments(app), false);
         check("with the older save", get("files/save/game/1/profile.jkr"), "played");
         check("Documents is untouched", get(save + "1/profile.jkr"), "a week later");
         put("files/save/game/1/profile.jkr", "separate", 13);
@@ -272,7 +277,7 @@ public class AndroidTest {
         put(save + "1/save.jkr", "a run", 1);
         put(save + "2/profile.jkr", "second", 1);
         File zip = new File(junk.getParentFile(), "takeout.zip");
-        PortraitInstaller.importSaves(zip, PortraitExternalStorage.savesFolder(app), PortraitExternalStorage.freshBackup());
+        PortraitInstaller.importSaves(zip, PortraitExternalStorage.savesFolder(app), PortraitExternalStorage.freshBackup(app));
         check("a Takeout save goes in", get(save + "1/profile.jkr") + "," + get(save + "1/meta.jkr"), "takeout,meta");
         check("without the old run", get(save + "1/save.jkr"), "-");
         check("other profiles stay", get(save + "2/profile.jkr"), "second");

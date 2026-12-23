@@ -25,6 +25,9 @@ folders are symlinks into `Documents/Balatro`; without it they are plain folders
 game runs the same. `Documents/Balatro` has `ASET/Mods` in it because that is what
 Balatro Mod Manager looks for in the folder it is given.
 
+LÖVE lists `files/save` in the phone's file manager as a storage of its own. The gate
+turns that off while everything is in Documents, and on again when it is not.
+
 `GameActivity.onCreate` calls `PortraitExternalStorage.guard()`: the recents screen can
 bring the game back without the gate, and when the access was taken away in between, the
 gate has to speak first.

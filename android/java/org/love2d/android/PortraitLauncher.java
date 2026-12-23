@@ -617,9 +617,7 @@ public class PortraitLauncher extends Activity {
 
     private void importSave() throws IOException {
         if (!saveChosen) return;
-        File backups = PortraitExternalStorage.hasAccess() ? PortraitExternalStorage.freshBackup()
-                : PortraitExternalStorage.backupIn(new File(PortraitExternalStorage.saveRoot(this), "backups"));
-        PortraitInstaller.importSaves(saveFile(), PortraitExternalStorage.savesFolder(this), backups);
+        PortraitInstaller.importSaves(saveFile(), PortraitExternalStorage.savesFolder(this), PortraitExternalStorage.freshBackup(this));
         saveFile().delete();
         saveChosen = false;
     }
