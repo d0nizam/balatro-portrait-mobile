@@ -148,6 +148,16 @@ set.language = "game" G.SETTINGS.language = "bg" fake() has("the game's language
 has("in the words of the Bulgarian translation", sent[1].state, "Готов за нова партия")
 G.SETTINGS.language = "en-us"
 
+-- A language the game has no names for takes them from the screen.
+set.language = "bg" fake() at(2, 1, game({selected_back = {effect = {center = {key = "b_red", name = "Red Deck"}}}}))
+G.P_CENTER_POOLS = {Stake = {{key = "stake_white", name = "White Chip"}}}
+G.jokers = {config = {card_limit = 5}, cards = {{config = {center = {key = "j_joker", set = "Joker"}}}}}
+localize = function(a) return type(a) == "table" and ({b_red = "Red Deck", stake_white = "White Stake", j_joker = "Joker", bl_hook = "The Hook"})[a.key] or "ERROR" end
+s = play(5)
+check("Bulgarian without its own names", s.large_text, "Тесте: Red Deck · Залог: White Stake · Жокери: Joker")
+has("and the blind's", s.details, "Анте 3 · The Hook")
+localize, G.jokers, G.P_CENTER_POOLS, set.language = nil, nil, nil, "game"
+
 -- The tab.
 local toggles, made = {}, nil
 create_toggle = function(a) toggles[#toggles + 1] = a return {n = "C", config = {}, nodes = {}} end
@@ -161,6 +171,13 @@ check("tab: fourth and last", #made.tabs == 4 and made.tabs[4].label, "Discord")
 check("tab: Game stays chosen", made.tabs[1].chosen, true)
 check("tab: create_tabs is put back", create_tabs, game_tabs)
 local tab = made.tabs[4].tab_definition_function()
+-- The font of the English game has no Cyrillic in it.
+G.LANG = {font = {FONT = {hasGlyphs = function(_, s) return not s:find("[\208-\209]") end}}}
+local shown
+create_option_cycle = function(a) shown = a.options return {n = "R", config = a, nodes = {}} end
+toggles = {} made.tabs[4].tab_definition_function()
+check("tab: a language in letters the font does not have", table.concat(shown, ", "), "Game language, Deutsch, English, Bulgarian")
+G.LANG = nil
 check("tab: root", tab.n, "ROOT") check("tab: 12 switches", #toggles, 12)
 for _, t in ipairs(toggles) do
     if type(D.settings()[t.ref_value]) ~= "boolean" then check("switch " .. tostring(t.label), t.ref_value, "a setting") end

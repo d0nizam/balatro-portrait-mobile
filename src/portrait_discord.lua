@@ -210,32 +210,33 @@ local function localized(...)
     if ok and type(value) == 'string' and value ~= '' and value ~= 'ERROR' then return value end
 end
 
--- The name the game gives a blind, Joker, deck or stake.
+-- The name the game gives a blind, Joker, deck or stake. In a language the game has no names
+-- for, as Bulgarian without a mod, it is the one on the screen.
 local function name_of(set, key)
     if not key then return nil end
     local code = language()
-    if code == game_language() then
-        local name = localized({type = 'name_text', set = set, key = key})
-        if name and name ~= key then return name end
-    else
+    if code ~= game_language() then
         local data = other_language(code)
         local entry = data and data.descriptions and data.descriptions[set] and data.descriptions[set][key]
         local name = entry and entry.name
         if type(name) == 'table' then name = name[1] end
         if type(name) == 'string' and name ~= '' then return name end
+        if code == 'en-us' and set == 'Blind' and text.blinds_en[key] then return text.blinds_en[key] end
     end
+    local name = localized({type = 'name_text', set = set, key = key})
+    if name and name ~= key then return name end
     return set == 'Blind' and text.blinds_en[key] or nil
 end
 
 local function challenge_name(key)
     local code = language()
-    if code == game_language() then
-        local name = localized(key, 'challenge_names')
-        return name ~= key and name or nil
+    if code ~= game_language() then
+        local data = other_language(code)
+        local names = data and data.misc and data.misc.challenge_names
+        if names and names[key] then return names[key] end
     end
-    local data = other_language(code)
-    local names = data and data.misc and data.misc.challenge_names
-    return names and names[key] or nil
+    local name = localized(key, 'challenge_names')
+    return name ~= key and name or nil
 end
 
 -- What the language switch offers: the game's own, then every language the game
@@ -439,10 +440,18 @@ local function switch(key, words, wide)
         ref_table = D.settings(), ref_value = key, callback = D.reset})
 end
 
+-- The option is drawn in the game's font, and English has no other alphabet in it.
+local LATIN = {bg = 'Bulgarian', ru = 'Russian', ja = 'Japanese', ko = 'Korean',
+    zh_CN = 'Chinese (Simplified)', zh_TW = 'Chinese (Traditional)'}
+
 local function tab_content()
     local names, keys = D.languages()
+    local font = G.LANG and G.LANG.font and G.LANG.font.FONT
     local current = 1
-    for i, key in ipairs(keys) do if key == D.settings().language then current = i end end
+    for i, key in ipairs(keys) do
+        if key == D.settings().language then current = i end
+        if font and not font:hasGlyphs(names[i]) then names[i] = LATIN[key] or key end
+    end
     local pairs_of = {
         {{'ante', label('ante')}, {'blind', label('blind')}},
         {{'score', label('score')}, {'money', label('money')}},
