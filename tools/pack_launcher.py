@@ -5,7 +5,7 @@
     python tools/pack_launcher.py
 
 PyInstaller packs for the system it runs on; .github/workflows/launcher.yml does it on
-all three. The program carries this repository and runs build.py from it, so the modules
+Windows and Linux. The program carries this repository and runs build.py from it, so the modules
 build.py and the tools import go in as well.
 """
 

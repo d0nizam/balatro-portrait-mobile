@@ -1,7 +1,7 @@
 name: Launchers
 
 # The two launchers, without anything of the game: the Android app and the PC program for
-# three systems, each tried on its own. On a published release they are added to it; run
+# Windows and Linux, each tried on its own. On a published release they are added to it; run
 # by hand or for a pull request, they are artifacts of the run.
 on:
   release:
@@ -68,11 +68,9 @@ jobs:
       matrix:
         include:
           - {os: windows-latest, name: windows}
-          - {os: macos-latest, name: macos}
-          - {os: ubuntu-latest, name: linux}
+          # Not the latest: the program asks for a system at least as new as the one it was packed on.
+          - {os: ubuntu-24.04, name: linux}
     runs-on: ${{ matrix.os }}
-    # GitHub is often out of Macs, and nobody has tried that one.
-    continue-on-error: ${{ matrix.name == 'macos' }}
     defaults:
       run:
         shell: bash
@@ -93,12 +91,10 @@ jobs:
           # From a made-up game to a whole APK and an IPA.
           case "$SYSTEM" in
             windows) python tests/packed_launcher_test.py dist/BalatroLauncher.exe pictures ;;
-            macos) python tests/packed_launcher_test.py dist/BalatroLauncher.app/Contents/MacOS/BalatroLauncher ;;
             linux) xvfb-run python tests/packed_launcher_test.py dist/BalatroLauncher ;;
           esac
           case "$SYSTEM" in
             windows) mv dist/BalatroLauncher.exe out/BalatroLauncher-windows.exe ;;
-            macos) ditto -c -k --keepParent dist/BalatroLauncher.app out/BalatroLauncher-macos.zip ;;
             linux) mv dist/BalatroLauncher out/BalatroLauncher-linux ;;
           esac
 
