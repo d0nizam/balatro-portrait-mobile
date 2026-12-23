@@ -7,7 +7,7 @@ Android and iPhone · three layouts · Steamodded mods · all of the game's lang
 
 [![Android](https://img.shields.io/badge/Android-balatro--launcher.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/balatro-launcher.apk)
 [![Windows](https://img.shields.io/badge/Windows-BalatroLauncher.exe-2b7de9?style=for-the-badge)](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-windows.exe)
-[![All files](https://img.shields.io/badge/macOS%20·%20Linux-all%20files-54646d?style=for-the-badge)](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-BalatroLauncher-54646d?style=for-the-badge)](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-linux)
 
 **[Install](#install) · [What you get](#what-you-get) · [Mods](#mods) · [Saves](#saves) · [Discord](#discord) · [Questions](#questions) · [For developers](#for-developers)**
 
@@ -57,7 +57,7 @@ After an update of the launcher or of Balatro it does its work by itself and goe
 
 ### On a computer
 
-1. Download the launcher: [Windows](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-windows.exe) · [macOS](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-macos.zip) · [Linux](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-linux)
+1. Download the launcher: [Windows](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-windows.exe) · [Linux](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest/download/BalatroLauncher-linux)
 2. Pick **Android** or **iPhone**. It has already found Balatro in your Steam library.
 3. **Make the APK** or **Make the IPA**. The folder with the finished file opens.
 
@@ -65,7 +65,8 @@ An APK you copy to the phone and open there. An IPA goes on as described [below]
 
 The first time it downloads its tools: about 250 MB for Android, 25 MB for iPhone. The
 programs are not signed, so Windows says it does not know the publisher: **More info → Run anyway**.
-The macOS one has not been tried on a Mac yet.
+On Linux allow the file to run first: `chmod +x BalatroLauncher-linux`. On a Mac the launcher
+starts [with Python](#for-developers); nobody has tried it there yet.
 
 ### iPhone
 
