@@ -39,7 +39,7 @@ from it. Pick the row that matches you:
 | | You have | Install this | Root | Mods | The official app |
 |:-:|---|---|:-:|:-:|---|
 | 🚀 | an Android phone with Balatro, from Google Play or a Steam file | [**Launcher app**](#-launcher-app-on-the-phone): Install, then Play | no | ✅ | stays; the portrait game is a separate app |
-| 💻 | a PC with Balatro on Steam | [**PC launcher**](#-launcher-on-a-pc): makes the game and puts it on the phone over USB | no | ✅ | not needed |
+| 💻 | a PC with Balatro on Steam | [**PC launcher**](#-launcher-on-a-pc): makes the APK for the phone | no | ✅ | not needed |
 | 🤖 | the same, and you like a terminal | [**build.py**](#-portrait-apk-built-on-a-pc) or [**Termux**](#-portrait-apk-built-on-the-phone) | no | ✅ | stays |
 | 🔓 | a rooted phone, and want to keep the official app | [**Zygisk module**](#-zygisk-module-root) | yes | ✅ (experimental) | is what you play, in portrait |
 | 🍎 | an iPhone or iPad, and a PC | [**IPA**](#-iphone-experimental) (experimental) | no | ✅ | not involved |
@@ -101,13 +101,11 @@ Download `BalatroLauncher` for your system from the
 [latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest), or run `python launcher.py` from the source.
 
 1. It finds Balatro in your Steam libraries, or in Downloads, Desktop and Documents.
-2. **Install on the phone** makes the APK, waits for the phone, installs it over USB and
-   opens the game there. The phone needs USB debugging on: Settings → About phone, tap
-   Build number seven times, then Developer options → USB debugging.
-3. No cable: **Show the APK**, copy the file to the phone and open it there.
+2. **Make the APK** makes it and shows you the file.
+3. Copy the file to the phone and open it there.
 
 The options are the same as in the app for the phone. The first time it downloads its
-tools, `adb` from Google among them (about 260 MB). The programs are not signed, so
+tools (about 250 MB). The programs are not signed, so
 Windows says it does not know the publisher: More info → Run anyway.
 
 ### 🤖 Portrait APK, built on a PC
@@ -136,10 +134,10 @@ or the `base.apk` of your Play Store copy.
 3. **Install** the APK on the phone, by USB:
 
    ```sh
-   python tools/phone.py
+   adb install balatro-mobile-maker/balatro-aligned-debugSigned.apk
    ```
 
-   or copy `balatro-mobile-maker/balatro-aligned-debugSigned.apk` to the phone and open it there.
+   or copy that file to the phone and open it there.
 
 <details>
 <summary><b>Build options</b></summary>

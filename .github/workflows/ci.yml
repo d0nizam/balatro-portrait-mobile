@@ -86,7 +86,7 @@ jobs:
           python-version: "3.12"
 
       - name: Compile build.py
-        run: python -m py_compile build.py launcher.py tools/patches.py tools/phone.py tools/launcher_payload.py tools/pack_launcher.py tools/discord_sdk.py android/compile.py
+        run: python -m py_compile build.py launcher.py tools/patches.py tools/launcher_payload.py tools/pack_launcher.py tools/discord_sdk.py android/compile.py
 
       - name: Patch tool and patches
         run: |

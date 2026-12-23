@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Balatro Launcher for the PC: build.py and tools/phone.py behind a window.
+"""Balatro Launcher for the PC: build.py behind a window.
 
     python launcher.py
 
-It finds your Balatro, makes the portrait APK from it, puts it on a phone over USB and
-opens the game there. The release files are this script packed with PyInstaller
-(tools/pack_launcher.py), with no Python needed; they keep their working files in
-~/BalatroPortrait.
+It finds your Balatro, makes the portrait APK from it and shows the file. The release
+files are this script packed with PyInstaller (tools/pack_launcher.py), with no Python
+needed; they keep their working files in ~/BalatroPortrait.
 """
 
 import glob
@@ -26,6 +25,7 @@ FROZEN = getattr(sys, "frozen", False)
 SOURCE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.join(os.path.expanduser("~"), "BalatroPortrait") if FROZEN else SOURCE
 SETTINGS = os.path.join(HOME, ".launcher.json")
+APK = os.path.join(HOME, "balatro-mobile-maker", "balatro-aligned-debugSigned.apk")
 
 # The Android launcher's colors (PortraitLauncher.java).
 BACKGROUND, CARD, TEXT, MUTED = "#1b2429", "#28343b", "#f0f4f6", "#aab8bf"
@@ -41,7 +41,7 @@ DISCORD = "Discord status: you turn it on in the game, Options > Settings > Disc
 NO_SAVE = "Bring a save: Steam's Balatro folder, or a zip from Google Takeout."
 MAKING = "Making the APK... The first time takes a few minutes."
 FAILED = "That did not work. The last lines below say why."
-READY = "The APK is ready. {} Without a cable: copy the file to the phone and open it there."
+READY = "The APK is ready. Copy it to the phone and open it there."
 STOP = "The APK is not ready yet. Stop and close?"
 
 
@@ -144,13 +144,22 @@ def kill(process):
         process.terminate()
 
 
+def show(path):
+    """The file, in the system's file manager."""
+    if os.name == "nt":
+        subprocess.Popen(["explorer", "/select,", path])
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", path])
+    else:
+        subprocess.Popen(["xdg-open", os.path.dirname(path)])
+
+
 class Window:
     def __init__(self, root):
         import tkinter as tk
         from tkinter import ttk
         import build
-        import phone
-        self.ttk, self.root, self.phone = ttk, root, phone
+        self.ttk, self.root = ttk, root
         self.settings = {"game": "", "save": "", "readabletro": True, "crt": True, "steamodded": True, **load()}
         if not os.path.isfile(self.settings["game"]):
             self.settings["game"] = find_game()
@@ -158,7 +167,6 @@ class Window:
             self.settings["save"] = ""
         self.program = program()
         self.process = None
-        self.waiting = False  # for a phone: everything can still be changed
 
         root.title("Balatro Launcher")
         root["background"] = BACKGROUND
@@ -199,11 +207,8 @@ class Window:
         self.message = self.label(page, 590, style="TLabel")
         self.bar = ttk.Progressbar(page, mode="indeterminate")
         self.line = self.label(page, 590, style="Muted.TLabel")
-        self.install = self.button(page, "", self.start, "Red.TButton")
-        self.after = ttk.Frame(page)
-        self.after.columnconfigure((0, 1), weight=1, uniform="half")
-        self.again = self.button(self.after, "Install on another phone", self.start)
-        self.show = self.button(self.after, "Show the APK", self.show_file)
+        self.make = self.button(page, "Make the APK", self.start, "Red.TButton")
+        self.show = self.button(page, "Show the APK", lambda: show(APK))
         self.log = tk.Text(page, width=1, height=7, wrap="word", state="disabled", relief="flat", font="TkFixedFont",
                            background=CARD, foreground=TEXT, padx=self.px(10), pady=self.px(8))
         self.refresh()
@@ -276,25 +281,21 @@ class Window:
         return self.ttk.Button(parent, text=text, command=action, style=style)
 
     def refresh(self):
-        busy = self.process is not None and not self.waiting
+        busy = self.process is not None
         game = self.settings["game"]
         self.game["text"], usable = look_at(game) if game else (NO_GAME, False)
         self.save["text"] = self.settings["save"] or NO_SAVE
         for control in self.pick:
             control.state(["disabled" if busy else "!disabled"])
-        wanted = self.wanted() if usable else None
-        made = usable and self.settings.get("made") == wanted and os.path.isfile(self.phone.APK)
-        installed = made and self.settings.get("installed") == wanted
-        self.install["text"] = "Apply and play" if self.settings.get("installed") else "Install on the phone"
-        self.place(self.install, usable and not installed and not busy and not (made and self.waiting), row=13, pady=(self.px(16), 0))
-        self.place(self.after, made and not busy, row=14, pady=(self.px(12), 0))
-        self.place(self.again, installed and not self.waiting, row=0, column=0, padx=(0, self.px(6)))
-        self.place(self.show, made, row=0, column=1 if installed and not self.waiting else 0,
-                   columnspan=1 if installed and not self.waiting else 2)
+        made = usable and self.settings.get("made") == self.wanted() and os.path.isfile(APK)
+        if made:
+            self.message["text"] = READY
+        self.place(self.make, usable and not made and not busy, row=13, pady=(self.px(16), 0))
+        self.place(self.show, made and not busy, row=14, pady=(self.px(12), 0))
         self.place(self.message, bool(self.message["text"]), row=10, pady=(self.px(14), 0))
-        self.place(self.bar, self.process is not None, row=11, pady=(self.px(8), 0))
+        self.place(self.bar, busy, row=11, pady=(self.px(8), 0))
         self.place(self.line, busy, row=12, pady=(self.px(6), 0))
-        if self.process:
+        if busy:
             self.bar.start(12)
         else:
             self.bar.stop()
@@ -315,8 +316,6 @@ class Window:
 
     def choose(self, **chosen):
         self.settings.update(chosen, **{key: value.get() for key, value in self.values.items()})
-        if self.waiting:
-            self.stop()
         self.message["text"] = ""
         self.log.grid_remove()
         self.refresh()
@@ -341,43 +340,33 @@ class Window:
     # -- work --
 
     def start(self):
-        """Make the APK when it is not there yet, then on to the phone."""
         self.log.grid_remove()
-        wanted = self.wanted()
-        if self.settings.get("made") == wanted and os.path.isfile(self.phone.APK):
-            self.to_phone()
-            return
-        game = stamp(self.settings["game"])
+        wanted, game = self.wanted(), stamp(self.settings["game"])
         if self.settings.get("extracted") != game:
             # Another copy of the game than last time: build.py takes its files out again.
             shutil.rmtree(os.path.join(HOME, "src", "resources"), ignore_errors=True)
 
+        store(self.settings)
+        self.message["text"] = MAKING
+        self.lines = []
+        self.process = subprocess.Popen(command(self.settings), cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, **hidden(),
+                                        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
+        output = queue.Queue()
+        threading.Thread(target=self.read, args=(self.process, output), daemon=True).start()
+        self.refresh()
+
         def finished(code):
+            self.process = None
             if code:
                 self.failed()
                 return
             self.settings.update(extracted=game, made=wanted)
             store(self.settings)
-            self.to_phone()
-
-        store(self.settings)
-        self.message["text"] = MAKING
-        self.run(command(self.settings), lambda text: self.line.configure(text=text), finished)
-
-    def to_phone(self):
-        def said(text):
-            waiting = text in (self.phone.CONNECT, self.phone.ALLOW)
-            self.message["text"] = READY.format(text) if text == self.phone.CONNECT else text
-            self.waiting = waiting
             self.refresh()
+            show(APK)
 
-        def finished(code):
-            if code == 0:
-                self.settings["save"] = ""  # it is on the phone; another APK need not bring it again
-                self.settings["made"] = self.settings["installed"] = self.wanted()
-                store(self.settings)
-
-        self.run([sys.executable, self.phone.__file__, self.phone.APK], said, finished)
+        self.poll(output, finished)
 
     def failed(self):
         self.message["text"] = FAILED
@@ -387,16 +376,7 @@ class Window:
         self.log.insert("end", "\n".join(self.lines))
         self.log["state"] = "disabled"
         self.log.see("end")
-
-    def run(self, parts, said, finished):
-        """Start a script; `said` gets its last line, as it changes."""
-        self.lines = []
-        self.process = subprocess.Popen(parts, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}, **hidden())
-        output = queue.Queue()
-        threading.Thread(target=self.read, args=(self.process, output), daemon=True).start()
         self.refresh()
-        self.poll(self.process, output, said, finished)
 
     @staticmethod
     def read(process, output):
@@ -408,43 +388,25 @@ class Window:
             output.put((clean(rest), False))  # a download redraws one line with \r
         output.put((process.wait(), None))
 
-    def poll(self, process, output, said, finished):
-        if process is not self.process:
-            return  # stopped
+    def poll(self, output, finished):
         while not output.empty():
             text, whole = output.get()
             if whole is None:
-                self.process, self.waiting = None, False
                 finished(text)
-                self.refresh()
                 return
             if text:
-                said(text)
+                self.line["text"] = text
                 if whole:
                     self.lines.append(text)
-        self.root.after(100, self.poll, process, output, said, finished)
-
-    def stop(self):
-        kill(self.process)
-        self.process, self.waiting = None, False
-
-    def show_file(self):
-        if os.name == "nt":
-            subprocess.Popen(["explorer", "/select,", self.phone.APK])
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", "-R", self.phone.APK])
-        else:
-            subprocess.Popen(["xdg-open", os.path.dirname(self.phone.APK)])
+        self.root.after(100, self.poll, output, finished)
 
     def close(self):
-        if self.process and not self.waiting:
+        if self.process:
             from tkinter import messagebox
             if not messagebox.askyesno("Balatro Launcher", STOP, parent=self.root):
                 return
-        if self.process:
-            self.stop()
-        if os.path.isfile(self.phone.ADB):
-            subprocess.Popen([self.phone.ADB, "kill-server"], **hidden())
+            if self.process:
+                kill(self.process)
         self.root.destroy()
 
 
@@ -460,7 +422,7 @@ def stand_in():
     sys.argv = sys.argv[1:]
     sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])))
     if os.name == "nt":
-        # It has no console to share, and Java and adb would each open one of their own.
+        # It has no console to share, and Java would open one of its own.
         class Popen(subprocess.Popen):
             def __init__(self, *args, **options):
                 super().__init__(*args, **{**hidden(), **options})

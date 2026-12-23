@@ -100,8 +100,6 @@ IS_TERMUX = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/
 if os.name == "nt":
     JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-windows-x64.zip"
     JDK_SHA256 = "bf27a5d6298c736af8daf5b8c883098e83291446e5766118d8a5ea6a2617195d"
-    ADB_URL    = "https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip"
-    ADB_SHA256 = "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d"
 elif platform.system() == "Darwin":
     if platform.machine() == "arm64":
         JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-macos-aarch64.tar.gz"
@@ -109,13 +107,9 @@ elif platform.system() == "Darwin":
     else:
         JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-macos-x64.tar.gz"
         JDK_SHA256 = "9b06efd99de047f2aba42ea0804854e51b69ed633e995730aef049adac62cb98"
-    ADB_URL    = "https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip"
-    ADB_SHA256 = "df21339b9371fef9b19264404338dc686f59a88a1dce634b963da344909001d6"
 else:
     JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-linux-x64.tar.gz"
     JDK_SHA256 = "f2a84ad31ebeaf3a26252dd86a4a8e1b74aefb6bfc8e55fd20190110d1353c0f"
-    ADB_URL    = "https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip"
-    ADB_SHA256 = "214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1"
 
 # Termux stays on 2.9.3: there apktool runs with an aapt2 of its own (below), and 3.x takes
 # other options for that and expects a newer aapt2 than the one there is for ARM.
@@ -157,7 +151,6 @@ R8_URL = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8
 TOOL_SHA256 = {
     R8_URL:       "204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8",
     JDK_URL:      JDK_SHA256,
-    ADB_URL:      ADB_SHA256,
     APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4" if IS_TERMUX else
                   "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423",
     SIGNER_URL:   "e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d619bba1d835",
@@ -1920,8 +1913,8 @@ def main():
         build_apk(profiler=BuildProfiler(), discord=cli.get("discord", True))
 
         print()
-        print("  Put it on a phone over USB and open it:")
-        print("    python tools/phone.py")
+        print("  Install on device:")
+        print("    adb install balatro-mobile-maker/balatro-aligned-debugSigned.apk")
 
     # ── Step 4 — iOS IPA (experimental) ────────────────────────────────────
     if build_ios:

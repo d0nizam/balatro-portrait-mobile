@@ -87,11 +87,11 @@ jobs:
           python -m pip install pyinstaller
           python tools/pack_launcher.py
           mkdir -p out
-          # From a made-up game to a whole APK, and on to waiting for a phone.
+          # From a made-up game to a whole APK.
           case "$SYSTEM" in
             windows)
               python -m pip install pillow
-              python tests/packed_launcher_test.py dist/BalatroLauncher.exe window.png ;;
+              python tests/packed_launcher_test.py dist/BalatroLauncher.exe pictures ;;
             macos) python tests/packed_launcher_test.py dist/BalatroLauncher.app/Contents/MacOS/BalatroLauncher ;;
             linux) xvfb-run python tests/packed_launcher_test.py dist/BalatroLauncher ;;
           esac
@@ -109,8 +109,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.name == 'windows'
         with:
-          name: window
-          path: window.png
+          name: pictures
+          path: pictures/
 
       - name: Add to the release
         if: github.event_name == 'release'

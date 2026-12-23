@@ -1,12 +1,11 @@
 """The PC launcher without its window: where it finds the game, what it hands to build.py,
-how it gets on with a phone, and what it packs.
+and what it packs.
 
     python tests/pc_launcher_test.py
 """
 
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
@@ -19,7 +18,6 @@ import fake_game  # noqa: E402
 import launcher  # noqa: E402
 import pack_launcher  # noqa: E402
 import patches  # noqa: E402
-import phone  # noqa: E402
 
 
 def check(name, got, want):
@@ -74,38 +72,6 @@ with tempfile.TemporaryDirectory() as home:
     check("a version it is not made for", launcher.look_at(copy)[1], False)
     patches.TESTED_VERSIONS = tested
 
-    # tools/phone.py against an adb that answers from a list: no phone, one that asks, a ready one.
-    if os.name != "nt":
-        with open(os.path.join(home, "adb"), "w") as f:
-            f.write("""#!/bin/sh
-cd "$(dirname "$0")"
-echo "$*" >> asked
-case "$*" in
-  devices) echo "List of devices attached"; sed -n 1p phones; sed -i 1d phones ;;
-  *install*) cat answer ;;
-  *) echo "Starting: Intent" ;;
-esac
-""")
-        os.chmod(os.path.join(home, "adb"), 0o755)
-
-        def install(answer):
-            with open(os.path.join(home, "phones"), "w") as f:
-                f.write("\nR5CT\tunauthorized\nR5CT\tdevice\n")
-            with open(os.path.join(home, "answer"), "w") as f:
-                f.write(answer)
-            done = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "phone.py"), copy], stdout=subprocess.PIPE,
-                                  env={**os.environ, "PATH": home + os.pathsep + os.environ["PATH"]})
-            return done.stdout.decode().splitlines(), done.returncode
-
-        check("onto the phone, and open", install("Performing Streamed Install\nSuccess\n"),
-              ([phone.CONNECT, phone.ALLOW, phone.INSTALLING, phone.OPEN], 0))
-        with open(os.path.join(home, "asked")) as f:
-            asked = f.read()
-        check("on that phone", f"-s R5CT install -r {copy}" in asked and "com.unofficial.balatro/org.love2d" in asked, True)
-        lines, code = install("adb: failed to install x.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures]\n")
-        check("the phone says no", (lines[-1], code), (phone.REFUSED["INSTALL_FAILED_UPDATE_INCOMPATIBLE"], 1))
-check("adb is pinned", len(build.TOOL_SHA256[build.ADB_URL]), 64)
-
 check("a download's line", launcher.clean(b"\r    [###---] 10%  1.0/9.0 MB\r    [####--] 43%  3.9/9.0 MB"), "43%  3.9/9.0 MB")
 check("any other line", launcher.clean(b"  [1/3] Resources already present.\r"), "[1/3] Resources already present.")
 
@@ -115,7 +81,7 @@ for name in ("build.py", "launcher.py", "termux-build.sh", *(n for n in pack_lau
         check(f"in English: {name}", re.findall("[\u0400-\u04ff]+", f.read()), [])
 
 names = pack_launcher.tracked()
-for needed in ("build.py", "tools/patches.py", "tools/phone.py", "patches/portrait/game.lua.patch", "src/portrait_config.lua",
+for needed in ("build.py", "tools/patches.py", "patches/portrait/game.lua.patch", "src/portrait_config.lua",
                "src/smali/org/love2d/android/PortraitStorageGate.smali", "android/res/xml/balatro_backup_rules.xml"):
     check(f"packed: {needed}", needed in names, True)
 modules = pack_launcher.imports(names)
