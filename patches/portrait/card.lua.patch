@@ -19,7 +19,7 @@
      end
  end
  
-@@ -4277,31 +4285,72 @@
+@@ -4277,31 +4285,75 @@
          local popup_direction = (self.children.buy_button or (self.area and self.area.config.view_deck) or (self.area and self.area.config.type == 'shop')) and 'cl' or 
                                  (self.T.y < G.CARD_H*0.8) and 'bm' or
                                  'tm'
@@ -47,7 +47,10 @@
 +            -- (#44). Tune it with PORTRAIT_CONFIG.tooltip_card_gap.
 +            local touch_gap = (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tooltip_card_gap) or 0.9
 +
-+            if card_cy > room_h * 0.55 then
++            -- A held card sways a little. Once on a side, the popup stays there until the
++            -- card is well past the line, or it jumps between the two on the line itself.
++            local side = self.children.h_popup and self.children.h_popup.alignment.type
++            if card_cy > room_h * (side == 'tm' and 0.53 or side == 'bm' and 0.57 or 0.55) then
 +                popup_direction = 'tm'
 +                offset_y_tm = (focused_ui and -0.15 or -0.2) - touch_gap
 +            else
@@ -103,7 +106,7 @@
  
  function Card:hover()
      self:juice_up(0.05, 0.03)
-@@ -4382,6 +4431,23 @@
+@@ -4382,6 +4434,23 @@
              self.tilt_var.my = ((0.5 + 0.5*self.ambient_tilt*math.sin(tilt_angle))*self.VT.h+self.VT.y+G.ROOM.T.y)*G.TILESIZE*G.TILESCALE
              self.tilt_var.amt = self.ambient_tilt*(0.5+math.cos(tilt_angle))*tilt_factor
          end
@@ -127,7 +130,7 @@
          --Any particles
          if self.children.particles then self.children.particles:draw() end
  
-@@ -4398,7 +4464,12 @@
+@@ -4398,7 +4467,12 @@
                  self.children.buy_button.states.visible = false
              end
          end
@@ -141,7 +144,7 @@
  
          if self.vortex then
              if self.facing == 'back' then 
-@@ -4564,10 +4635,18 @@
+@@ -4564,10 +4638,18 @@
              if k ~= 'focused_ui' and k ~= "front" and k ~= "back" and k ~= "soul_parts" and k ~= "center" and k ~= 'floating_sprite' and k~= "shadow" and k~= "use_button" and k ~= 'buy_button' and k ~= 'buy_and_use_button' and k~= "debuff" and k ~= 'price' and k~= 'particles' and k ~= 'h_popup' then v:draw() end
          end
  
@@ -161,7 +164,7 @@
          add_to_drawhash(self)
          self:draw_boundingrect()
      end
-@@ -4584,13 +4663,40 @@
+@@ -4584,13 +4666,40 @@
      if self.ability.consumeable or self.ability.set == 'Joker' or (self.area and self.area == G.pack_cards) then
          if self.highlighted and self.area and self.area.config.type ~= 'shop' then
              local x_off = (self.ability.consumeable and -0.1 or 0)

@@ -9,8 +9,7 @@ with an empty save. You can carry your unlocks and progression over from either:
   Shizuku), since that build backs its save up to Google Play Games Services.
 
 > **What transfers:** unlocks, stats, money, stake/deck progression (`profile.jkr`
-> and `meta.jkr`). An in-progress run is not carried over. The Zygisk path doesn't
-> need any of this; it runs on the official app and keeps that app's save.
+> and `meta.jkr`). An in-progress run is not carried over.
 
 > **Check the export before you build.** Takeout hands over the last snapshot
 > Play Games holds, not the save on your phone, and the two saved games are
@@ -18,9 +17,8 @@ with an empty save. You can carry your unlocks and progression over from either:
 > next to it is months old, which shows up as unlocks that look right and stats
 > that do not. Open the zip and compare the file dates under
 > `Google Play Games Services/Games/Balatro/Saved Games/` first. If the profile
-> one is stale, no amount of re-exporting will refresh it, and the routes below
-> are a file level copy (root) or the Zygisk module, which needs no transfer at
-> all. Reported by a player before the 1.0.0 reboot.
+> one is stale, no amount of re-exporting will refresh it, and what is left is a
+> file level copy (root). Reported by a player before the 1.0.0 reboot.
 
 ## Easiest: bake it into the build
 
@@ -36,8 +34,7 @@ python build.py --import-save takeout-XXXXXXXX-001.zip
 ```
 
 Run without the flag and the build asks anyway (it offers your detected desktop
-save). On Termux the helper prompts for a Takeout zip path. Install the APK,
-launch it, and your progress is on profile 1.
+save). Install the APK, launch it, and your progress is on profile 1.
 
 It only fills an **empty** profile, so it never overwrites a save you already
 have on the device.

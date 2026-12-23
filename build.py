@@ -3,10 +3,7 @@
 Balatro Portrait Mobile - Unified Build Script
 
 Handles everything: resource extraction, Game.love creation, and APK packaging.
-Runs on Windows, macOS, Linux, and Termux on Android. On Termux, use
-`bash termux-build.sh` for a PC-free build from the installed Play Store app;
-an ARM aapt2 is downloaded automatically, or a native apktool already in PATH
-is used as-is.
+Runs on Windows, macOS and Linux.
 
 Usage:
     python build.py [options]
@@ -89,14 +86,6 @@ WORKDIR  = os.path.abspath("balatro-mobile-maker")
 JDK_DIR  = os.path.join(WORKDIR, "jdk")
 JAVA_BIN = os.path.join(JDK_DIR, "bin", "java")  # resolved after JDK extraction
 
-# Termux (building directly on an Android phone): the downloaded desktop JDK
-# and the aapt binaries bundled inside the apktool jar are x86-64 only and
-# cannot run on ARM64 Android. Use Termux-native Java and an ARM64-compatible
-# apktool/aapt2 instead. Some Termux setups do not ship apktool in the official
-# repos; the build script validates the tools and prints actionable errors.
-#   pkg install python openjdk-17
-IS_TERMUX = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files/usr")
-
 if os.name == "nt":
     JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-windows-x64.zip"
     JDK_SHA256 = "bf27a5d6298c736af8daf5b8c883098e83291446e5766118d8a5ea6a2617195d"
@@ -111,21 +100,12 @@ else:
     JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-linux-x64.tar.gz"
     JDK_SHA256 = "f2a84ad31ebeaf3a26252dd86a4a8e1b74aefb6bfc8e55fd20190110d1353c0f"
 
-# Termux stays on 2.9.3: there apktool runs with an aapt2 of its own (below), and 3.x takes
-# other options for that and expects a newer aapt2 than the one there is for ARM.
-APKTOOL_VERSION = "2.9.3" if IS_TERMUX else "3.0.3"
-APKTOOL_URL    = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
-SIGNING_KEYSTORE = "portrait-debug.keystore"
+APKTOOL_URL    = "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar"
 SIGNER_URL     = "https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar"
 PATCH_URL      = "https://github.com/blake502/balatro-apk-maker/releases/download/Additional-Tools-1.0/Balatro-APK-Patch.zip"
 # The LMM base APK is rebuilt upstream without version-pinned URLs, so it cannot
 # be hash-pinned here. All version-pinned downloads above are SHA-256 verified.
 LOVELY_APK_URL = "https://lmm.shorty.systems/base.apk"
-
-# ReVanced's prebuilt native aapt2 binaries. The apktool jar only ships an
-# x86-64 aapt2, which cannot run on ARM Android, so when building on Termux we
-# point apktool at one of these via --use-aapt2. https://github.com/ReVanced/aapt2
-REVANCED_AAPT2_BASE = "https://github.com/ReVanced/aapt2/releases/download/v1.1.0/"
 
 # iOS (experimental): prebuilt unsigned LOVE iOS app shell from balatro-apk-maker.
 # Game.love is inserted into the .app, Info.plist is locked to portrait, and the
@@ -151,8 +131,7 @@ R8_URL = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8
 TOOL_SHA256 = {
     R8_URL:       "204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8",
     JDK_URL:      JDK_SHA256,
-    APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4" if IS_TERMUX else
-                  "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423",
+    APKTOOL_URL:  "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423",
     SIGNER_URL:   "e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d619bba1d835",
     PATCH_URL:    "efa47e113b15b2963a193ff6b988544f58e0dab26a75b439943d55dba0f5b489",
     IOS_BASE_URL: "1b7a060dc06f7d3ea54fd24f04ff9fcedde7a0e3539c96bfee175499b723f661",
@@ -403,32 +382,6 @@ def _download(url, dest, optional=False):
 # Step 1 — Resource extraction
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _find_installed_android_balatro_apk():
-    """Return the installed official Android base APK path when Termux can see it."""
-    if not IS_TERMUX:
-        return None
-
-    pm = "/system/bin/pm"
-    if not os.path.exists(pm):
-        return None
-
-    result = subprocess.run(
-        [pm, "path", OFFICIAL_ANDROID_PACKAGE],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        return None
-
-    for line in result.stdout.splitlines():
-        if line.startswith("package:") and line.endswith("/base.apk"):
-            path = line[len("package:"):].strip()
-            if os.path.exists(path):
-                return path
-    return None
-
-
 def _find_extracted_source_folder(game_files_dir, folder):
     """Find a desktop/LÖVE or official Android APK resource folder."""
     source_options = (
@@ -458,12 +411,6 @@ def setup_resources(balatro_path=None, allow_untested=False):
     script_dir      = os.path.dirname(os.path.abspath(__file__))
     game_files_dir  = os.path.join(script_dir, "game_original_files")
     src_dir         = os.path.join(script_dir, "src")
-
-    if not balatro_path:
-        balatro_path = _find_installed_android_balatro_apk()
-        if balatro_path:
-            print()
-            print("  Detected installed official Android Balatro - using its base APK.")
 
     if not balatro_path:
         print()
@@ -709,7 +656,7 @@ STEAMODDED_REPO = "Steamodded/smods"
 # The Steamodded release the headless suite was run against with this build
 # (tools/headless, --mods smods-...): what --steamodded bundles unless told
 # otherwise. 'latest' still fetches the newest, which may not be tested yet.
-STEAMODDED_TESTED = "26.1002.0"
+STEAMODDED_TESTED = "26.1223.0"
 
 
 def _steamodded_versions(limit=15):
@@ -891,19 +838,6 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
 
 def _setup_jdk():
     global JAVA_BIN
-    if IS_TERMUX:
-        java = shutil.which("java")
-        if not java:
-            print("  Java not found - installing Termux native OpenJDK 17 ...")
-            _termux_install_packages(["openjdk-17"])
-            java = shutil.which("java")
-            if not java:
-                print("  ERROR: openjdk-17 installed, but 'java' is still not in PATH.")
-                sys.exit(1)
-        JAVA_BIN = java
-        print(f"  Java (Termux native): {JAVA_BIN}")
-        return
-
     archive = os.path.join(WORKDIR, "openjdk.zip" if os.name == "nt" else "openjdk.tar.gz")
     if _download(JDK_URL, archive) and os.path.exists(JDK_DIR):
         shutil.rmtree(JDK_DIR)
@@ -938,174 +872,12 @@ def _setup_jdk():
     print(f"  Java: {JAVA_BIN}")
 
 
-def _termux_install_packages(packages):
-    pkg = shutil.which("pkg")
-    if not pkg:
-        print("  ERROR: Termux package manager 'pkg' was not found.")
-        print("  Install these packages manually, then rerun build.py:")
-        print(f"    pkg install {' '.join(packages)}")
-        sys.exit(1)
-    print(f"  Installing Termux packages: {' '.join(packages)}")
-    result = subprocess.run([pkg, "install", "-y"] + packages)
-    if result.returncode != 0:
-        print("  ERROR: Termux package install failed.")
-        print(f"    command: {pkg} install -y {' '.join(packages)}")
-        sys.exit(1)
-
-
-def _ensure_termux_command(command, package):
-    tool = shutil.which(command)
-    if tool:
-        return tool
-    _termux_install_packages([package])
-    tool = shutil.which(command)
-    if not tool:
-        print(f"  ERROR: '{command}' was not found after installing '{package}'.")
-        sys.exit(1)
-    return tool
-
-
-def _run_checked(command, cwd, label):
-    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
-    if result.returncode != 0:
-        print(f"  ERROR: {label} failed.")
-        print(f"    command: {' '.join(command)}")
-        if result.stdout:
-            print(f"  STDOUT:\n{result.stdout}")
-        if result.stderr:
-            print(f"  STDERR:\n{result.stderr}")
-        sys.exit(1)
-
-
 def _java(jar, args):
     result = subprocess.run([JAVA_BIN, "-jar", jar] + args, cwd=WORKDIR,
                             capture_output=True, text=True)
     if result.returncode != 0:
         print(f"  ERROR:\n{result.stderr}")
         sys.exit(1)
-
-
-def _setup_termux_aapt2():
-    """Download ReVanced's native ARM aapt2 and return its path. The apktool jar
-    only ships an x86-64 aapt2, which can't run on Android, so on Termux we hand
-    apktool a native aapt2 via --use-aapt2 -a. Only the build (`b`) step needs it."""
-    machine = platform.machine().lower()
-    asset = "aapt2-arm64-v8a" if machine in ("aarch64", "arm64") else "aapt2-armeabi-v7a"
-    dest = os.path.join(WORKDIR, asset)
-    _download(REVANCED_AAPT2_BASE + asset, dest)
-    try:
-        os.chmod(dest, 0o755)
-    except OSError:
-        pass
-    return dest
-
-
-def _ensure_debug_keystore(signer):
-    """The key inside uber-apk-signer, the one PC builds sign with. Android only
-    updates an app from the key it was installed with, and a key made here went
-    with this folder: the Termux command starts from a fresh clone, so every
-    rebuild came out as a conflicting package (#6). Converted to PKCS12, the format
-    Termux's apksigner has always been given here."""
-    keystore = os.path.join(WORKDIR, SIGNING_KEYSTORE)
-    if os.path.exists(keystore):
-        return keystore
-    keytool = shutil.which("keytool")
-    if not keytool:
-        print("  ERROR: keytool not found after Java setup.")
-        sys.exit(1)
-    embedded = os.path.join(WORKDIR, "uber-debug.keystore")
-    with zipfile.ZipFile(signer) as z, open(embedded, "wb") as f:
-        f.write(z.read("debug.keystore"))
-    _run_checked([
-        keytool,
-        "-importkeystore",
-        "-srckeystore", "uber-debug.keystore",
-        "-srcstorepass", "android",
-        "-srcalias", "androiddebugkey",
-        "-srckeypass", "android",
-        "-destkeystore", SIGNING_KEYSTORE,
-        "-deststoretype", "PKCS12",
-        "-deststorepass", "android",
-        "-destkeypass", "android",
-        "-noprompt",
-    ], WORKDIR, "debug keystore conversion")
-    return keystore
-
-
-def _sign_apk(signer):
-    if not IS_TERMUX:
-        _java(signer, ["-a", "balatro.apk"])
-        return
-
-    apksigner = _ensure_termux_command("apksigner", "apksigner")
-    _ensure_debug_keystore(signer)
-
-    aligned = os.path.join(WORKDIR, "balatro-aligned.apk")
-    signed = os.path.join(WORKDIR, "balatro-aligned-debugSigned.apk")
-    for path in (aligned, signed):
-        if os.path.exists(path):
-            os.remove(path)
-
-    sign_input = "balatro.apk"
-    zipalign = shutil.which("zipalign")
-    if zipalign:
-        _run_checked([
-            zipalign,
-            "-p",
-            "-f",
-            "4",
-            "balatro.apk",
-            "balatro-aligned.apk",
-        ], WORKDIR, "zipalign")
-        sign_input = "balatro-aligned.apk"
-    else:
-        print("  zipalign not found in Termux - signing APK without zipalign.")
-
-    _run_checked([
-        apksigner,
-        "sign",
-        "--ks", SIGNING_KEYSTORE,
-        "--ks-pass", "pass:android",
-        "--key-pass", "pass:android",
-        "--out", "balatro-aligned-debugSigned.apk",
-        sign_input,
-    ], WORKDIR, "apksigner")
-
-
-def _apktool(jar, args):
-    """Run apktool. The apktool jar's bundled aapt binaries are x86-64 only, so
-    on Termux/Android one of two known-good setups is used:
-
-      A) a Termux-native apktool already in PATH (e.g. rendiix/termux-apktool),
-         which ships its own ARM aapt — run as-is, no --use-aapt2 needed;
-      B) otherwise the bundled ibotpeaches apktool jar driven by Termux's native
-         Java, with ReVanced's ARM aapt2 (downloaded automatically) passed via
-         --use-aapt2 -a. This needs no manual apktool install at all.
-    """
-    if IS_TERMUX:
-        tool = shutil.which("apktool")
-        if tool:
-            # Setup A: native apktool brings its own ARM aapt; don't override it.
-            result = subprocess.run([tool] + list(args), cwd=WORKDIR,
-                                    capture_output=True, text=True)
-            if result.returncode != 0:
-                print("  ERROR: apktool failed.")
-                print(f"    command: {tool} {' '.join(args)}")
-                if result.stdout:
-                    print(f"  STDOUT:\n{result.stdout}")
-                if result.stderr:
-                    print(f"  STDERR:\n{result.stderr}")
-                sys.exit(1)
-            return
-
-        # Setup B: bundled apktool jar + downloaded ARM aapt2 (build step only).
-        termux_args = list(args)
-        if termux_args and termux_args[0] == "b":
-            aapt2 = _setup_termux_aapt2()
-            termux_args = ["b", "--use-aapt2", "-a", aapt2] + termux_args[1:]
-        _java(jar, termux_args)
-        return
-    _java(jar, args)
 
 
 def _patch_sdl_orientation(apk_out):
@@ -1466,9 +1238,6 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
         _setup_jdk()
 
     with p.step("Download tools"):
-        # apktool.jar is always fetched: on Termux it's the "setup B" fallback
-        # (bundled jar + ReVanced aapt2) when no native apktool is in PATH, and
-        # it's harmless if an in-PATH apktool ends up being used instead.
         downloads = [(APKTOOL_URL, apktool), (SIGNER_URL, signer),
                      (PATCH_URL, patch_zip), (apk_url, base_apk)]
         for url, dest in downloads:
@@ -1480,7 +1249,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
         if os.path.exists(apk_out):
             shutil.rmtree(apk_out)
         print("  Unpacking APK ...")
-        _apktool(apktool, ["d", "-o", "balatro-apk", apk_fn])
+        _java(apktool, ["d", "-o", "balatro-apk", apk_fn])
 
     with p.step("Patch manifest"):
         patch_dir = os.path.join(WORKDIR, "Balatro-APK-Patch")
@@ -1539,11 +1308,11 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
 
     with p.step("Repack APK"):
         print("  Repacking APK ...")
-        _apktool(apktool, ["b", "-o", "balatro.apk", "balatro-apk"])
+        _java(apktool, ["b", "-o", "balatro.apk", "balatro-apk"])
 
     with p.step("Sign APK"):
         print("  Signing APK ...")
-        _sign_apk(signer)
+        _java(signer, ["-a", "balatro.apk"])
 
     p.report()
     print(f"\n{'=' * 60}")
@@ -1666,13 +1435,12 @@ def build_ipa(profiler=None, lovely=True):
     p.report()
     size_mb = os.path.getsize(out_ipa) / 1_048_576
     print(f"\n{'=' * 60}")
-    print("  iOS build complete - EXPERIMENTAL (untested by maintainer)")
+    print("  iOS build complete - EXPERIMENTAL (not tried on a real iPhone)")
     print("  Mod loader: " + ("lovely (Steamodded can load)" if lovely else "none (vanilla)"))
     print(f"  IPA: {out_ipa}  ({size_mb:.2f} MB)")
     print(f"{'=' * 60}")
     print()
     print("  Sideload with Sideloadly or AltStore (signs with your Apple ID).")
-    print("  Lovely mod support is Android-only; the IPA is always vanilla.")
     print("  See docs/IOS.md for instructions - and please report results!")
 
 
@@ -1858,8 +1626,7 @@ def main():
             print()
             print("  3. iOS Build (EXPERIMENTAL)")
             print("     Also produces balatro-portrait.ipa for sideloading with")
-            print("     Sideloadly or AltStore. Untested by the maintainer -")
-            print("     feedback welcome. Lovely is not available on iOS.")
+            print("     Sideloadly or AltStore. Not tried on a real iPhone yet.")
             config["ios"] = _ask("     Build iOS .ipa?", default=DEFAULT_BUILD_CONFIG["ios"])
             print()
             with open(CONFIG_FILE, "w") as f:

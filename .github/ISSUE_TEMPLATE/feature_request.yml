@@ -20,7 +20,7 @@ body:
     attributes:
       label: Which build do you use?
       options:
-        - Rootless APK
-        - Termux phone build
-        - Zygisk module
-        - iOS sideload
+        - Launcher on the phone
+        - Launcher on a computer, Android
+        - Launcher on a computer, iPhone
+        - build.py

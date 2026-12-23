@@ -13,7 +13,6 @@ exclude_files = {
     "desktop_test/**",
     "balatro-mobile-maker/**",
     ".headless/**",
-    "zygisk/deps/**",
 }
 
 ignore = {

@@ -26,8 +26,6 @@
 
 .field private inSettings:Z
 
-.field private left:Z
-
 .field private started:Z
 
 .field private toSettings:Z
@@ -399,66 +397,55 @@
 
     iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->started:Z
 
-    iget-boolean v1, p0, Lorg/love2d/android/PortraitStorageGate;->left:Z
-
-    const/4 v2, 0x0
-
-    if-nez v1, :cond_2
-
     invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->inDocuments(Landroid/content/Context;)Z
 
     move-result v1
 
-    if-nez v1, :cond_1
+    xor-int/2addr v0, v1
 
-    goto :goto_0
-
-    :cond_1
-    const/4 v0, 0x0
-
-    :cond_2
-    :goto_0
     invoke-direct {p0, v0}, Lorg/love2d/android/PortraitStorageGate;->showOwnFolder(Z)V
 
     invoke-virtual {p0}, Lorg/love2d/android/PortraitStorageGate;->getIntent()Landroid/content/Intent;
 
     move-result-object v0
 
-    const-string v1, "portrait_launcher"
+    const/4 v1, 0x0
 
-    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
+    const-string v2, "portrait_launcher"
+
+    invoke-virtual {v0, v2, v1}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
 
     move-result v0
 
     invoke-static {p0, v0}, Lorg/love2d/android/PortraitLauncher;->wanted(Landroid/content/Context;Z)Z
 
-    move-result v2
+    move-result v1
 
-    if-eqz v2, :cond_3
+    if-eqz v1, :cond_1
 
-    const-string v2, "PortraitLauncher"
+    const-string v1, "PortraitLauncher"
 
-    goto :goto_1
+    goto :goto_0
 
-    :cond_3
-    const-string v2, "GameActivity"
+    :cond_1
+    const-string v1, "GameActivity"
 
-    :goto_1
+    :goto_0
     new-instance v3, Landroid/content/Intent;
 
     invoke-direct {v3}, Landroid/content/Intent;-><init>()V
 
     const-string v4, "org.love2d.android."
 
-    invoke-virtual {v4, v2}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v4, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v2
+    move-result-object v1
 
-    invoke-virtual {v3, p0, v2}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
+    invoke-virtual {v3, p0, v1}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
 
-    move-result-object v2
+    move-result-object v1
 
-    invoke-virtual {v2, v1, v0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+    invoke-virtual {v1, v2, v0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
 
     move-result-object v0
 
@@ -611,28 +598,11 @@
 
 # virtual methods
 .method protected onCreate(Landroid/os/Bundle;)V
-    .locals 3
+    .locals 2
 
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
 
-    const/4 v0, 0x1
-
-    :try_start_0
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->adopt(Landroid/content/Context;)V
-    :try_end_0
-    .catch Ljava/io/IOException; {:try_start_0 .. :try_end_0} :catch_0
-
-    goto :goto_0
-
-    :catch_0
-    move-exception v1
-
-    iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->left:Z
-
-    invoke-direct {p0, v1}, Lorg/love2d/android/PortraitStorageGate;->failed(Ljava/lang/Exception;)V
-
-    :goto_0
-    const/4 v1, 0x0
+    const/4 v0, 0x0
 
     if-nez p1, :cond_0
 
@@ -640,20 +610,17 @@
 
     move-result-object p1
 
-    const-string v2, "allow_files"
+    const-string v1, "allow_files"
 
-    invoke-virtual {p1, v2, v1}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
+    invoke-virtual {p1, v1, v0}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
 
     move-result p1
 
     if-eqz p1, :cond_0
 
-    goto :goto_1
+    const/4 v0, 0x1
 
     :cond_0
-    const/4 v0, 0x0
-
-    :goto_1
     iput-boolean v0, p0, Lorg/love2d/android/PortraitStorageGate;->toSettings:Z
 
     if-nez v0, :cond_1

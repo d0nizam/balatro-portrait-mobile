@@ -30,7 +30,7 @@ def check(name, got, want):
 
 def flags(**settings):
     """What build.py makes of the launcher's command."""
-    parts = launcher.command({"game": "Balatro.exe", "readabletro": True, "crt": True, "steamodded": False, **settings})
+    parts = launcher.command({"phone": "android", "game": "Balatro.exe", "readabletro": True, "crt": True, "steamodded": False, **settings})
     sys.argv = parts[1:]
     return build._parse_args()
 
@@ -40,6 +40,9 @@ plain = flags()
 check("nothing is left to ask", [plain[key] for key in ("crt", "readabletro", "ios")], [False, True, False])
 check("Discord is in it", plain.get("discord", True), True)
 check("the game", plain["balatro_path"], "Balatro.exe")
+check("an APK for Android", plain.get("skip_apk", False), False)
+iphone = flags(phone="iphone")
+check("an IPA for an iPhone", (iphone["ios"], iphone["skip_apk"]), (True, True))
 check("no mods unless chosen", plain.get("steamodded"), None)
 other = flags(readabletro=False, crt=False, steamodded=True, save="takeout.zip")
 check("the other choices", [other[key] for key in ("crt", "readabletro", "import_save")], [True, False, "takeout.zip"])
@@ -102,7 +105,7 @@ check("a download's line", launcher.clean(b"\r    [###---] 10%  1.0/9.0 MB\r    
 check("any other line", launcher.clean(b"  [1/3] Resources already present.\r"), "[1/3] Resources already present.")
 
 # The scripts speak English. The launcher on the phone has its texts in PortraitText.java.
-for name in ("build.py", "launcher.py", "termux-build.sh", *(n for n in pack_launcher.tracked() if re.match(r"tools/\w+\.py$", n))):
+for name in ("build.py", "launcher.py", *(n for n in pack_launcher.tracked() if re.match(r"tools/\w+\.py$", n))):
     with open(os.path.join(ROOT, name), encoding="utf-8") as f:
         check(f"in English: {name}", re.findall("[\u0400-\u04ff]+", f.read()), [])
 

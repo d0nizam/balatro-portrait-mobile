@@ -88,50 +88,7 @@
      }
      G.SAVE_MANAGER.thread:start(2)
      boot_timer('savemanager', 'shaders',0.4)
-@@ -134,7 +135,41 @@
-         local extension = string.sub(filename, -3)
-         if extension == '.fs' then
-             local shader_name = string.sub(filename, 1, -4)
--            self.SHADERS[shader_name] = love.graphics.newShader("resources/shaders/"..filename)
-+            -- Prefer injected portrait shader rules at runtime; fall back to
-+            -- bundled files for the normal build.py path. The Zygisk module
-+            -- ships only shaders it owns (Readabletro replacements) plus
-+            -- find/replace rules for the game's shaders, which are read from
-+            -- the installed APK here instead of being redistributed in the
-+            -- module. A rule's optional guard makes insertion-shaped patches
-+            -- idempotent (skip when the replacement is already in place);
-+            -- uncomment-shaped patches carry no guard on purpose, since their
-+            -- replacement text is a substring of the commented original.
-+            local shader_source
-+            local ok, portrait_shaders = pcall(require, "portrait_shaders")
-+            if ok and type(portrait_shaders) == "table" then
-+                if portrait_shaders.replace and portrait_shaders.replace[filename] then
-+                    shader_source = portrait_shaders.replace[filename]
-+                elseif portrait_shaders.patches and portrait_shaders.patches[filename] then
-+                    local src = love.filesystem.read("resources/shaders/"..filename)
-+                    if src then
-+                        src = src:gsub("\r\n", "\n")
-+                        for _, rule in ipairs(portrait_shaders.patches[filename]) do
-+                            if not (rule.guard and src:find(rule.guard, 1, true)) then
-+                                local s, e = src:find(rule.find, 1, true)
-+                                if s then
-+                                    src = src:sub(1, s - 1) .. rule.replace .. src:sub(e + 1)
-+                                end
-+                            end
-+                        end
-+                        shader_source = src
-+                    end
-+                end
-+            end
-+            if shader_source then
-+                self.SHADERS[shader_name] = love.graphics.newShader(shader_source)
-+            else
-+                self.SHADERS[shader_name] = love.graphics.newShader("resources/shaders/"..filename)
-+            end
-         end
-     end
- 
-@@ -157,7 +192,7 @@
+@@ -157,7 +158,7 @@
          self.SETTINGS.GRAPHICS.texture_scaling = self.SETTINGS.GRAPHICS.texture_scaling > 1 and 2 or 1
      end
  
@@ -140,7 +97,7 @@
  
      self.SETTINGS.QUEUED_CHANGE = {}
      self.SETTINGS.music_control = {desired_track = '', current_track = '', lerp = 1} 
-@@ -207,10 +242,11 @@
+@@ -207,10 +208,11 @@
      self.CURSOR.states.collide.can = false
      G.STAGE_OBJECT_INTERRUPT = false
  
@@ -155,7 +112,7 @@
      boot_timer('prep stage', 'splash prep',1)
      self:splash_screen()
      boot_timer('splash prep', 'end',1)
-@@ -218,13 +254,13 @@
+@@ -218,13 +220,13 @@
  
  function Game:init_item_prototypes()
      --Initialize all prototypes for units/items
@@ -171,7 +128,7 @@
          tag_uncommon =      {name = 'Uncommon Tag',     set = 'Tag', discovered = false, min_ante = nil, order = 1, config = {type = 'store_joker_create'}, pos = {x = 0,y = 0}},
          tag_rare =          {name = 'Rare Tag',         set = 'Tag', discovered = false, min_ante = nil, order = 2, config = {type = 'store_joker_create', odds = 3}, requires = 'j_blueprint', pos = {x = 1,y = 0}},
          tag_negative =      {name = 'Negative Tag',     set = 'Tag', discovered = false, min_ante = 2,   order = 3, config = {type = 'store_joker_modify', edition = 'negative', odds = 5}, requires = 'e_negative', pos = {x = 2, y = 0}},
-@@ -250,56 +286,56 @@
+@@ -250,56 +252,56 @@
          tag_orbital =       {name = 'Orbital Tag',      set = 'Tag', discovered = false, min_ante = 2,   order = 23, config = {type = 'immediate', levels = 3}, pos = {x = 5,y = 2}},
          tag_economy =       {name = 'Economy Tag',      set = 'Tag', discovered = false, min_ante = nil, order = 24, config = {type = 'immediate', max = 40}, pos = {x = 4,y = 3}},
      }
@@ -271,7 +228,7 @@
          H_2={name = "2 of Hearts",value = '2', suit = 'Hearts', pos = {x=0,y=0}},
          H_3={name = "3 of Hearts",value = '3', suit = 'Hearts', pos = {x=1,y=0}},
          H_4={name = "4 of Hearts",value = '4', suit = 'Hearts', pos = {x=2,y=0}},
-@@ -354,179 +390,181 @@
+@@ -354,179 +356,181 @@
          S_A={name = "Ace of Spades",value = 'Ace', suit = 'Spades', pos = {x=12,y=3}},
      }
  
@@ -614,7 +571,7 @@
  
          --All Consumeables
  
-@@ -585,64 +623,64 @@
+@@ -585,64 +589,64 @@
          c_trance=           {order = 14,   discovered = false, cost = 4, consumeable = true, name = "Trance", pos = {x=3,y=5}, set = "Spectral", config = {extra = 'Blue', max_highlighted = 1}},
          c_medium=           {order = 15,   discovered = false, cost = 4, consumeable = true, name = "Medium", pos = {x=4,y=5}, set = "Spectral", config = {extra = 'Purple', max_highlighted = 1}},
          c_cryptid=          {order = 16,   discovered = false, cost = 4, consumeable = true, name = "Cryptid", pos = {x=5,y=5}, set = "Spectral", config = {extra = 2, max_highlighted = 1}},
@@ -730,7 +687,7 @@
  
          
          --All enhanced card types here
-@@ -727,29 +765,23 @@
+@@ -727,29 +731,23 @@
  
      self.P_LOCKED = {}
  
@@ -767,7 +724,7 @@
          if not v.wip and not v.demo then 
              if TESTHELPER_unlocks then v.unlocked = true; v.discovered = true;v.alerted = true end --REMOVE THIS
              if not v.unlocked and (string.find(k, '^j_') or string.find(k, '^b_') or string.find(k, '^v_')) and meta.unlocked[k] then 
-@@ -770,11 +802,6 @@
+@@ -770,11 +768,6 @@
      table.sort(self.P_LOCKED, function (a, b) return not a.order or not b.order or a.order < b.order end)
  
      for k, v in pairs(self.P_BLINDS) do
@@ -779,7 +736,7 @@
          v.key = k
          if not v.wip and not v.demo then 
              if TESTHELPER_unlocks then v.discovered = true; v.alerted = true  end --REMOVE THIS
-@@ -789,9 +816,6 @@
+@@ -789,9 +782,6 @@
          end
      end
      for k, v in pairs(self.P_TAGS) do
@@ -789,7 +746,7 @@
          v.key = k
          if not v.wip and not v.demo then 
              if TESTHELPER_unlocks then v.discovered = true; v.alerted = true  end --REMOVE THIS
-@@ -822,9 +846,6 @@
+@@ -822,9 +812,6 @@
          end
      end
      for k, v in pairs(self.P_STAKES) do
@@ -799,7 +756,7 @@
          v.key = k
          table.insert(self.P_CENTER_POOLS['Stake'], v)
      end
-@@ -841,8 +862,6 @@
+@@ -841,8 +828,6 @@
          end
      end
  
@@ -808,7 +765,7 @@
      table.sort(self.P_CENTER_POOLS["Joker"], function (a, b) return a.order < b.order end)
      table.sort(self.P_CENTER_POOLS["Tarot"], function (a, b) return a.order < b.order end)
      table.sort(self.P_CENTER_POOLS["Planet"], function (a, b) return a.order < b.order end)
-@@ -864,17 +883,72 @@
+@@ -864,17 +849,72 @@
  
  function Game:load_profile(_profile)
      if not G.PROFILES[_profile] then _profile = 1 end
@@ -887,7 +844,7 @@
      local recursive_init 
      recursive_init = function(t1, t2) 
          for k, v in pairs(t1) do
-@@ -886,10 +960,7 @@
+@@ -886,10 +926,7 @@
          end
      end
  
@@ -899,7 +856,7 @@
  end
  
  function Game:set_language()
-@@ -916,7 +987,7 @@
+@@ -916,7 +953,7 @@
              ['id'] = {font = 1, label = "Bahasa Indonesia", key = 'id', beta = true, button = "Umpan Balik Bahasa", warning = {'Bahasa ini masih dalam tahap Beta. Untuk membantu','kami meningkatkannya, silakan klik tombol umpan balik.', "Klik lagi untuk mengonfirmasi"}},
              ['it'] = {font = 1, label = "Italiano", key = 'it', beta = nil, button = "Feedback traduzione", warning = {'Questa traduzione è ancora in Beta. Per','aiutarci a migliorarla, clicca il tasto feedback', "Fai clic di nuovo per confermare"}},
              ['ja'] = {font = 5, label = "日本語", key = 'ja', beta = nil, button = "提案する", warning = {'この翻訳は現在ベータ版です。提案があった場合、','ボタンをクリックしてください。', "もう一度クリックして確認"}},
@@ -908,7 +865,7 @@
              ['nl'] = {font = 1, label = "Nederlands", key = 'nl', beta = nil, button = "Taal suggesties", warning = {'Deze taal is nog in de Beta fase. Help ons het te ','verbeteren door op de suggestie knop te klikken.', "Klik opnieuw om te bevestigen"}},
              ['pl'] = {font = 1, label = "Polski", key = 'pl', beta = nil, button = "Wyślij uwagi do tłumaczenia", warning = {'Polska wersja językowa jest w fazie Beta. By pomóc nam poprawić',' jakość tłumaczenia, kliknij przycisk i podziel się swoją opinią i uwagami.', "Kliknij ponownie, aby potwierdzić"}},
              ['pt_BR'] = {font = 1, label = "Português", key = 'pt_BR', beta = nil, button = "Feedback de Tradução", warning = {'Esta tradução ainda está em Beta. Se quiser nos ajudar','a melhorá-la, clique no botão de feedback por favor', "Clique novamente para confirmar"}},
-@@ -935,8 +1006,8 @@
+@@ -935,8 +972,8 @@
          --load the font and set filter
          self.FONTS = {
              {file = "resources/fonts/m6x11plus.ttf", render_scale = self.TILESIZE*10, TEXT_HEIGHT_SCALE = 0.83, TEXT_OFFSET = {x=10,y=-20}, FONTSCALE = 0.1, squish = 1, DESCSCALE = 1},
@@ -919,7 +876,7 @@
              {file = "resources/fonts/NotoSansKR-Bold.ttf", render_scale = self.TILESIZE*7, TEXT_HEIGHT_SCALE = 0.8, TEXT_OFFSET = {x=0,y=-20}, FONTSCALE = 0.12, squish = 1, DESCSCALE = 1},
              {file = "resources/fonts/NotoSansJP-Bold.ttf", render_scale = self.TILESIZE*7, TEXT_HEIGHT_SCALE = 0.8, TEXT_OFFSET = {x=0,y=-20}, FONTSCALE = 0.12, squish = 1, DESCSCALE = 1},
              {file = "resources/fonts/NotoSans-Bold.ttf", render_scale = self.TILESIZE*7, TEXT_HEIGHT_SCALE = 0.65, TEXT_OFFSET = {x=0,y=-40}, FONTSCALE = 0.12, squish = 1, DESCSCALE = 1},
-@@ -1089,12 +1160,12 @@
+@@ -1089,12 +1126,12 @@
  
  function Game:init_window(reset)
      --Initialize the window
@@ -935,7 +892,7 @@
      }
      self.window_prev = {
          orig_scale = self.TILESCALE,
-@@ -1119,12 +1190,16 @@
+@@ -1119,12 +1156,16 @@
          if self.blind_select then self.blind_select:remove(); self.blind_select = nil end
          if self.booster_pack then self.booster_pack:remove(); self.booster_pack = nil end
          if self.MAIN_MENU_UI then self.MAIN_MENU_UI:remove(); self.MAIN_MENU_UI = nil end
@@ -952,7 +909,7 @@
          if self.HUD_blind then self.HUD_blind:remove(); self.HUD_blind = nil end
          if self.HUD_tags then
              for k, v in pairs(self.HUD_tags) do
-@@ -1156,132 +1231,34 @@
+@@ -1156,132 +1197,34 @@
      G.STATE = -1
  end
  
@@ -1101,7 +1058,7 @@
          type = 'save_notify',
          save_notify = card.key,
          profile_num = G.SETTINGS.profile
-@@ -1293,8 +1270,6 @@
+@@ -1293,8 +1236,6 @@
      G.FILE_HANDLER = G.FILE_HANDLER or {}
      G.FILE_HANDLER.settings = true
      G.FILE_HANDLER.update_queued = true
@@ -1110,7 +1067,7 @@
  end
  
  function Game:save_metrics()
-@@ -1304,16 +1279,6 @@
+@@ -1304,16 +1245,6 @@
      G.FILE_HANDLER.update_queued = true
  end
  
@@ -1127,7 +1084,7 @@
  function Game:prep_stage(new_stage, new_state, new_game_obj)
      for k, v in pairs(self.CONTROLLER.locks) do
          self.CONTROLLER.locks[k] = nil
-@@ -1324,6 +1289,10 @@
+@@ -1324,6 +1255,10 @@
      self.STATE_COMPLETE = false
      self.SETTINGS.paused = false
  
@@ -1138,7 +1095,7 @@
      self.ROOM = Node{T={
          x = self.ROOM_PADDING_W,
          y = self.ROOM_PADDING_H,
-@@ -1458,7 +1427,7 @@
+@@ -1458,7 +1393,7 @@
      self:prep_stage(G.STAGES.MAIN_MENU, G.STATES.SPLASH, true)
      G.E_MANAGER:add_event(Event({
          func = (function()
@@ -1147,7 +1104,7 @@
              return true
          end)
        }))
-@@ -1509,8 +1478,11 @@
+@@ -1509,8 +1444,11 @@
                  SC.states.drag.can = false
                  SC.states.hover.can = false
                  SC.no_ui = true
@@ -1160,7 +1117,7 @@
                  play_sound('whoosh1', 0.7, 0.2)
                  play_sound('introPad1', 0.704, 0.6)
              return true;end)}))
-@@ -1572,7 +1544,6 @@
+@@ -1572,7 +1510,6 @@
                                      play_sound('whoosh_long',0.9, 0.7)
                                  end
                                  G.VIBRATION = G.VIBRATION + 0.1
@@ -1168,7 +1125,7 @@
                                  card:remove()
                                  return true
                              end
-@@ -1594,89 +1565,7 @@
+@@ -1594,89 +1531,7 @@
      }))
  end
  
@@ -1258,7 +1215,7 @@
      if change_context ~= 'splash' then 
          --Skip the timer to 14 seconds for all shaders that need it
          G.TIMERS.REAL = 12
-@@ -1690,15 +1579,7 @@
+@@ -1690,15 +1545,7 @@
      self:prep_stage(G.STAGES.MAIN_MENU, G.STATES.MENU, true)
      self.GAME.selected_back = Back(G.P_CENTERS.b_red)
  
@@ -1275,7 +1232,7 @@
  
      G.FUNCS.change_shadows{to_key = G.SETTINGS.GRAPHICS.shadows == 'On' and 1 or 2}
  
-@@ -1715,53 +1596,17 @@
+@@ -1715,53 +1562,17 @@
      local splash_args = {mid_flash = change_context == 'splash' and 1.6 or 0.}
      ease_value(splash_args, 'mid_flash', -(change_context == 'splash' and 1.6 or 0), nil, nil, nil, 4)
  
@@ -1331,7 +1288,7 @@
      --Display the unlocked decks and cards from the previous run
      G.E_MANAGER:add_event(Event({
          trigger = 'immediate',
-@@ -1782,10 +1627,14 @@
+@@ -1782,10 +1593,14 @@
          CAI.TITLE_TOP_W,CAI.TITLE_TOP_H,
          {card_limit = 1, type = 'title'})
  
@@ -1349,7 +1306,7 @@
          G.ASSET_ATLAS["balatro"], {x=0,y=0})
  
      G.SPLASH_LOGO:set_alignment({
-@@ -1801,8 +1650,12 @@
+@@ -1801,8 +1616,12 @@
      G.SPLASH_LOGO.dissolve_colours = {G.C.WHITE, G.C.WHITE}
      G.SPLASH_LOGO.dissolve = 1   
  
@@ -1363,7 +1320,7 @@
      self.title_top:emplace(replace_card)
  
      replace_card.states.visible = false
-@@ -1825,7 +1678,6 @@
+@@ -1825,7 +1644,6 @@
                  replace_card:start_materialize({G.C.WHITE,G.C.WHITE}, nil, 1.2)
              end
              G.VIBRATION = G.VIBRATION + 1
@@ -1371,7 +1328,7 @@
              return true
      end)}))
  
-@@ -1839,7 +1691,6 @@
+@@ -1839,7 +1657,6 @@
              play_sound('whoosh1', 0.4, 0.8)
              ease_value(G.SPLASH_LOGO, 'dissolve', -1, nil, nil, nil, change_context == 'splash' and 2.3 or 0.9)
              G.VIBRATION = G.VIBRATION + 1.5
@@ -1379,7 +1336,7 @@
              return true
      end)}))
  
-@@ -1891,8 +1742,6 @@
+@@ -1891,8 +1708,6 @@
          blocking = false,
          func = (function()
                  set_main_menu_UI()
@@ -1388,7 +1345,7 @@
                  return true
              end)
          }))
-@@ -1913,13 +1762,20 @@
+@@ -1913,13 +1728,20 @@
          end
        }))
  
@@ -1410,7 +1367,7 @@
      }
  end
  
-@@ -2247,19 +2103,16 @@
+@@ -2247,19 +2069,16 @@
      local selected_back = saveTable and saveTable.BACK.name or (args.challenge and args.challenge.deck and args.challenge.deck.type) or (self.GAME.viewed_back and self.GAME.viewed_back.name) or self.GAME.selected_back and self.GAME.selected_back.name or 'Red Deck'
      selected_back = get_deck_from_name(selected_back)
      self.GAME = saveTable and saveTable.GAME or self:init_game_object()
@@ -1434,7 +1391,7 @@
      G.C.UI_CHIPS[1], G.C.UI_CHIPS[2], G.C.UI_CHIPS[3], G.C.UI_CHIPS[4] = G.C.BLUE[1], G.C.BLUE[2], G.C.BLUE[3], G.C.BLUE[4]
      G.C.UI_MULT[1], G.C.UI_MULT[2], G.C.UI_MULT[3], G.C.UI_MULT[4] = G.C.RED[1], G.C.RED[2], G.C.RED[3], G.C.RED[4]
  
-@@ -2482,7 +2335,12 @@
+@@ -2482,7 +2301,12 @@
  
      set_screen_positions()
  
@@ -1448,7 +1405,7 @@
      G.SPLASH_BACK:set_alignment({
          major = G.play,
          type = 'cm',
-@@ -2611,15 +2469,44 @@
+@@ -2611,15 +2435,44 @@
      self.deck:hard_set_cards()
      
      self.HUD = UIBox{
@@ -1495,7 +1452,7 @@
      G.hand_text_area = {
          chips = self.HUD:get_UIE_by_ID('hand_chips'),
          mult = self.HUD:get_UIE_by_ID('hand_mult'),
-@@ -2652,6 +2539,8 @@
+@@ -2652,6 +2505,8 @@
      G.FUNCS.blind_chip_UI_scale(G.hand_text_area.blind_chips)
       
      self.HUD:recalculate()
@@ -1504,7 +1461,7 @@
  
      G.E_MANAGER:add_event(Event({
          trigger = 'immediate',
-@@ -2660,28 +2549,11 @@
+@@ -2660,28 +2515,11 @@
              return true
          end)
        }))
@@ -1535,7 +1492,7 @@
  
      G.MAJORS = 0
      G.MINORS = 0
-@@ -2716,7 +2588,6 @@
+@@ -2716,7 +2554,6 @@
  
  
      if G.SETTINGS.paused then dt = 0 end
@@ -1543,7 +1500,7 @@
  
          if G.STATE ~= G.ACC_state then G.ACC = 0 end
          G.ACC_state = G.STATE
-@@ -2758,7 +2629,7 @@
+@@ -2758,7 +2595,7 @@
                      }}, 
                      config = {
                          align = 'cm',
@@ -1552,7 +1509,7 @@
                          major = G.play,
                        }
                    }
-@@ -2786,17 +2657,7 @@
+@@ -2786,17 +2623,7 @@
          end
  
          if self.STATE == self.STATES.SHOP then 
@@ -1571,7 +1528,7 @@
          end
  
          if self.STATE == self.STATES.PLAY_TAROT then 
-@@ -2850,15 +2711,6 @@
+@@ -2850,15 +2677,6 @@
          if self.STATE == self.STATES.MENU then
              self:update_menu(dt)
          end
@@ -1587,7 +1544,7 @@
                      timer_checkpoint('states', 'update')
          --animate all animated objects
          remove_nils(self.ANIMATIONS)
-@@ -2915,160 +2767,68 @@
+@@ -2915,160 +2733,68 @@
              G.STEAM.send_control.last_sent_time = G.TIMERS.UPTIME
              G.STEAM.send_control.update_queued = false
          else
@@ -1778,7 +1735,7 @@
              G.FILE_HANDLER.progress = nil
              G.FILE_HANDLER.metrics = nil
              G.FILE_HANDLER.run = nil
-@@ -3101,10 +2861,6 @@
+@@ -3101,10 +2827,6 @@
  
      if not G.debug_UI_toggle then 
  
@@ -1789,7 +1746,7 @@
      for k, v in pairs(self.I.NODE) do
          if not v.parent then 
              love.graphics.push()
-@@ -3204,8 +2960,6 @@
+@@ -3204,8 +2926,6 @@
                      love.graphics.pop()
                  end
              end
@@ -1798,7 +1755,7 @@
          end
      end         
      if (self.OVERLAY_MENU) or (not self.F_HIDE_BG) then
-@@ -3283,19 +3037,19 @@
+@@ -3283,19 +3003,19 @@
  love.graphics.pop()
      
      love.graphics.setCanvas(G.AA_CANVAS)
@@ -1822,7 +1779,7 @@
          G.SHADERS['CRT']:send('crt_intensity', 0.16*G.SETTINGS.GRAPHICS.crt/100)
          G.SHADERS['CRT']:send('glitch_intensity', 0)--0.1*G.SETTINGS.GRAPHICS.crt/100 + (G.screenwipe_amt) + 1)
          G.SHADERS['CRT']:send('scanlines', G.CANVAS:getPixelHeight()*0.75/G.CANV_SCALE)
-@@ -3305,7 +3059,7 @@
+@@ -3305,7 +3025,7 @@
          love.graphics.setShader( G.SHADERS['CRT'])
          G.SETTINGS.GRAPHICS.crt = G.SETTINGS.GRAPHICS.crt/0.3
      end
@@ -1831,7 +1788,7 @@
          love.graphics.draw(self.CANVAS, 0, 0)
      love.graphics.pop()
  
-@@ -3321,20 +3075,12 @@
+@@ -3321,20 +3041,12 @@
  
      timer_checkpoint('canvas', 'draw')
  
@@ -1853,7 +1810,7 @@
          if G.check and G.SETTINGS.perf_mode then
              local section_h = 30
              local resolution = 60*section_h
-@@ -3370,7 +3116,7 @@
+@@ -3370,7 +3082,7 @@
  
  function Game:update_selecting_hand(dt)
      if not self.deck_preview and not G.OVERLAY_MENU and (
@@ -1862,7 +1819,7 @@
          G.CONTROLLER.held_buttons.triggerleft) then
          if self.buttons then
              self.buttons.states.visible = false
-@@ -3405,10 +3151,7 @@
+@@ -3405,10 +3117,7 @@
          }))
      end
      if not self.buttons and not self.deck_preview then
@@ -1874,7 +1831,7 @@
      end
      if self.buttons and not self.buttons.states.visible and not self.deck_preview then
          self.buttons.states.visible = true
-@@ -3433,6 +3176,18 @@
+@@ -3433,6 +3142,18 @@
  function Game:update_shop(dt)
      if not G.STATE_COMPLETE then
          stop_use()
@@ -1893,7 +1850,7 @@
          ease_background_colour_blind(G.STATES.SHOP)
          local shop_exists = not not G.shop
          G.shop = G.shop or UIBox{
-@@ -3441,7 +3196,8 @@
+@@ -3441,7 +3162,8 @@
          }
              G.E_MANAGER:add_event(Event({
                  func = function()
@@ -1903,7 +1860,7 @@
                      G.shop.alignment.offset.x = 0
                      G.E_MANAGER:add_event(Event({
                          trigger = 'after',
-@@ -3473,9 +3229,7 @@
+@@ -3473,9 +3195,7 @@
                                              G.shop_jokers:emplace(create_card_for_shop(G.shop_jokers))
                                          end
                                      end
@@ -1914,7 +1871,7 @@
                                      if G.load_shop_vouchers then 
                                          nosave_shop = true
                                          G.shop_vouchers:load(G.load_shop_vouchers)
-@@ -3646,7 +3400,9 @@
+@@ -3646,7 +3366,9 @@
                      definition = create_UIBox_blind_select(),
                      config = {align="bmi", offset = {x=0,y=G.ROOM.T.y + 29},major = G.hand, bond = 'Weak'}
                  }
@@ -1925,7 +1882,7 @@
                  G.ROOM.jiggle = G.ROOM.jiggle + 3
                  G.blind_select.alignment.offset.x = 0
                  G.CONTROLLER.lock_input = false
-@@ -3675,16 +3431,35 @@
+@@ -3675,16 +3397,35 @@
                  G.GAME.facing_blind = nil
                  save_run()
                  ease_background_colour_blind(G.STATES.ROUND_EVAL)
@@ -1964,7 +1921,7 @@
                          else
                              if math.abs(G.round_eval.T.y - G.round_eval.VT.y) < 3 then
                                      G.ROOM.jiggle = G.ROOM.jiggle + 3
-@@ -3990,23 +3765,3 @@
+@@ -3990,23 +3731,3 @@
  
  function Game:update_menu(dt)
  end

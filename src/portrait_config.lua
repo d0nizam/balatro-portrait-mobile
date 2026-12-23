@@ -1,7 +1,6 @@
 PORTRAIT_CONFIG = {
     -- Single source of truth for the mod version: build.py parses it from
-    -- here, and the Zygisk packaging refuses to ship a module.prop that
-    -- disagrees with it. Bump this, module.prop and the CHANGELOG together.
+    -- here. Bump this and the CHANGELOG together.
     version = "1.0.8-d0nizam.1",
     scale_factor = 0.63,
     hud_top_space = 13,
@@ -461,14 +460,6 @@ function portrait_diagnostics_report()
     add("Safe top (tiles)", top_ok and fmt(top) or "?")
     local trim_ok, trim = pcall(get_mobile_room_bottom_trim, os_name, top_ok and top or 0)
     add("Bottom trim (tiles)", trim_ok and fmt(trim) or "?")
-    local zygisk_ok, shaders = pcall(require, "portrait_shaders")
-    if zygisk_ok and type(shaders) == "table" then
-        local n = 0
-        if shaders.replace then for _ in pairs(shaders.replace) do n = n + 1 end end
-        add("Build", "zygisk (readabletro shaders: " .. n .. ")")
-    else
-        add("Build", "bundled (build.py)")
-    end
     if PORTRAIT_DISCORD then add("Discord", PORTRAIT_DISCORD.native.report()) end
     if love.timer and love.timer.getFPS then
         add("FPS", love.timer.getFPS())
@@ -995,12 +986,11 @@ PORTRAIT_LAYOUT_NAMES = {'Classic', 'One-Thumb', 'Focus'}
 PORTRAIT_FPS_NAMES = {'Screen', '60', '30'}
 PORTRAIT_FPS_CAPS = {false, 60, 30}
 
--- Options > Graphics > Orientation. Landscape is the game as it is on a PC. Only our APK can
--- turn: the Zygisk module (portrait_shaders is its own) holds the official app in portrait.
+-- Options > Graphics > Orientation. Landscape is the game as it is on a PC.
 PORTRAIT_SCREEN_NAMES = {'Portrait', 'Landscape'}
 
 function portrait_can_turn()
-    return love.system.getOS() == 'Android' and not package.loaded.portrait_shaders
+    return love.system.getOS() == 'Android'
 end
 
 function portrait_layout()

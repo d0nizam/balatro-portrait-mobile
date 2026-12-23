@@ -45,7 +45,7 @@ logcat*.txt
 # Headless test runner (tools/headless): engine copy, staging, output
 .headless/
 
-# Release staging (tools/make_release.py)
+# Packed launchers (tools/pack_launcher.py)
 dist/
 
 # Discord's SDK is not ours to hand out, and a discord-sdk.env has a key in it

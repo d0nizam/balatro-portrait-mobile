@@ -2,8 +2,8 @@
 
     python tests/packed_launcher_test.py dist/BalatroLauncher.exe [PICTURES]
 
-It opens the window, then makes a whole APK with the program standing in for Python, as the
-window does, from a made-up game. PICTURES is a folder for what the screen shows, on Windows.
+It opens the window, then makes a whole APK and an IPA with the program standing in for
+Python, as the window does, from a made-up game. PICTURES is a folder for what the screen shows, on Windows.
 It takes a home folder of its own.
 """
 
@@ -54,14 +54,17 @@ launcher.kill(window)
 window.wait()
 check("it brought the repository", os.path.isfile(os.path.join(work, "build.py")))
 
-build = start(os.path.join(work, "build.py"), "--no-ios", "--balatro", game, "--readabletro", "--keep-crt", "--force", "--steamodded")
-output = build.stdout.read().decode("utf-8", "replace")
-apk = os.path.join(work, os.path.relpath(launcher.BUILT, launcher.HOME))
-check("an APK", build.wait() == 0 and os.path.isfile(apk), output[-3000:])
+made = {}
+for phone, about in launcher.PHONES.items():
+    choices = {"phone": phone, "game": game, "readabletro": True, "crt": True, "steamodded": True}
+    build = start(os.path.join(work, "build.py"), *launcher.command(choices)[2:])
+    output = build.stdout.read().decode("utf-8", "replace")
+    made[phone] = os.path.join(work, os.path.relpath(about["built"], launcher.HOME))
+    check(f"an {about['file']}", build.wait() == 0 and os.path.isfile(made[phone]), output[-3000:])
 if os.name == "nt":
     folder = os.path.join(work, "APK")
     os.makedirs(folder)
-    os.replace(apk, os.path.join(folder, "Balatro.apk"))
+    os.replace(made["android"], os.path.join(folder, "Balatro.apk"))
     launcher.show(folder)
     time.sleep(8)
     picture("file.png")

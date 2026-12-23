@@ -112,30 +112,6 @@ public final class PortraitExternalStorage {
 
     public static long lastPlayedInDocuments() { return lastPlayed(sharedSaves()); }
 
-    /**
-     * Puts right what the first launchers did. LÖVE called the save folder app_process64 there,
-     * after the program that runs every Android app, so the game played beside its own folder and
-     * Documents stayed empty. Two saves are never mixed: with one in Documents too, state() has
-     * the player choose; otherwise the one played last stays and the other goes to backups.
-     */
-    public static void adopt(Context context) throws IOException {
-        File old = new File(saveRoot(context), "portrait_launcher");
-        if (old.isDirectory()) rename(old, launcher(context));
-        File own = saves(context);
-        for (String name : new String[] {"app_process64", "app_process32"}) {
-            File stray = new File(saveRoot(context), name);
-            if (!stray.isDirectory()) continue;
-            if (isLink(own)) {
-                if (!own.delete()) throw new IOException("cannot remove " + own);
-            } else if (own.isDirectory()) {
-                File loser = lastPlayed(own) > lastPlayed(stray) ? stray : own;
-                if (lastPlayed(loser) > 0) copyTree(loser, freshBackup(context), false);
-                deleteTree(loser);
-            }
-            if (stray.isDirectory()) rename(stray, own);
-        }
-    }
-
     private static void rename(File from, File to) throws IOException {
         if (!from.renameTo(to)) throw new IOException("cannot move " + from);
     }

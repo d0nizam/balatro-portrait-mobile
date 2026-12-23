@@ -30,50 +30,7 @@
      local new_colour_proto = self.C["SO_"..(self.SETTINGS.colourblind_option and 2 or 1)]
      self.C.SUITS.Hearts = new_colour_proto.Hearts
      self.C.SUITS.Diamonds = new_colour_proto.Diamonds
-@@ -130,7 +135,41 @@
-         local extension = string.sub(filename, -3)
-         if extension == '.fs' then
-             local shader_name = string.sub(filename, 1, -4)
--            self.SHADERS[shader_name] = love.graphics.newShader("resources/shaders/"..filename)
-+            -- Prefer injected portrait shader rules at runtime; fall back to
-+            -- bundled files for the normal build.py path. The Zygisk module
-+            -- ships only shaders it owns (Readabletro replacements) plus
-+            -- find/replace rules for the game's shaders, which are read from
-+            -- the installed APK here instead of being redistributed in the
-+            -- module. A rule's optional guard makes insertion-shaped patches
-+            -- idempotent (skip when the replacement is already in place);
-+            -- uncomment-shaped patches carry no guard on purpose, since their
-+            -- replacement text is a substring of the commented original.
-+            local shader_source
-+            local ok, portrait_shaders = pcall(require, "portrait_shaders")
-+            if ok and type(portrait_shaders) == "table" then
-+                if portrait_shaders.replace and portrait_shaders.replace[filename] then
-+                    shader_source = portrait_shaders.replace[filename]
-+                elseif portrait_shaders.patches and portrait_shaders.patches[filename] then
-+                    local src = love.filesystem.read("resources/shaders/"..filename)
-+                    if src then
-+                        src = src:gsub("\r\n", "\n")
-+                        for _, rule in ipairs(portrait_shaders.patches[filename]) do
-+                            if not (rule.guard and src:find(rule.guard, 1, true)) then
-+                                local s, e = src:find(rule.find, 1, true)
-+                                if s then
-+                                    src = src:sub(1, s - 1) .. rule.replace .. src:sub(e + 1)
-+                                end
-+                            end
-+                        end
-+                        shader_source = src
-+                    end
-+                end
-+            end
-+            if shader_source then
-+                self.SHADERS[shader_name] = love.graphics.newShader(shader_source)
-+            else
-+                self.SHADERS[shader_name] = love.graphics.newShader("resources/shaders/"..filename)
-+            end
-         end
-     end
- 
-@@ -1151,12 +1190,16 @@
+@@ -1151,12 +1156,16 @@
          if self.blind_select then self.blind_select:remove(); self.blind_select = nil end
          if self.booster_pack then self.booster_pack:remove(); self.booster_pack = nil end
          if self.MAIN_MENU_UI then self.MAIN_MENU_UI:remove(); self.MAIN_MENU_UI = nil end
@@ -90,7 +47,7 @@
          if self.HUD_blind then self.HUD_blind:remove(); self.HUD_blind = nil end
          if self.HUD_tags then
              for k, v in pairs(self.HUD_tags) do
-@@ -1246,6 +1289,10 @@
+@@ -1246,6 +1255,10 @@
      self.STATE_COMPLETE = false
      self.SETTINGS.paused = false
  
@@ -101,7 +58,7 @@
      self.ROOM = Node{T={
          x = self.ROOM_PADDING_W,
          y = self.ROOM_PADDING_H,
-@@ -1431,6 +1478,10 @@
+@@ -1431,6 +1444,10 @@
                  SC.states.drag.can = false
                  SC.states.hover.can = false
                  SC.no_ui = true
@@ -112,7 +69,7 @@
                  G.VIBRATION = G.VIBRATION + 2
                  play_sound('whoosh1', 0.7, 0.2)
                  play_sound('introPad1', 0.704, 0.6)
-@@ -1576,10 +1627,14 @@
+@@ -1576,10 +1593,14 @@
          CAI.TITLE_TOP_W,CAI.TITLE_TOP_H,
          {card_limit = 1, type = 'title'})
  
@@ -130,7 +87,7 @@
          G.ASSET_ATLAS["balatro"], {x=0,y=0})
  
      G.SPLASH_LOGO:set_alignment({
-@@ -1595,8 +1650,12 @@
+@@ -1595,8 +1616,12 @@
      G.SPLASH_LOGO.dissolve_colours = {G.C.WHITE, G.C.WHITE}
      G.SPLASH_LOGO.dissolve = 1   
  
@@ -144,7 +101,7 @@
      self.title_top:emplace(replace_card)
  
      replace_card.states.visible = false
-@@ -1703,13 +1762,20 @@
+@@ -1703,13 +1728,20 @@
          end
        }))
  
@@ -166,7 +123,7 @@
      }
  end
  
-@@ -2037,6 +2103,10 @@
+@@ -2037,6 +2069,10 @@
      local selected_back = saveTable and saveTable.BACK.name or (args.challenge and args.challenge.deck and args.challenge.deck.type) or (self.GAME.viewed_back and self.GAME.viewed_back.name) or self.GAME.selected_back and self.GAME.selected_back.name or 'Red Deck'
      selected_back = get_deck_from_name(selected_back)
      self.GAME = saveTable and saveTable.GAME or self:init_game_object()
@@ -177,7 +134,7 @@
      self.GAME.modifiers = self.GAME.modifiers or {}
      self.GAME.stake = args.stake or self.GAME.stake or 1
      self.GAME.STOP_USE = 0
-@@ -2265,7 +2335,12 @@
+@@ -2265,7 +2301,12 @@
  
      set_screen_positions()
  
@@ -191,7 +148,7 @@
      G.SPLASH_BACK:set_alignment({
          major = G.play,
          type = 'cm',
-@@ -2394,15 +2469,44 @@
+@@ -2394,15 +2435,44 @@
      self.deck:hard_set_cards()
      
      self.HUD = UIBox{
@@ -238,7 +195,7 @@
      G.hand_text_area = {
          chips = self.HUD:get_UIE_by_ID('hand_chips'),
          mult = self.HUD:get_UIE_by_ID('hand_mult'),
-@@ -2435,6 +2539,8 @@
+@@ -2435,6 +2505,8 @@
      G.FUNCS.blind_chip_UI_scale(G.hand_text_area.blind_chips)
       
      self.HUD:recalculate()
@@ -247,7 +204,7 @@
  
      G.E_MANAGER:add_event(Event({
          trigger = 'immediate',
-@@ -2931,9 +3037,10 @@
+@@ -2931,9 +3003,10 @@
  love.graphics.pop()
      
      love.graphics.setCanvas(G.AA_CANVAS)
@@ -259,7 +216,7 @@
          G.ARGS.eased_cursor_pos = G.ARGS.eased_cursor_pos or {x=G.CURSOR.T.x,y=G.CURSOR.T.y, sx = G.CONTROLLER.cursor_position.x, sy = G.CONTROLLER.cursor_position.y}
          G.screenwipe_amt = G.screenwipe_amt and (0.95*G.screenwipe_amt + 0.05*((self.screenwipe and 0.4 or self.screenglitch and 0.4) or 0)) or 1
          G.SETTINGS.GRAPHICS.crt = G.SETTINGS.GRAPHICS.crt*0.3
-@@ -3044,10 +3151,7 @@
+@@ -3044,10 +3117,7 @@
          }))
      end
      if not self.buttons and not self.deck_preview then
@@ -271,7 +228,7 @@
      end
      if self.buttons and not self.buttons.states.visible and not self.deck_preview then
          self.buttons.states.visible = true
-@@ -3072,6 +3176,18 @@
+@@ -3072,6 +3142,18 @@
  function Game:update_shop(dt)
      if not G.STATE_COMPLETE then
          stop_use()
@@ -290,7 +247,7 @@
          ease_background_colour_blind(G.STATES.SHOP)
          local shop_exists = not not G.shop
          G.shop = G.shop or UIBox{
-@@ -3080,7 +3196,8 @@
+@@ -3080,7 +3162,8 @@
          }
              G.E_MANAGER:add_event(Event({
                  func = function()
@@ -300,7 +257,7 @@
                      G.shop.alignment.offset.x = 0
                      G.E_MANAGER:add_event(Event({
                          trigger = 'after',
-@@ -3283,7 +3400,9 @@
+@@ -3283,7 +3366,9 @@
                      definition = create_UIBox_blind_select(),
                      config = {align="bmi", offset = {x=0,y=G.ROOM.T.y + 29},major = G.hand, bond = 'Weak'}
                  }
@@ -311,7 +268,7 @@
                  G.ROOM.jiggle = G.ROOM.jiggle + 3
                  G.blind_select.alignment.offset.x = 0
                  G.CONTROLLER.lock_input = false
-@@ -3312,16 +3431,35 @@
+@@ -3312,16 +3397,35 @@
                  G.GAME.facing_blind = nil
                  save_run()
                  ease_background_colour_blind(G.STATES.ROUND_EVAL)

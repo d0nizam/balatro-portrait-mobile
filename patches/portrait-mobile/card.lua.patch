@@ -73,7 +73,7 @@
              end
          end
          if self.ability.name == "Joker Stencil" then 
-@@ -4269,42 +4266,91 @@
+@@ -4269,42 +4266,94 @@
  
  function Card:move(dt)
      Moveable.move(self, dt)
@@ -122,7 +122,10 @@
 +            -- (#44). Tune it with PORTRAIT_CONFIG.tooltip_card_gap.
 +            local touch_gap = (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tooltip_card_gap) or 0.9
 +
-+            if card_cy > room_h * 0.55 then
++            -- A held card sways a little. Once on a side, the popup stays there until the
++            -- card is well past the line, or it jumps between the two on the line itself.
++            local side = self.children.h_popup and self.children.h_popup.alignment.type
++            if card_cy > room_h * (side == 'tm' and 0.53 or side == 'bm' and 0.57 or 0.55) then
 +                popup_direction = 'tm'
 +                offset_y_tm = (focused_ui and -0.15 or -0.2) - touch_gap
 +            else
@@ -178,7 +181,7 @@
  
  function Card:hover()
      self:juice_up(0.05, 0.03)
-@@ -4333,13 +4379,8 @@
+@@ -4333,13 +4382,8 @@
      Node.stop_hover(self)
  end
  
@@ -193,7 +196,7 @@
      local rot_amt = rot_amount and 0.4*(math.random()>0.5 and 1 or -1)*rot_amount or (math.random()>0.5 and 1 or -1)*0.16
      scale = scale and scale*0.4 or 0.11
      Moveable.juice_up(self, scale, rot_amt)
-@@ -4390,6 +4431,23 @@
+@@ -4390,6 +4434,23 @@
              self.tilt_var.my = ((0.5 + 0.5*self.ambient_tilt*math.sin(tilt_angle))*self.VT.h+self.VT.y+G.ROOM.T.y)*G.TILESIZE*G.TILESCALE
              self.tilt_var.amt = self.ambient_tilt*(0.5+math.cos(tilt_angle))*tilt_factor
          end
@@ -217,7 +220,7 @@
          --Any particles
          if self.children.particles then self.children.particles:draw() end
  
-@@ -4406,7 +4464,12 @@
+@@ -4406,7 +4467,12 @@
                  self.children.buy_button.states.visible = false
              end
          end
@@ -231,7 +234,7 @@
  
          if self.vortex then
              if self.facing == 'back' then 
-@@ -4447,7 +4510,7 @@
+@@ -4447,7 +4513,7 @@
              if self.ability.name == 'Invisible Joker' and (self.config.center.discovered or self.bypass_discovery_center) then
                  self.children.center:draw_shader('voucher', nil, self.ARGS.send_to_shader)
              end
@@ -240,7 +243,7 @@
              --If the card has any edition/seal, add that here
              if self.edition or self.seal or self.ability.eternal or self.ability.rental or self.ability.perishable or self.sticker or ((self.sticker_run and self.sticker_run ~= 'NONE') and G.SETTINGS.run_stake_stickers) or (self.ability.set == 'Spectral') or self.debuff or self.greyed or (self.ability.name == 'The Soul') or (self.ability.set == 'Voucher') or (self.ability.set == 'Booster') or self.config.center.soul_pos or self.config.center.demo then
                  
-@@ -4572,10 +4635,18 @@
+@@ -4572,10 +4638,18 @@
              if k ~= 'focused_ui' and k ~= "front" and k ~= "back" and k ~= "soul_parts" and k ~= "center" and k ~= 'floating_sprite' and k~= "shadow" and k~= "use_button" and k ~= 'buy_button' and k ~= 'buy_and_use_button' and k~= "debuff" and k ~= 'price' and k~= 'particles' and k ~= 'h_popup' then v:draw() end
          end
  
@@ -260,7 +263,7 @@
          add_to_drawhash(self)
          self:draw_boundingrect()
      end
-@@ -4592,13 +4663,40 @@
+@@ -4592,13 +4666,40 @@
      if self.ability.consumeable or self.ability.set == 'Joker' or (self.area and self.area == G.pack_cards) then
          if self.highlighted and self.area and self.area.config.type ~= 'shop' then
              local x_off = (self.ability.consumeable and -0.1 or 0)
@@ -305,7 +308,7 @@
                          {x=0,y=0.65},
                      parent =self}
              }
-@@ -4630,86 +4728,6 @@
+@@ -4630,86 +4731,6 @@
      end
  end
  
