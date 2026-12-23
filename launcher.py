@@ -25,7 +25,8 @@ FROZEN = getattr(sys, "frozen", False)
 SOURCE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.join(os.path.expanduser("~"), "BalatroPortrait") if FROZEN else SOURCE
 SETTINGS = os.path.join(HOME, ".launcher.json")
-APK = os.path.join(HOME, "balatro-mobile-maker", "balatro-aligned-debugSigned.apk")
+BUILT = os.path.join(HOME, "balatro-mobile-maker", "balatro-aligned-debugSigned.apk")
+APK = os.path.join(HOME, "APK", "Balatro.apk")  # alone in its folder, so there is nothing to look for
 
 # The Android launcher's colors (PortraitLauncher.java).
 BACKGROUND, CARD, TEXT, MUTED = "#1b2429", "#28343b", "#f0f4f6", "#aab8bf"
@@ -144,14 +145,12 @@ def kill(process):
         process.terminate()
 
 
-def show(path):
-    """The file, in the system's file manager."""
+def show(folder):
+    """In the system's file manager."""
     if os.name == "nt":
-        subprocess.Popen(["explorer", "/select,", path])
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", "-R", path])
+        os.startfile(folder)
     else:
-        subprocess.Popen(["xdg-open", os.path.dirname(path)])
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", folder])
 
 
 class Window:
@@ -208,7 +207,7 @@ class Window:
         self.bar = ttk.Progressbar(page, mode="indeterminate")
         self.line = self.label(page, 590, style="Muted.TLabel")
         self.make = self.button(page, "Make the APK", self.start, "Red.TButton")
-        self.show = self.button(page, "Show the APK", lambda: show(APK))
+        self.show = self.button(page, "Show the APK", lambda: show(os.path.dirname(APK)))
         self.log = tk.Text(page, width=1, height=7, wrap="word", state="disabled", relief="flat", font="TkFixedFont",
                            background=CARD, foreground=TEXT, padx=self.px(10), pady=self.px(8))
         self.refresh()
@@ -361,10 +360,12 @@ class Window:
             if code:
                 self.failed()
                 return
+            os.makedirs(os.path.dirname(APK), exist_ok=True)
+            os.replace(BUILT, APK)
             self.settings.update(extracted=game, made=wanted)
             store(self.settings)
             self.refresh()
-            show(APK)
+            show(os.path.dirname(APK))
 
         self.poll(output, finished)
 

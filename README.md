@@ -101,8 +101,8 @@ Download `BalatroLauncher` for your system from the
 [latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest), or run `python launcher.py` from the source.
 
 1. It finds Balatro in your Steam libraries, or in Downloads, Desktop and Documents.
-2. **Make the APK** makes it and shows you the file.
-3. Copy the file to the phone and open it there.
+2. **Make the APK** makes `Balatro.apk` and opens the folder it is in.
+3. Copy it to the phone and open it there.
 
 The options are the same as in the app for the phone. The first time it downloads its
 tools (about 250 MB). The programs are not signed, so
