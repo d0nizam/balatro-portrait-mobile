@@ -42,10 +42,11 @@ On top of 1.0.8 of the original project.
 - **The tutorial stays on the screen**: Jimbo, what he says and the buttons. Skip and
   Steamodded's version on the title screen no longer touch the edge.
 - **The Wheel's chance is not doubled with Steamodded** (#16).
-- **Mods with a lot of pictures no longer close the game.** Steamodded reads every picture of
-  every mod at the start and keeps it: 2 GB for Aura, 2.4 GB for Pokermon, twice that with
-  the copy LÖVE holds. On a phone the first 128 MB are read as before, the rest when a card
-  first shows them, and the ones not seen for longest go when those pass 192 MB.
+- **Mods with many large pictures no longer close the game.** The files are small, 25 MB for
+  Aura and 29 MB for Pokermon, but Steamodded unpacks every one at the start and keeps it:
+  2 GB and 2.4 GB of memory, twice that with the copy LÖVE holds. On a phone the first 128 MB
+  are read as before, the rest when a card first shows them, and the ones not seen for
+  longest go when those pass 192 MB.
 - **No more random crashes from LuaJIT with mods.** The LuaJIT of LÖVE 11.5 crashes when
   compiled code drops a table given `setmetatable(t, nil)`, as some mods do. The
   optimization at fault is off.
