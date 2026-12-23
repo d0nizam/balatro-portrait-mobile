@@ -1322,6 +1322,45 @@ local function lift_tutorial(ot)
   end
 end
 
+--Nothing of a tutorial may leave the screen. The bubble, the panel and the button
+--hang off the character, so whatever takes any of them past an edge (a step placed
+--too high, a lift with no room for it: Jimbo's head was cut off) moves the
+--character back by that much. Worked out from the step's own place every frame, so
+--a longer bubble or the next step starts afresh.
+local TUTORIAL_MARGIN = 0.3
+local function keep_tutorial_on_screen(ot)
+  local J = ot.Jimbo
+  local a, major = J and J.alignment, J and J.role and J.role.major
+  if not (a and a.offset and major and J.role.role_type == 'Minor') then return end
+  local own = J.portrait_place
+  if not own or own.offset ~= a.offset then
+    own = {x = a.offset.x, y = a.offset.y, offset = {x = a.offset.x, y = a.offset.y}}
+    J.portrait_place, a.offset = own, own.offset
+  end
+  J:align_to_major()
+
+  -- The whole of it, measured from the character.
+  local x1, y1, x2, y2 = 0, 0, J.T.w, J.T.h
+  for _, box in pairs({J.children.speech_bubble or false, J.children.button or false, ot.content or false}) do
+    local x, y, at = 0, 0, box
+    while at and at ~= J and at.role do
+      x, y, at = x + at.role.offset.x, y + at.role.offset.y, at.role.major
+    end
+    if box and at == J and not box.REMOVED then
+      x1, y1 = math.min(x1, x), math.min(y1, y)
+      x2, y2 = math.max(x2, x + box.T.w), math.max(y2, y + box.T.h)
+    end
+  end
+
+  local x = major.T.x + J.role.offset.x - (a.offset.x - own.x)
+  local y = major.T.y + J.role.offset.y - (a.offset.y - own.y)
+  local function shift(low, high, first, last) return math.max(first - low, math.min(0, last - high)) end
+  local dx = shift(x + x1, x + x2, TUTORIAL_MARGIN, G.ROOM.T.w - TUTORIAL_MARGIN)
+  local dy = shift(y + y1, y + y2, TUTORIAL_MARGIN, portrait_screen_bottom() - TUTORIAL_MARGIN)
+  a.offset.x, a.offset.y = own.x + dx, own.y + dy
+  J:align_to_major()
+end
+
 local portrait_game_update = Game.update
 function Game:update(dt)
   portrait_game_update(self, dt)
@@ -1329,6 +1368,7 @@ function Game:update(dt)
   if G.F_PORTRAIT and ot and not ot.REMOVED then
     stack_tutorial(ot)
     lift_tutorial(ot)
+    keep_tutorial_on_screen(ot)
   end
   if G.F_PORTRAIT and ot and not ot.REMOVED and not ot.portrait_covered and ot.UIRoot and G.ROOM and G.ROOM.T then
     ot.portrait_covered = true
@@ -1338,7 +1378,26 @@ function Game:update(dt)
       ot.UIRoot.config.minw = math.max(ot.T.w, G.ROOM.T.w + 4)
       ot:recalculate()
     end
+    -- The game's own holds Skip in a row as wide as the room: flush with the edge
+    -- of the screen, where the CRT curve took its end.
+    local row = ot.UIRoot.children[1]
+    if row and row.config.minw == G.ROOM.T.w then
+      row.config.minw = G.ROOM.T.w - 2*TUTORIAL_MARGIN
+      ot:recalculate()
+      ot.alignment.prev_type = nil
+    end
   end
+end
+
+--Steamodded adds its version to the title screen after the game has made it, and
+--the inset it gets with the menu came seconds later: until then its end was cut off.
+local portrait_main_menu = Game.main_menu
+function Game:main_menu(...)
+  portrait_main_menu(self, ...)
+  G.E_MANAGER:add_event(Event({blockable = false, blocking = false, func = function()
+    portrait_inset_title_labels()
+    return true
+  end}))
 end
 
 --Steamodded's badge is made 4.4 tiles wide and, to make room for it, eases the
@@ -1383,4 +1442,199 @@ local game_ease_value = ease_value
 function ease_value(ref_table, ...)
   if G.F_PORTRAIT and G.HUD and G.HUD.alignment and ref_table == G.HUD.alignment.offset then return end
   return game_ease_value(ref_table, ...)
+end
+
+--The flames over chips and mult come out of the top edge of their box: the game draws them for a
+--box 2 by 1 on a sprite 2.5 by 2.5, whose upper 1.5 is above the box. A lower box (0.6 to 0.82
+--here) left a gap under them, and they burned in mid-air. The picture goes down with the edge and
+--as wide as the box, inside a sprite that stays where it is; what falls below the box is cut off.
+local flame_handler = G.FUNCS.flame_handler
+G.FUNCS.flame_handler = function(e)
+  flame_handler(e)
+  local flame, box = e.config.object, e.parent
+  if not (G.F_PORTRAIT and flame and flame.atlas and flame.get_pos_pixel and flame.T.w > 0 and flame.T.h > 0 and box and box.T) then return end
+  local at = flame:get_pos_pixel() -- what the shader finds the picture by: x, y, w, h
+  flame.portrait_at = flame.portrait_at or {at[1], at[2], at[3]}
+  local x, y, w = unpack(flame.portrait_at)
+  local wide = math.max(1, math.min(1.2, box.T.w / (0.8 * flame.T.w)))
+  at[1], at[3] = (x + 0.5) / wide - 0.5, w * wide
+  at[2] = y + 0.4 - box.T.h / flame.T.h
+end
+
+--Turning the screen: through the main menu, which builds everything anew. A run goes on from
+--there with Continue. The menu waits until the phone has turned; one that does not turn within
+--three seconds stays as it was.
+G.FUNCS.change_portrait_screen = function(args)
+  local landscape = args.to_key == 2
+  G.SETTINGS.portrait_screen = args.to_key
+  G:save_settings()
+  if landscape ~= G.F_PORTRAIT then return end
+  local deadline
+  G.E_MANAGER:clear_queue()
+  G.FUNCS.wipe_on()
+  G.E_MANAGER:add_event(Event({no_delete = true, func = function()
+    G:delete_run()
+    G.portrait_turning = true
+    local _, _, flags = love.window.getMode()
+    flags.resizable = false
+    love.window.setMode(landscape and 1280 or 720, landscape and 720 or 1280, flags)
+    deadline = love.timer.getTime() + 3
+    return true
+  end}))
+  G.E_MANAGER:add_event(Event({no_delete = true, func = function()
+    local w, h = love.graphics.getDimensions()
+    local turned = (w > h) == landscape
+    if not turned and love.timer.getTime() < deadline then return false end
+    G.portrait_turning = nil
+    if turned then
+      G.F_PORTRAIT = not landscape
+    else
+      G.SETTINGS.portrait_screen = landscape and 1 or 2
+      G:save_settings()
+    end
+    G:main_menu()
+    G.FILE_HANDLER.force = true
+    return true
+  end}))
+  G.FUNCS.wipe_off()
+end
+
+-- ── Pictures of mods ───────────────────────────────────────────────────────
+-- Steamodded reads every picture of every mod at the start and keeps it. Aura's 201 come to
+-- 2 GB, twice that with the copy LÖVE holds, and Android closes the game. On a phone the
+-- first 128 MB are read as always; past them a picture is read when a card first shows it,
+-- and those not seen for longest go when the ones read that way pass 192 MB.
+
+local MB = 2^20
+local READ_AT_START, SMALL, KEPT, HUGE = 128 * MB, 1 * MB, 192 * MB, 32 * MB
+local at_start, kept, read, only_sizes = 0, {}, 0, false
+local graphics, image = love.graphics, love.image
+
+local function too_wide(w, h) return math.max(w, h) > graphics.getSystemLimits().texturesize end
+
+-- What a PNG says of itself: width and height, in pixels.
+local function png_size(file)
+  local head = file:getSize() > 24 and love.data.newDataView(file, 0, 24):getString() or ''
+  if head:sub(2, 4) ~= 'PNG' then return end
+  local function number(at) local a, b, c, d = head:byte(at, at + 3) return ((a * 256 + b) * 256 + c) * 256 + d end
+  return number(17), number(21)
+end
+
+-- Stands for a picture that is not read yet, with what Steamodded asks of one.
+local Picture = {}
+Picture.__index = Picture
+function Picture:getWidth() return self.w / self.settings.dpiscale end
+function Picture:getHeight() return self.h / self.settings.dpiscale end
+function Picture:getDimensions() return self:getWidth(), self:getHeight() end
+function Picture:setFilter(...) self.filter = {...} end
+function Picture:setMipmapFilter(...) self.mipmap_filter = {...} end
+
+function Picture:upload(data, scale)
+  local made = graphics.newImage(data, {mipmaps = self.settings.mipmaps, dpiscale = scale})
+  if self.filter then made:setFilter(unpack(self.filter)) end
+  if self.mipmap_filter then made:setMipmapFilter(unpack(self.mipmap_filter)) end
+  return made
+end
+
+function Picture:read()
+  local path, scale = self.path, self.settings.dpiscale
+  local small = path:gsub('/2x/', '/1x/')
+  if scale == 2 and (self.w * self.h * 4 > HUGE or too_wide(self.w, self.h)) and NFS.getInfo(small) then
+    path, scale = small, 1
+  end
+  local data = image.newImageData(NFS.newFileData(path))
+  self.bytes = data:getWidth() * data:getHeight() * 4
+  self.image = self:upload(data, scale)
+end
+
+function Picture:get()
+  self.seen = G.FRAMES.DRAW
+  if not self.image then
+    self:read()
+    kept[#kept + 1] = self
+    local sum = 0
+    for _, picture in ipairs(kept) do sum = sum + picture.bytes end
+    if sum > KEPT then
+      table.sort(kept, function(a, b) return a.seen > b.seen end)
+      local count = #kept
+      while sum > KEPT and self.seen - kept[#kept].seen > 60 do
+        local last = table.remove(kept)
+        sum, last.image = sum - last.bytes, nil
+      end
+      if #kept < count then collectgarbage() end
+    end
+  end
+  return self.image
+end
+
+-- Lua sees nothing of what a picture weighs, so what is thrown away waits for the end of
+-- the loading unless it is asked for.
+local function count_read(bytes)
+  read = read + bytes
+  if read < READ_AT_START then return end
+  read = 0
+  collectgarbage()
+end
+
+local function read_when_shown(inject, atlas)
+  local newImageData, newImage = image.newImageData, graphics.newImage
+  local picture
+  image.newImageData = function(file, ...)
+    local w, h = png_size(file)
+    local bytes = w and w * h * 4 or 0
+    if bytes <= SMALL or (at_start + bytes <= READ_AT_START and not too_wide(w, h)) then
+      at_start = at_start + bytes
+      count_read(bytes)
+      return newImageData(file, ...)
+    end
+    picture = setmetatable({w = w, h = h, path = atlas.full_path}, Picture)
+    return picture
+  end
+  graphics.newImage = function(data, settings)
+    if data ~= picture or not picture then return newImage(data, settings) end
+    picture.settings = settings
+    return picture
+  end
+  local ok, err = pcall(inject, atlas)
+  image.newImageData, graphics.newImage = newImageData, newImage
+  if not ok then error(err, 0) end
+  atlas.portrait_picture = picture
+  if not picture then return end
+  atlas.image, atlas.image_data = nil, nil
+  if atlas.portrait_reads then return end
+  atlas.portrait_reads = true
+  local class = getmetatable(atlas)
+  setmetatable(atlas, setmetatable({__index = function(t, key)
+    local waiting = rawget(t, 'portrait_picture')
+    local data = rawget(t, 'image_data')
+    if waiting and key == 'image' then
+      if only_sizes then return waiting end
+      if not data then return waiting:get() end
+      t.portrait_picture, t.image = nil, waiting:upload(data, waiting.settings.dpiscale)
+      return t.image
+    elseif waiting and key == 'image_data' then
+      -- A mod reads its pixels or draws on it: from here on it is a picture as any other.
+      t.image_data = image.newImageData(NFS.newFileData(waiting.path))
+      count_read(t.image_data:getSize())
+      return t.image_data
+    end
+    return class[key]
+  end}, class))
+end
+
+-- Called from the boot screen, before the mods: what they add to inject comes on top.
+function portrait_hook_smods_pictures()
+  local os_name = love.system.getOS()
+  if not (SMODS and SMODS.Atlas) or SMODS.portrait_pictures_hooked or (os_name ~= 'Android' and os_name ~= 'iOS') then return end
+  SMODS.portrait_pictures_hooked = true
+  local inject, inject_class = SMODS.Atlas.inject, SMODS.Atlas.inject_class
+  SMODS.Atlas.inject = function(atlas)
+    only_sizes = false
+    read_when_shown(inject, atlas)
+  end
+  SMODS.Atlas.inject_class = function(...)
+    -- First it goes over every picture there is, for the width and the height.
+    at_start, kept, only_sizes = 0, {}, true
+    return inject_class(...)
+  end
 end

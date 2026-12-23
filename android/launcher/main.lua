@@ -1,0 +1,3 @@
+-- LÖVE names its save folder after the archive main.lua is in, before conf.lua is read. This
+-- one makes that "game", as in an APK with the game inside; without it the saves would go to
+-- "app_process64". The game's own main.lua is the one that runs.

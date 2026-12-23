@@ -1,7 +1,9 @@
 # Termux Build Guide
 
-This is the no-PC, no-root path. It builds a separate
-`com.unofficial.balatro` APK directly on your Android phone.
+This is the no-PC, no-root path for whoever wants to build it themselves. It builds a
+separate `com.unofficial.balatro` APK directly on your Android phone. The
+[launcher app](../README.md#-launcher-app-on-the-phone) gives the same game without
+Termux.
 
 You still need to own Balatro. The builder reads the game from the official
 Play Store install already on your phone; it does not download or include the
@@ -33,7 +35,7 @@ Tap **Allow** when Android asks for storage access.
 5. Paste this build command:
 
 ```sh
-pkg update -y && pkg install -y git && rm -rf balatro-portrait-mobile && git clone https://github.com/LoreanXavier/balatro-portrait-mobile.git && cd balatro-portrait-mobile && bash termux-build.sh --force
+pkg update -y && pkg install -y git && rm -rf balatro-portrait-mobile && git clone https://github.com/d0nizam/balatro-portrait-mobile.git && cd balatro-portrait-mobile && bash termux-build.sh --force
 ```
 
 The helper installs missing Python/Java packages, asks whether to apply
@@ -52,6 +54,12 @@ example:
 ```sh
 bash termux-build.sh --force --readabletro --keep-crt
 ```
+
+With `--launcher` it builds the launcher app instead, without the game inside, and
+copies it to `Download/balatro-launcher.apk`.
+
+Discord Rich Presence is in both, off until you turn it on in the game. `--no-discord`
+leaves it out.
 
 ## What The Script Does
 

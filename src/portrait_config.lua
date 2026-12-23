@@ -2,7 +2,7 @@ PORTRAIT_CONFIG = {
     -- Single source of truth for the mod version: build.py parses it from
     -- here, and the Zygisk packaging refuses to ship a module.prop that
     -- disagrees with it. Bump this, module.prop and the CHANGELOG together.
-    version = "1.0.8",
+    version = "1.0.8-d0nizam.1",
     scale_factor = 0.63,
     hud_top_space = 13,
     bottom_margin = 0.35,
@@ -469,6 +469,7 @@ function portrait_diagnostics_report()
     else
         add("Build", "bundled (build.py)")
     end
+    if PORTRAIT_DISCORD then add("Discord", PORTRAIT_DISCORD.native.report()) end
     if love.timer and love.timer.getFPS then
         add("FPS", love.timer.getFPS())
     end
@@ -994,6 +995,14 @@ PORTRAIT_LAYOUT_NAMES = {'Classic', 'One-Thumb', 'Focus'}
 PORTRAIT_FPS_NAMES = {'Screen', '60', '30'}
 PORTRAIT_FPS_CAPS = {false, 60, 30}
 
+-- Options > Graphics > Orientation. Landscape is the game as it is on a PC. Only our APK can
+-- turn: the Zygisk module (portrait_shaders is its own) holds the official app in portrait.
+PORTRAIT_SCREEN_NAMES = {'Portrait', 'Landscape'}
+
+function portrait_can_turn()
+    return love.system.getOS() == 'Android' and not package.loaded.portrait_shaders
+end
+
 function portrait_layout()
     local i = G and G.SETTINGS and G.SETTINGS.portrait_layout or 1
     return PORTRAIT_LAYOUTS[i] or 'classic'
@@ -1049,7 +1058,7 @@ function apply_portrait_tooltip_fit(config)
     return config
 end
 
-local fit_popup_width
+local fit_popup_width, seat_infotip
 
 function prepare_portrait_popup_fit(box)
     if not (G and G.F_PORTRAIT and box) then return end
@@ -1069,6 +1078,7 @@ function prepare_portrait_popup_fit(box)
     if box.UIRoot and box.UIRoot.initialize_VT then
         box.UIRoot:initialize_VT(true)
     end
+    if box.portrait_infotip then seat_infotip(box) end
 end
 
 --Menus are built for a landscape screen: the collection's five-card rows and
@@ -1372,6 +1382,15 @@ function portrait_inset_title_labels()
     end
 end
 
+--The part of the room a popup may use. The room starts below the top of the
+--screen, so its height runs past the bottom edge: a tooltip low down was cut off
+--by that much.
+local function popup_bounds(padding)
+    local right = math.max(padding, G.ROOM.T.w - padding)
+    local bottom = math.max(padding, math.min(G.ROOM.T.h, portrait_screen_bottom()) - padding)
+    return padding, padding, right, bottom
+end
+
 function get_portrait_room_fit_delta(box, opts)
     opts = opts or {}
 
@@ -1384,12 +1403,7 @@ function get_portrait_room_fit_delta(box, opts)
     if room_w <= 0 or room_h <= 0 then return 0, 0 end
 
     local padding = opts.screen_padding or (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tooltip_screen_padding) or 0.12
-    local left = padding
-    local top = padding
-    local right = math.max(left, room_w - padding)
-    -- The room starts below the top of the screen, so its height runs past the
-    -- bottom edge: a tooltip low down was cut off by that much.
-    local bottom = math.max(top, math.min(room_h, portrait_screen_bottom()) - padding)
+    local left, top, right, bottom = popup_bounds(padding)
     local min_x = box.T.x
     local min_y = box.T.y
     local max_x = box.T.x + box.T.w
@@ -1423,44 +1437,76 @@ function get_portrait_room_fit_delta(box, opts)
     return dx, dy
 end
 
-function fit_portrait_side_tooltip(box, parent)
-    if not (G and G.F_PORTRAIT and G.ROOM and G.ROOM.T and box and box.T and parent) then return end
+--A description can come with more bubbles: what a Gold Card is, what a seal does.
+--Each used to be kept on the screen on its own, so beside a card in the middle of a
+--phone the second was pushed back over the first. Now they are placed together and
+--never cover each other: side by side, on the side with more room, the description
+--moving over by what the other needs; and where the screen is too narrow for both,
+--one above the other, with the description next to its card. m is the description's
+--place, i the size of the other. Returns where each goes.
+local INFOTIP_GAP = 0.03
+local function between(v, low, high) return math.max(low, math.min(v, high)) end
 
-    local padding = (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tooltip_screen_padding) or 0.12
-    if box.T.x < padding then
-        box:set_alignment({
-            major = parent,
-            type = 'cr',
-            bond = 'Strong',
-            offset = {x = 0.03, y = 0},
-            lr_clamp = false
-        })
-        box:align_to_major()
+local function place_bubbles(m, i, direction)
+    local left, top, right, bottom = popup_bounds(PORTRAIT_CONFIG.tooltip_screen_padding)
+    local above = direction == 'tm'
+    if direction ~= 'tm' and direction ~= 'bm' then above = m.y - top > bottom - (m.y + m.h) end
+
+    if m.w + INFOTIP_GAP + i.w <= right - left then
+        local on_right = right - (m.x + m.w) >= m.x - left
+        local x = on_right and between(m.x, left, right - i.w - INFOTIP_GAP - m.w)
+            or between(m.x, left + i.w + INFOTIP_GAP, right - m.w)
+        local y = between(m.y, top, bottom - m.h)
+        -- Level with the description's middle, but a taller one grows away from the card.
+        local info_y = y + (m.h - i.h)/2
+        info_y = above and math.min(info_y, y + m.h - i.h) or math.max(info_y, y)
+        return x, y, on_right and x + m.w + INFOTIP_GAP or x - INFOTIP_GAP - i.w, between(info_y, top, bottom - i.h)
     end
 
-    box.config.fit_to_room = true
-    box.config.lr_clamp = false
-    box.config.touch_above_cursor = false
-    box.config.screen_padding = padding
-    if box.fit_to_room then box:fit_to_room() end
-    if prepare_portrait_popup_fit then
-        prepare_portrait_popup_fit(box)
-    elseif box.UIRoot and box.UIRoot.initialize_VT then
-        box.UIRoot:initialize_VT()
+    local x = between(m.x, left, right - m.w)
+    local info_x = between(x + (m.w - i.w)/2, left, right - i.w)
+    if above then
+        local y = between(m.y, top + i.h + INFOTIP_GAP, bottom - m.h)
+        return x, y, info_x, y - INFOTIP_GAP - i.h
     end
+    local y = between(m.y, top, bottom - i.h - INFOTIP_GAP - m.h)
+    return x, y, info_x, y + m.h + INFOTIP_GAP
 end
 
-function get_portrait_side_tooltip_config(parent)
-    local align = 'cl'
-    local offset = {x = -0.03, y = 0}
-    if G and G.F_PORTRAIT and G.ROOM and G.ROOM.T and parent and parent.T then
-        local parent_cx = parent.T.x + parent.T.w/2
-        if parent_cx < G.ROOM.T.w/2 then
-            align = 'cr'
-            offset = {x = 0.03, y = 0}
-        end
-    end
-    return align, offset
+--Puts a box at a place in the room, by its alignment: what it holds follows that.
+local function put_box(box, x, y)
+    local major, offset = box.role.major.T, box.role.offset
+    local dx, dy = x - major.x - offset.x, y - major.y - offset.y
+    if math.abs(dx) + math.abs(dy) + math.abs(box.VT.x - x) + math.abs(box.VT.y - y) < 1e-4 then return end
+    box.alignment.offset.x = box.alignment.offset.x + dx
+    box.alignment.offset.y = box.alignment.offset.y + dy
+    box:align_to_major()
+    box.T.x, box.T.y = x, y
+    box:hard_set_VT()
+    G.REFRESH_FRAME_MAJOR_CACHE = (G.REFRESH_FRAME_MAJOR_CACHE or 0) + 1
+    box.UIRoot:initialize_VT(true)
+    G.REFRESH_FRAME_MAJOR_CACHE = G.REFRESH_FRAME_MAJOR_CACHE > 1 and G.REFRESH_FRAME_MAJOR_CACHE - 1 or nil
+end
+
+seat_infotip = function(main)
+    local info = main.portrait_infotip
+    if info.REMOVED then main.portrait_infotip = nil return end
+    local major, offset = main.role.major.T, main.role.offset
+    local x, y, info_x, info_y = place_bubbles(
+        {x = major.x + offset.x, y = major.y + offset.y, w = main.T.w, h = main.T.h}, info.T, main.alignment.type)
+    put_box(main, x, y)
+    put_box(info, info_x, info_y)
+end
+
+--Called with the element of a description that has just got its other bubbles.
+function portrait_add_infotip(e)
+    local main, info = e.UIBox, e.children.info
+    if not (G.F_PORTRAIT and main and main.config and main.config.fit_to_room) then return end
+    fit_popup_width(info)
+    info:set_alignment({major = main, type = 'tli', bond = 'Strong', offset = {x = 0, y = 0}})
+    info:align_to_major()
+    main.portrait_infotip = info
+    seat_infotip(main)
 end
 
 -- Edge-aware popup config for sprites that anchor their tooltip above/below

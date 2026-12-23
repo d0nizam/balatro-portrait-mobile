@@ -1,0 +1,121 @@
+name: Launchers
+
+# The two launchers, without anything of the game: the Android app and the PC program for
+# three systems, each tried on its own. On a published release they are added to it; run
+# by hand or for a pull request, they are artifacts of the run.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - launcher.py
+      - build.py
+      - tools/**
+      - tests/packed_launcher_test.py
+      - .github/workflows/launcher.yml
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The newest launcher that has Discord inside, this release's own included: the first
+      # one, and one with a new SDK, is built by hand and attached (discord-rpc/README.md).
+      - name: Get Discord's part
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p balatro-mobile-maker
+          apk=balatro-mobile-maker/discord-from-launcher.apk
+          for tag in $(gh release list --limit 30 --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern balatro-launcher.apk --output "$apk" --clobber || continue
+            if unzip -l "$apk" | grep -q libdiscord_partner_sdk.so; then exit 0; fi
+          done
+          rm -f "$apk"
+
+      - name: Build the launcher APK
+        run: |
+          python build.py --launcher
+          mkdir -p dist
+          cp balatro-mobile-maker/balatro-launcher.apk dist/
+          unzip -l dist/balatro-launcher.apk | grep -q libdiscord_partner_sdk.so ||
+            echo "::warning::This launcher has no Discord inside"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/
+
+      - name: Add to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber
+
+  pc:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, name: windows}
+          - {os: macos-latest, name: macos}
+          - {os: ubuntu-latest, name: linux}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pack the PC launcher
+        env:
+          SYSTEM: ${{ matrix.name }}
+        run: |
+          python -m pip install pyinstaller
+          python tools/pack_launcher.py
+          mkdir -p out
+          # From a made-up game to a whole APK.
+          case "$SYSTEM" in
+            windows)
+              python -m pip install pillow
+              python tests/packed_launcher_test.py dist/BalatroLauncher.exe pictures ;;
+            macos) python tests/packed_launcher_test.py dist/BalatroLauncher.app/Contents/MacOS/BalatroLauncher ;;
+            linux) xvfb-run python tests/packed_launcher_test.py dist/BalatroLauncher ;;
+          esac
+          case "$SYSTEM" in
+            windows) mv dist/BalatroLauncher.exe out/BalatroLauncher-windows.exe ;;
+            macos) ditto -c -k --keepParent dist/BalatroLauncher.app out/BalatroLauncher-macos.zip ;;
+            linux) mv dist/BalatroLauncher out/BalatroLauncher-linux ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.name == 'windows'
+        with:
+          name: pictures
+          path: pictures/
+
+      - name: Add to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" out/* --clobber

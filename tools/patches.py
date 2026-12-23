@@ -16,9 +16,9 @@ run, so its set turns it into the code the mod is tested on instead of porting
 the mod to it. After editing src/, `make` once with each game.
 
 --game takes Balatro.exe, Balatro.love, the official APK or an extracted
-folder. Without it: game_original_files/, $BALATRO_EXE, then the usual Steam
-folders. The files of our own in src/ (portrait_*.lua, smali/, install_mods/) are
-tracked as they are and never touched here.
+folder. Without it: game_original_files/, $BALATRO_EXE, then the Steam
+libraries. The files of our own in src/ (portrait_*.lua, smali/) are tracked as
+they are and never touched here.
 
 A hunk goes where its lines are, nearest to the line it names, so a game
 update that only moves code applies as it is; failing that up to FUZZ context
@@ -51,15 +51,34 @@ MOBILE_ONLY = ("engine/load_manager.lua", "engine/platform.lua")
 FUZZ = 2
 CONTEXT = 3
 
-STEAM_GUESSES = [
-    r"C:\Program Files (x86)\Steam\steamapps\common\Balatro\Balatro.exe",
-    r"C:\Program Files\Steam\steamapps\common\Balatro\Balatro.exe",
-] + [rf"{d}:\SteamLibrary\steamapps\common\Balatro\Balatro.exe" for d in "CDEFG"] \
-  + [rf"{d}:\Steam\steamapps\common\Balatro\Balatro.exe" for d in "CDEFG"]
-
 
 class PatchError(Exception):
     pass
+
+
+def steam_libraries():
+    """Every folder Steam keeps games in, on any drive: it lists them in libraryfolders.vdf."""
+    if os.name == "nt":
+        import winreg
+        roots = [r"C:\Program Files (x86)\Steam"]
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+                roots.insert(0, winreg.QueryValueEx(key, "SteamPath")[0])
+        except OSError:
+            pass
+    else:
+        roots = [os.path.join(os.path.expanduser("~"), folder) for folder in (
+            ".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+            "snap/steam/common/.local/share/Steam", "Library/Application Support/Steam")]
+    found = []
+    for root in roots:
+        found.append(root)
+        try:
+            with open(os.path.join(root, "steamapps", "libraryfolders.vdf"), encoding="utf-8", errors="replace") as f:
+                found += [path.replace("\\\\", "\\") for path in re.findall(r'"path"\s+"([^"]+)"', f.read())]
+        except OSError:
+            pass
+    return [os.path.normpath(folder) for folder in found]
 
 
 def find_balatro(explicit=None):
@@ -68,16 +87,18 @@ def find_balatro(explicit=None):
     env = os.environ.get("BALATRO_EXE")
     if env and os.path.isfile(env):
         return env
-    for p in STEAM_GUESSES:
-        if os.path.isfile(p):
-            return p
+    for library in steam_libraries():
+        folder = os.path.join(library, "steamapps", "common", "Balatro")
+        for name in ("Balatro.exe", os.path.join("Balatro.app", "Contents", "Resources", "Balatro.love")):
+            if os.path.isfile(os.path.join(folder, name)):
+                return os.path.join(folder, name)
     return None
 
 
 def _is_game_file(rel):
     if rel == "version.jkr":
         return True
-    return rel.endswith(".lua") and not rel.startswith(("localization/", "resources/", "install_mods/"))
+    return rel.endswith(".lua") and not rel.startswith(("localization/", "resources/"))
 
 
 def _read_folder(folder):

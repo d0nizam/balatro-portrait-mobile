@@ -29,19 +29,19 @@ ignore = {
 -- because portrait installs its Collection page-size hook into it (see
 -- portrait_hook_smods_collection in src/portrait_config.lua).
 globals = {
-    "SMODS",
+    "SMODS", "NFS",
     -- The game's own globals. Its code is not in the repository, so nothing
     -- here defines them; portrait code reads them and hooks some of them.
     "G", "Game", "UIBox", "PORTRAIT_SORT_STATE",
+    -- portrait_discord.lua adds its tab around these two.
+    "create_UIBox_settings", "create_tabs",
 }
 
 read_globals = {
-    "CardArea", "DynaText", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
+    "CardArea", "DynaText", "Event", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
     "create_UIBox_hand_preview", "darken", "get_stake_sprite", "localize", "prep_draw",
     "scale_number", "utf8",
-    -- Balatro/Steamodded helpers used by the bundled Discord Rich Presence mod
-    -- (src/install_mods/BalatroDiscordRPC).
-    "create_option_cycle", "create_text_input", "create_toggle", "number_format", "sendErrorMessage",
+    "create_option_cycle", "create_toggle", "number_format",
 }
 
 files = {
@@ -63,4 +63,6 @@ files = {
     -- (window.setHint, handlers table access, graphics.isCreated).
     ["src/main.lua"] = {ignore = {"143"}},
     ["src/functions/misc_functions.lua"] = {ignore = {"143"}},
+    -- Swaps newImageData and newImage while Steamodded takes in one picture of a mod.
+    ["src/portrait_layouts.lua"] = {ignore = {"122/love"}},
 }

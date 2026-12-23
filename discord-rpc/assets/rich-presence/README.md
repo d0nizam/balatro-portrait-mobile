@@ -20,7 +20,7 @@ with these exact names:
 | `icon_lose.png` | `icon_lose` | Small image on defeat |
 
 Discord lowercases asset keys automatically. Uploading assets does not require
-changing the code: the native bridge sends `discordpp::ActivityAssets` with
+changing the code: `src/portrait_discord.lua` sends
 `balatro_logo` as the large image and the state-dependent `icon_*` key as the
 small image, plus hover tooltips. If the keys have not been uploaded yet,
 Discord simply shows no artwork while text/timestamps still work.

@@ -1,26 +1,34 @@
 --- a/main.lua
 +++ b/main.lua
-@@ -1,9 +1,51 @@
+@@ -1,9 +1,59 @@
 -if (jit.arch == 'arm64' or jit.arch == 'arm') then jit.off() end
 +if (love.system.getOS() == 'OS X' ) and (jit.arch == 'arm64' or jit.arch == 'arm') then jit.off() end
  
-+local function _force_android_portrait_hints()
++-- LÖVE turns the phone by the window it is asked for: wider than high is landscape.
++local function _hold_android_orientation()
 +    if not (love and love.system and love.system.getOS and love.system.getOS() == 'Android') then return end
 +    if not (love and love.window and love.window.setMode) then return end
  
 +    pcall(function()
-+        if love.window.setHint then
-+            love.window.setHint("screenorientation", "portrait")
-+            love.window.setHint("screenorientation", "fixed")
-+        end
-+    end)
-+
-+    pcall(function()
 +        local w, h, flags = love.window.getMode()
++        if (w > h) == G.F_PORTRAIT then w, h = h, w end
 +        flags = flags or {}
 +        flags.resizable = false
 +        love.window.setMode(w, h, flags)
 +    end)
++end
++
++-- The game may start before the phone has turned, and it lays out its screen once. A phone
++-- that stays as it is held (a split screen, some tablets) gets the layout for that.
++local function _wait_for_the_turn()
++    if love.system.getOS() ~= 'Android' then return end
++    for _ = 1, 300 do
++        local w, h = love.graphics.getDimensions()
++        if (h > w) == G.F_PORTRAIT then return end
++        love.event.pump()
++        love.timer.sleep(0.01)
++    end
++    G.F_PORTRAIT = not G.F_PORTRAIT
 +end
 +
 +local function _logcat(tag, msg)
@@ -53,15 +61,16 @@
  require "engine/controller"
  require "back"
  require "tag"
-@@ -20,6 +62,7 @@
+@@ -20,6 +70,8 @@
  require "functions/state_events"
  require "functions/common_events"
  require "functions/button_callbacks"
 +require "portrait_layouts"
++require "portrait_discord"
  require "functions/misc_functions"
  require "functions/test_functions"
  require "card"
-@@ -32,203 +75,370 @@
+@@ -32,203 +84,365 @@
  
  math.randomseed( G.SEED )
  
@@ -232,7 +241,7 @@
 +	local os_name = love.system.getOS()
 +	if os_name == 'Android' or os_name == 'iOS' then
 +		love.graphics.setBackgroundColor(0.1, 0.2, 0.1, 1)
-+		G.F_PORTRAIT = true
++		G.F_PORTRAIT = not PORTRAIT_LANDSCAPE
  
 -	if love.platform.earlyInit then
 -		love.platform.earlyInit()
@@ -250,7 +259,8 @@
 -	if love.platform.isArcade and love.platform.isArcade() then
 -		splashVideo = love.graphics.newVideo("resources/videos/"..getSplashVideoFileName())
 -	end
-+	_force_android_portrait_hints()
++	_hold_android_orientation()
++	_wait_for_the_turn()
  
 -	if splashVideo then
 -		shouldSplash = true
@@ -281,12 +291,10 @@
 +	-- first one installed stayed forever (#47). What was installed is recorded
 +	-- beside it, and the copy is redone when that no longer matches.
 +	--
-+	-- On Android Lovely reads Mods/ in the save folder in this APK: liblove's
-+	-- LOVELY_MOD_DIR is patched to save/game/Mods, the same place as Mods/ in
-+	-- the save folder. The Zygisk module keeps Lovely's stock save/ASET/Mods,
-+	-- so everything lands in Mods/ in the save folder and is renamed across
-+	-- when needed. Builds before 1.0.1 kept mods in that Mods/ too, so this
-+	-- also carries them over. Mods moved here load on the next launch.
++	-- On Android Lovely reads save/ASET/Mods, beside the save folder and out of
++	-- love.filesystem's reach, so everything lands in Mods/ in the save folder
++	-- and is renamed across. Builds before 1.0.1 kept mods in that Mods/, so
++	-- this also carries them over. Mods moved here load on the next launch.
 +	function PORTRAIT_SYNC_MODS()
 +		local STAMP = "/.portrait_bundle"
 +		local save = love.filesystem.getSaveDirectory():gsub("\\", "/")
@@ -298,13 +306,7 @@
 +			if ok and type(lovely) == "table" and type(lovely.mod_dir) == "string" then
 +				dir = lovely.mod_dir:gsub("\\", "/"):gsub("/+$", "")
 +			elseif love.system.getOS() == "Android" then
-+				-- Patched APK builds use Mods/ in the save folder; the Zygisk
-+				-- module still uses ASET/Mods beside the save folder.
-+				if love.filesystem.getInfo(".portrait_mod_dir") then
-+					dir = save .. "/Mods"
-+				else
-+					dir = save:gsub("/[^/]+$", "") .. "/ASET/Mods"
-+				end
++				dir = save:gsub("/[^/]+$", "") .. "/ASET/Mods"
 +			end
 +			if dir and dir:lower() ~= (save .. "/Mods"):lower() then return dir end
 +		end
@@ -458,6 +460,7 @@
 -	--Steam integration
  	if G.SOUND_MANAGER then G.SOUND_MANAGER.channel:push({type = 'stop'}) end
  	if G.STEAM then G.STEAM:shutdown() end
++	PORTRAIT_DISCORD.quit()
  end
  
 +G._needs_canvas_refresh = false
@@ -491,7 +494,7 @@
 +        local os_name = love.system.getOS()
 +        if (os_name == 'Android' or os_name == 'iOS') and G and G.ROOM then
 +            local w, h = love.graphics.getDimensions()
-+            if w > 0 and h > 0 and G.TILESCALE and h > w then
++            if w > 0 and h > 0 and G.TILESCALE and (h > w) == G.F_PORTRAIT then
 +                love.graphics.setScissor()
 +                love.graphics.origin()
 +                love.graphics.clear(0, 0, 0, 1)
@@ -504,6 +507,7 @@
 +        end
 +    end
 +    G:update(dt)
++    PORTRAIT_DISCORD.update(dt)
  end
  
  function love.draw()
@@ -566,7 +570,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -237,14 +439,6 @@
+@@ -237,14 +451,6 @@
  end
  
  function love.keyreleased(key)
@@ -581,7 +585,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadreleased(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -252,6 +446,22 @@
+@@ -252,6 +458,22 @@
  	end
  end
  
@@ -604,7 +608,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -266,9 +476,43 @@
+@@ -266,9 +488,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -649,7 +653,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -277,47 +521,149 @@
+@@ -277,47 +533,149 @@
  end
  
  
@@ -813,7 +817,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -333,7 +679,6 @@
+@@ -333,7 +691,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -821,7 +825,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -351,7 +696,7 @@
+@@ -351,7 +708,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -830,7 +834,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -370,39 +715,61 @@
+@@ -370,39 +727,61 @@
  		end
  	end
  
@@ -904,7 +908,7 @@
  	end
  
  	while true do
-@@ -411,16 +778,15 @@
+@@ -411,16 +790,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -928,13 +932,13 @@
  			end
  		end
  
-@@ -434,51 +800,162 @@
+@@ -434,51 +812,162 @@
  end
  
  function love.resize(w, h)
 -	if w/h < 1 then --Dont allow the screen to be too square, since pop in occurs above and below screen
 -		h = w/1
-+	if not G or not G.ROOM then
++	if not G or not G.ROOM or G.portrait_turning then
 +		return
  	end
  
@@ -945,11 +949,12 @@
 +	love.graphics.origin()
 +	love.graphics.clear(0, 0, 0, 1)
 +
-+	_force_android_portrait_hints()
++	_hold_android_orientation()
 +
 +	local os_name = love.system.getOS()
 +	if (os_name == 'Android' or os_name == 'iOS') then
-+		if w > h then
++		-- On its way round: only the canvas follows, the layout waits for the turn.
++		if (w > h) == G.F_PORTRAIT then
 +			if not G.window_prev or not G.CANV_SCALE then return end
 +			if G.CANVAS then G.CANVAS:release() end
 +			G.CANVAS = love.graphics.newCanvas(w*G.CANV_SCALE, h*G.CANV_SCALE, {type = '2d', readable = true})
@@ -957,7 +962,6 @@
 +			if G.CANVAS then G.CANVAS:setWrap('clampzero') end
 +			return
 +		end
-+		G.F_PORTRAIT = true
  	else
 -		G.TILESCALE = G.window_prev.orig_scale*h/G.window_prev.h
 +		G.F_PORTRAIT = (h > w)

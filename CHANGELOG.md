@@ -2,16 +2,55 @@
 
 All notable changes to Balatro Portrait Mobile.
 
-## Unreleased
+## v1.0.8-d0nizam.1
 
-- **Saves and mods live in shared storage on Android 11+.** The rootless APK
-  now keeps saves in `/storage/emulated/0/Documents/Balatro/game/save/` and
-  mods in `Mods/` inside that folder, so any file manager can reach them without
-  root or Material Files' app-folder picker. The first launch asks for **All
-  files access** and copies older private saves and mods across. LÖVE and
-  Lovely keep using their normal paths through a symlink; liblove's
-  `LOVELY_MOD_DIR` is patched to `save/game/Mods`. Android 10 and older keep
-  private saves and move `ASET/Mods/` to `files/save/game/Mods/`.
+On top of 1.0.8 of the original project.
+
+- **A launcher app for Android.** One APK without the game in it: it finds Balatro from
+  Google Play on the phone, or takes a Steam copy (`Balatro.exe` or `Balatro.love`), and
+  installs the portrait game with a tap, and opens it. Readabletro, the CRT effect,
+  Steamodded (all on at first) and a save to bring along are chosen there. With access to
+  all files a Steam copy is found anywhere on the phone. No PC, no Termux. Built with
+  `python build.py --launcher`.
+- Holding the app icon opens the launcher, to change what was chosen.
+- **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page), with
+  the look and the options of the one for the phone: finds Balatro in any Steam library,
+  makes the APK and shows the file, to copy to the phone.
+- **Discord Rich Presence is part of the game**, in the launcher and in every APK built on a PC
+  or in Termux: nothing to download, no compiler, no Steamodded. It is off until it is turned
+  on in Options → Settings → Discord. `--no-discord` leaves it out of an APK. The status no longer says Victory through all of endless, or Paused in
+  the main menu, and the same status is not sent every five seconds.
+- **Portrait or landscape**: Options → Settings → Graphics → Orientation, in the APK. Landscape
+  is the game's own layout, as on a PC.
+- **The flames over chips and mult come out of their boxes.** In One-Thumb, and a little in Focus
+  and Classic, they burned in the air above them.
+- **Saves and mods in `Documents/Balatro`** on Android 11 and newer, for whoever allows
+  access to all files. Without it the game keeps them inside the app and works the same.
+  Mods are in `Documents/Balatro/ASET/Mods`, where Balatro Mod Manager finds them.
+- With a save in both places the app asks which one to keep, and the other goes to
+  `Documents/Balatro/backups`.
+- **The loading screen fits the phone.** It was measured in pixels and drawn in units of the
+  screen's density, so on Android Steamodded's picture and status line ran off both sides,
+  and the game's own bar was off the screen altogether.
+- **The bubbles of a description never cover each other.** What a Gold Card or a seal does
+  is put beside the description, which makes room for it, or above or under it where the
+  screen is too narrow for both.
+- **The tutorial stays on the screen**: Jimbo, what he says and the buttons. Skip and
+  Steamodded's version on the title screen no longer touch the edge.
+- **The Wheel's chance is not doubled with Steamodded** (#16).
+- **Mods with a lot of pictures no longer close the game.** Steamodded reads every picture of
+  every mod at the start and keeps it: 2 GB for Aura, 2.4 GB for Pokermon, twice that with
+  the copy LÖVE holds. On a phone the first 128 MB are read as before, the rest when a card
+  first shows them, and the ones not seen for longest go when those pass 192 MB.
+- **No more random crashes from LuaJIT with mods.** The LuaJIT of LÖVE 11.5 crashes when
+  compiled code drops a table given `setmetatable(t, nil)`, as some mods do. The
+  optimization at fault is off.
+- **The game waits for the phone to turn when it starts**, instead of crashing when it was
+  set to landscape and the phone was still upright. A screen that does not turn gets the
+  layout for the way it is held.
+- Android's backup leaves out mods and the launcher's game, which do not fit in its 25 MB.
+- Apktool 3.0.3 and Java 21.0.12 on a PC. A tool that is out of date in
+  `balatro-mobile-maker/` is downloaded again, Lovely's base APK too.
 
 ## [v1.0.8](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/tag/v1.0.8) - 2026-11-13
 

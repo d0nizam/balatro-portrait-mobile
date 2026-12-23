@@ -39,7 +39,7 @@ jobs:
         run: luacheck src -q
 
   safe-area-math:
-    name: Safe-area math test
+    name: Lua tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,8 +50,17 @@ jobs:
       - name: Run safe-area fixtures
         run: luajit tests/safe_area_test.lua
 
-  discord-rpc:
-    name: Discord RPC tests
+      - name: Discord status and settings tab
+        run: luajit tests/discord_test.lua
+
+      - name: Loading screen, tutorial and description bubbles
+        run: luajit tests/screen_test.lua
+
+      - name: Pictures of mods, read when shown
+        run: luajit tests/mod_pictures_test.lua
+
+  discord:
+    name: Discord
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,11 +69,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile Discord RPC tools
-        run: python -m py_compile discord-rpc/tools/*.py
+      - name: Install LuaJIT
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
 
-      - name: Run Discord RPC tests
-        run: python discord-rpc/tests/test_patch.py
+      - name: The calls into Discord's library, and its parts in the APK
+        run: python tests/discord_sdk_test.py
 
   python-build:
     name: Build script check
@@ -77,13 +86,18 @@ jobs:
           python-version: "3.12"
 
       - name: Compile build.py
-        run: python -m py_compile build.py tools/patches.py
+        run: python -m py_compile build.py launcher.py tools/patches.py tools/launcher_payload.py tools/pack_launcher.py tools/discord_sdk.py android/compile.py
 
       - name: Patch tool and patches
         run: |
           python tests/patches_test.py
-          python tests/external_storage_test.py
+          python tests/apk_patch_test.py
+          python tests/pc_launcher_test.py
           python tools/patches.py lint
+
+      # The launcher on the phone and build.py must make the same game.
+      - name: Android storage and launcher
+        run: python tests/android_test.py
 
       - name: Signing key
         run: python tests/signing_test.py

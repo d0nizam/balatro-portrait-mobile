@@ -30,14 +30,16 @@ Options:
     --import-save PATH    Bake a desktop save folder or Takeout zip into the APK
     --steamodded [TAG]    Bundle Steamodded into the APK: the release this build is
                           tested with (default), 'latest', or a release tag
-    --discord-rpc         Add native Discord Rich Presence: prepares the SDK/native
-                          bridge automatically and injects it into the APK
-    --no-discord-rpc      Build without Discord Rich Presence (mod not bundled)
+    --no-discord          Leave Discord Rich Presence out. It is in every APK otherwise,
+                          and off until it is turned on in Options > Settings > Discord
+    --launcher            Build the Android launcher instead: an APK without the game,
+                          which installs it on the phone from the player's own copy
     --version             Print the mod version and exit
 """
 
 import argparse
 import hashlib
+import importlib
 import json
 import os
 import platform
@@ -50,6 +52,7 @@ import tarfile
 import time
 import urllib.request
 import zipfile
+from email.utils import parsedate_to_datetime
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Constants
@@ -73,15 +76,13 @@ MOD_VERSION = _read_mod_version()
 CONFIG_FILE = ".buildconfig.json"
 CACHE_FILE  = ".build_cache.json"
 OFFICIAL_ANDROID_PACKAGE = "com.playstack.balatro.android"
+LAUNCHER_APK = "balatro-launcher.apk"
 DEFAULT_BUILD_CONFIG = {
     # Legacy key name kept for saved .buildconfig.json files: "crt": True
     # means the CRT shader gets DISABLED (the user-facing flag is --disable-crt).
     "crt": False,
     "readabletro": True,
     "ios": False,
-    # Discord Rich Presence: True = prepare + inject, False = exclude the mod,
-    # None = legacy auto (bundle the mod; inject only when the SDK is staged).
-    "discord_rpc": None,
 }
 
 WORKDIR  = os.path.abspath("balatro-mobile-maker")
@@ -97,20 +98,23 @@ JAVA_BIN = os.path.join(JDK_DIR, "bin", "java")  # resolved after JDK extraction
 IS_TERMUX = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files/usr")
 
 if os.name == "nt":
-    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-windows-x64.zip"
-    JDK_SHA256 = "d1c5a1c674bf472838c4d63c46c2e23a8efd399362e40abebd4eee4988bc2130"
+    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-windows-x64.zip"
+    JDK_SHA256 = "bf27a5d6298c736af8daf5b8c883098e83291446e5766118d8a5ea6a2617195d"
 elif platform.system() == "Darwin":
     if platform.machine() == "arm64":
-        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-macos-aarch64.tar.gz"
-        JDK_SHA256 = "489c96c8a4d3592811d1907346c05b75c12642729f83576982b9f62d0aafc672"
+        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-macos-aarch64.tar.gz"
+        JDK_SHA256 = "56f338a3c6af071649047e78f2d31a2ca97c57be6c1b2c213823acb016463ee1"
     else:
-        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-macos-x64.tar.gz"
-        JDK_SHA256 = "cf7d2c967088ac71b29cf28ad791a071bbf2c1dab333dd73dc0e791cb974c1f6"
+        JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-macos-x64.tar.gz"
+        JDK_SHA256 = "9b06efd99de047f2aba42ea0804854e51b69ed633e995730aef049adac62cb98"
 else:
-    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.3-linux-x64.tar.gz"
-    JDK_SHA256 = "b535a58db80aeb5cc0d5e85ae6cb3f621d7f269ca1b36832f1aed3842cede4f4"
+    JDK_URL    = "https://aka.ms/download-jdk/microsoft-jdk-21.0.12-linux-x64.tar.gz"
+    JDK_SHA256 = "f2a84ad31ebeaf3a26252dd86a4a8e1b74aefb6bfc8e55fd20190110d1353c0f"
 
-APKTOOL_URL    = "https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar"
+# Termux stays on 2.9.3: there apktool runs with an aapt2 of its own (below), and 3.x takes
+# other options for that and expects a newer aapt2 than the one there is for ARM.
+APKTOOL_VERSION = "2.9.3" if IS_TERMUX else "3.0.3"
+APKTOOL_URL    = f"https://github.com/iBotPeaches/Apktool/releases/download/v{APKTOOL_VERSION}/apktool_{APKTOOL_VERSION}.jar"
 SIGNING_KEYSTORE = "portrait-debug.keystore"
 SIGNER_URL     = "https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar"
 PATCH_URL      = "https://github.com/blake502/balatro-apk-maker/releases/download/Additional-Tools-1.0/Balatro-APK-Patch.zip"
@@ -141,9 +145,14 @@ IOS_LOVELY_BASE_URL = "https://lmm.shorty.systems/base.ipa"
 # on the same app and keeps its saves.
 IOS_BUNDLE_ID = "org.htf65jud.balatro"
 
+# Google's converter from Java classes to Android's, for Discord's SDK.
+R8_URL = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8-8.9.35.jar"
+
 TOOL_SHA256 = {
+    R8_URL:       "204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8",
     JDK_URL:      JDK_SHA256,
-    APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4",
+    APKTOOL_URL:  "7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4" if IS_TERMUX else
+                  "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423",
     SIGNER_URL:   "e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d619bba1d835",
     PATCH_URL:    "efa47e113b15b2963a193ff6b988544f58e0dab26a75b439943d55dba0f5b489",
     IOS_BASE_URL: "1b7a060dc06f7d3ea54fd24f04ff9fcedde7a0e3539c96bfee175499b723f661",
@@ -324,39 +333,70 @@ def _verify_download(url, dest):
         sys.exit(1)
 
 
-def _download(url, dest):
+def _is_current(url, dest):
+    """Whether the file on disk is the one to use. A pinned one has the right hash; one
+    that is not (Lovely's base APK is rebuilt in place) is the one the server has now."""
+    if url in TOOL_SHA256:
+        return _sha256_of(dest) == TOOL_SHA256[url]
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}, method="HEAD")
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            size = int(resp.headers.get("Content-Length", 0))
+            changed = resp.headers.get("Last-Modified")
+    except (OSError, ValueError):
+        return True  # no network: what is here will do
+    if size and size != os.path.getsize(dest):
+        return False
+    return not changed or parsedate_to_datetime(changed).timestamp() <= os.path.getmtime(dest)
+
+
+def _download(url, dest, optional=False):
+    """Returns whether anything was downloaded. Without an optional file the build goes on."""
     if os.path.exists(dest):
-        print(f"  Already downloaded: {os.path.basename(dest)}")
-        _verify_download(url, dest)
-        return
+        if _is_current(url, dest):
+            print(f"  Already downloaded: {os.path.basename(dest)}")
+            return False
+        print(f"  A newer {os.path.basename(dest)} is out.")
+        os.remove(dest)
     print(f"  Downloading {os.path.basename(dest)} ...")
     tmp = dest + ".part"
-    try:
-        req  = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        resp = urllib.request.urlopen(req, timeout=120)
-        total = int(resp.headers.get("Content-Length", 0))
-        done  = 0
-        with open(tmp, "wb") as f:
-            while True:
-                chunk = resp.read(8192)
-                if not chunk:
-                    break
-                f.write(chunk)
-                done += len(chunk)
-                if total:
-                    pct    = min(done / total * 100, 100)
-                    filled = int(30 * pct / 100)
-                    bar    = "#" * filled + "-" * (30 - filled)
-                    sys.stdout.write(f"\r    [{bar}] {pct:.0f}%  {done/1e6:.1f}/{total/1e6:.1f} MB")
-                    sys.stdout.flush()
-        sys.stdout.write("\n")
-        os.rename(tmp, dest)
-    except Exception as exc:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        print(f"\n  ERROR: could not download {url}: {exc}")
-        sys.exit(1)
+    for again in (True, True, False):
+        try:
+            req  = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            resp = urllib.request.urlopen(req, timeout=120)
+            total = int(resp.headers.get("Content-Length", 0))
+            done  = 0
+            with open(tmp, "wb") as f:
+                while True:
+                    chunk = resp.read(8192)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    done += len(chunk)
+                    if total:
+                        pct    = min(done / total * 100, 100)
+                        filled = int(30 * pct / 100)
+                        bar    = "#" * filled + "-" * (30 - filled)
+                        sys.stdout.write(f"\r    [{bar}] {pct:.0f}%  {done/1e6:.1f}/{total/1e6:.1f} MB")
+                        sys.stdout.flush()
+            sys.stdout.write("\n")
+            if done < total:
+                raise OSError(f"the connection broke off after {done/1e6:.1f} of {total/1e6:.1f} MB")
+            os.rename(tmp, dest)
+            break
+        except Exception as exc:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            if optional:
+                print(f"  Not downloaded: {exc}")
+                return False
+            if again:
+                print(f"\n  {exc}. Trying again ...")
+                continue
+            print(f"\n  ERROR: could not download {url}: {exc}")
+            sys.exit(1)
     _verify_download(url, dest)
+    return True
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -401,12 +441,15 @@ def _find_extracted_source_folder(game_files_dir, folder):
     return None
 
 
-def _load_patches():
+def _load_tool(name):
     tools = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
     if tools not in sys.path:
         sys.path.insert(0, tools)
-    import patches
-    return patches
+    return importlib.import_module(name)
+
+
+def _load_patches():
+    return _load_tool("patches")
 
 
 def setup_resources(balatro_path=None, allow_untested=False):
@@ -491,7 +534,7 @@ def _file_hash(path):
     return h.hexdigest()
 
 
-def _sources_changed(src_dir, output_file, extra=None):
+def _sources_changed(src_dir, output_file):
     cache = {}
     if os.path.exists(CACHE_FILE):
         try:
@@ -510,8 +553,6 @@ def _sources_changed(src_dir, output_file, extra=None):
                 current[fp] = str(os.path.getmtime(fp))
 
     unchanged = os.path.exists(output_file) and current == cache.get("files", {})
-    if unchanged and extra is not None:
-        unchanged = cache.get("extra") == extra
     return not unchanged, current
 
 
@@ -761,8 +802,7 @@ def _resolve_steamodded(flag_value, interactive):
     return ("Steamodded", files)
 
 
-def build_game_love(apply_crt=False, apply_readabletro=False, force=False, import_saves=None, import_mods=None,
-                    include_discord_rpc=True):
+def build_game_love(apply_crt=False, apply_readabletro=False, force=False, import_saves=None, import_mods=None):
     """Package src/ into Game.love."""
     src_dir     = "src"
     output_file = "Game.love"
@@ -778,8 +818,7 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
     if apply_readabletro:
         _apply_readabletro(src_dir, apply=True)
 
-    extra = {"discord_rpc": bool(include_discord_rpc)}
-    changed, current_files = _sources_changed(src_dir, output_file, extra=extra)
+    changed, current_files = _sources_changed(src_dir, output_file)
 
     if not force and not changed:
         print("  No source changes - skipping rebuild.")
@@ -790,18 +829,13 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
         return
 
     with open(CACHE_FILE, "w") as f:
-        json.dump({"files": current_files, "extra": extra}, f, indent=2)
+        json.dump({"files": current_files}, f, indent=2)
 
     if os.path.exists(output_file):
         os.remove(output_file)
 
     def _skip(path):
-        if any(p in path for p in GAME_LOVE_EXCLUDE):
-            return True
-        normalized = path.replace("\\", "/")
-        if not include_discord_rpc and "install_mods/BalatroDiscordRPC" in normalized:
-            return True
-        return False
+        return any(p in path for p in GAME_LOVE_EXCLUDE)
 
     # Lovely-injector regex patches anchor on '\n' newlines. If a Lua source has
     # CRLF (e.g. Windows autocrlf checkout), some SMODS regex patches fail to match
@@ -871,7 +905,8 @@ def _setup_jdk():
         return
 
     archive = os.path.join(WORKDIR, "openjdk.zip" if os.name == "nt" else "openjdk.tar.gz")
-    _download(JDK_URL, archive)
+    if _download(JDK_URL, archive) and os.path.exists(JDK_DIR):
+        shutil.rmtree(JDK_DIR)
 
     if not os.path.exists(JDK_DIR):
         print("  Extracting JDK ...")
@@ -997,63 +1032,7 @@ def _ensure_debug_keystore(signer):
     return keystore
 
 
-# BEGIN BALATRO DISCORD RPC BUILD HELPER
-# Optional hook maintained by the Balatro Discord RPC integration.
-def _balatro_discord_rpc_before_sign():
-    import os as _rpc_os
-    import subprocess as _rpc_subprocess
-    import sys as _rpc_sys
-
-    _rpc_mode = _rpc_os.environ.get("BALATRO_DISCORD_RPC", "auto").strip().lower()
-    if _rpc_mode in ("0", "false", "off", "no", "disabled"):
-        print("[Balatro Discord RPC] Disabled by BALATRO_DISCORD_RPC.")
-        return
-    if _rpc_mode not in ("auto", "1", "true", "on", "yes", "required"):
-        raise RuntimeError("[Balatro Discord RPC] Invalid BALATRO_DISCORD_RPC value: " + _rpc_mode)
-
-    _rpc_repo = _rpc_os.path.dirname(_rpc_os.path.abspath(__file__))
-    _rpc_root = _rpc_os.path.join(_rpc_repo, "discord-rpc")
-    _rpc_aar = _rpc_os.path.join(_rpc_root, "vendor", "discord_partner_sdk.aar")
-    if not _rpc_os.path.isfile(_rpc_aar):
-        if _rpc_mode in ("1", "true", "on", "yes", "required"):
-            raise RuntimeError(
-                "[Balatro Discord RPC] SDK AAR is required but missing: " + _rpc_aar
-                + "\nStage the official Discord SDK with discord-rpc/tools/prepare_discord.py."
-            )
-        print("[Balatro Discord RPC] Official SDK AAR not staged; skipping optional APK injection.")
-        return
-
-    _rpc_script = _rpc_os.path.join(_rpc_root, "tools", "build_hook.py")
-    if not _rpc_os.path.isfile(_rpc_script):
-        raise RuntimeError("[Balatro Discord RPC] Build hook is missing: " + _rpc_script)
-    _rpc_command = [
-        _rpc_sys.executable, _rpc_script,
-        "--repo-root", _rpc_repo,
-        "--apk", _rpc_os.path.join(WORKDIR, "balatro.apk"),
-        "--workdir", WORKDIR,
-        "--java", str(JAVA_BIN),
-    ]
-    _rpc_apktool = _rpc_os.environ.get("BALATRO_DISCORD_RPC_APKTOOL")
-    if _rpc_apktool:
-        _rpc_command.extend(["--apktool", _rpc_apktool])
-    _rpc_apktool_jar = _rpc_os.environ.get("BALATRO_DISCORD_RPC_APKTOOL_JAR")
-    if _rpc_apktool_jar:
-        _rpc_command.extend(["--apktool-jar", _rpc_apktool_jar])
-    _rpc_aapt2 = _rpc_os.environ.get("BALATRO_DISCORD_RPC_AAPT2")
-    if IS_TERMUX:
-        _rpc_aapt2 = str(_setup_termux_aapt2())
-    if _rpc_aapt2:
-        _rpc_command.extend(["--aapt2", _rpc_aapt2])
-
-    print("[Balatro Discord RPC] Injecting native Android integration before signing...")
-    _rpc_subprocess.run(_rpc_command, cwd=_rpc_repo, check=True)
-    print("[Balatro Discord RPC] APK payload injected; continuing with the upstream signer.")
-# END BALATRO DISCORD RPC BUILD HELPER
-
 def _sign_apk(signer):
-    # BEGIN BALATRO DISCORD RPC BUILD HOOK
-    _balatro_discord_rpc_before_sign()
-    # END BALATRO DISCORD RPC BUILD HOOK
     if not IS_TERMUX:
         _java(signer, ["-a", "balatro.apk"])
         return
@@ -1129,7 +1108,8 @@ def _apktool(jar, args):
     _java(jar, args)
 
 
-def _patch_sdl_portrait_orientation(apk_out):
+def _patch_sdl_orientation(apk_out):
+    """Portrait, or landscape either way up when LÖVE asks for a window wider than high."""
     smali_path = os.path.join(apk_out, "smali", "org", "libsdl", "app", "SDLActivity.smali")
     if not os.path.exists(smali_path):
         raise FileNotFoundError(f"SDLActivity.smali not found at {smali_path}")
@@ -1137,7 +1117,7 @@ def _patch_sdl_portrait_orientation(apk_out):
     with open(smali_path, "r", encoding="utf-8") as f:
         smali = f.read()
 
-    marker = "# Balatro Portrait: force portrait orientation"
+    marker = "# Balatro Portrait: the window's shape is the orientation"
     if marker in smali:
         return
 
@@ -1159,7 +1139,12 @@ def _patch_sdl_portrait_orientation(apk_out):
     injected = (
         "\n"
         f"    {marker}\n"
+        "    if-le p1, p2, :balatro_portrait\n"
+        "    const/4 p1, 0x6\n"
+        "    goto :balatro_turn\n"
+        "    :balatro_portrait\n"
         "    const/4 p1, 0x1\n"
+        "    :balatro_turn\n"
         "    invoke-virtual {p0, p1}, Landroid/app/Activity;->setRequestedOrientation(I)V\n"
         "    return-void\n"
     )
@@ -1270,48 +1255,57 @@ def _patch_love_vibrate(apk_out):
         f.write(smali)
 
 
-EXTERNAL_STORAGE_SMALI = (
-    ("org", "love2d", "android", "PortraitExternalStorage.smali"),
-    ("org", "love2d", "android", "PortraitStorageGate.smali"),
+# The gate the app icon opens, and the launcher (android/java, compiled to src/smali).
+ANDROID_PACKAGE = os.path.join("org", "love2d", "android")
+GATE_ACTIVITY = "org.love2d.android.PortraitStorageGate"
+LAUNCHER_ACTIVITY = "org.love2d.android.PortraitLauncher"
+# Balatro from Google Play, and Lovely Mobile Maker's app with the Steam game inside.
+# Android 11 hides other apps from one that does not name them.
+LAUNCHER_LOOKS_FOR = (OFFICIAL_ANDROID_PACKAGE, "systems.shorty.lmm")
+DISCORD_PACKAGE = "com.discord"
+STORAGE_GUARD_CALL = (
+    "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->guard(Landroid/app/Activity;)V\n"
 )
-EXTERNAL_STORAGE_GATE = "org.love2d.android.PortraitStorageGate"
-EXTERNAL_STORAGE_GAMEACTIVITY_CALL = (
-    "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->ensure(Landroid/content/Context;)V\n"
+DISCORD_ATTACH_CALL = (
+    "\n\n    invoke-static {p0}, Lorg/love2d/android/PortraitDiscord;->attach(Landroid/app/Activity;)V"
 )
 
 
-def patch_manifest_external_storage(manifest):
-    """Add all-files access and hand the launcher role to the storage gate.
+def patch_manifest_gate(manifest, launcher=False, discord=False):
+    """Open the gate from the app icon, and let it ask for all-files access.
 
     Android 11+ needs MANAGE_EXTERNAL_STORAGE before an app may write to the
-    shared Documents folder. The gate asks for it, prepares the save folder,
-    then starts GameActivity.
-    """
-    if EXTERNAL_STORAGE_GATE in manifest:
+    shared Documents folder. The gate offers it, moves the saves and mods when
+    it is given, then opens the game; in a launcher APK, the launcher first when
+    there is something to install.
+
+    The launcher has its own process, so that the game's starts after it."""
+    if GATE_ACTIVITY in manifest:
         return manifest
-    if "android.permission.MANAGE_EXTERNAL_STORAGE" not in manifest:
-        anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
-        if anchor not in manifest:
-            raise RuntimeError("manifest: RECORD_AUDIO permission not found")
-        manifest = manifest.replace(
-            anchor,
-            anchor + '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n',
-            1,
-        )
-    launcher = re.compile(
+    anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
+    if anchor not in manifest:
+        raise RuntimeError("manifest: RECORD_AUDIO permission not found")
+    added = '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n'
+    looks_for = (LAUNCHER_LOOKS_FOR if launcher else ()) + ((DISCORD_PACKAGE,) if discord else ())
+    if looks_for:
+        added += "    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in looks_for) + "    </queries>\n"
+    manifest = manifest.replace(anchor, anchor + added, 1)
+
+    icon = re.compile(
         r'\s*<intent-filter>\s*'
         r'<action android:name="android\.intent\.action\.MAIN"/>\s*'
         r'<category android:name="android\.intent\.category\.LAUNCHER"/>\s*'
         r'<category android:name="tv\.ouya\.intent\.category\.GAME"/>\s*'
         r'</intent-filter>'
     )
-    manifest, count = launcher.subn("", manifest, count=1)
+    manifest, count = icon.subn("", manifest, count=1)
     if count != 1:
         raise RuntimeError("manifest: GameActivity launcher filter not found")
-    gate = (
-        '        <activity android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"'
-        ' android:exported="true" android:label="Balatro" android:name="org.love2d.android.PortraitStorageGate"'
-        ' android:screenOrientation="portrait" android:theme="@android:style/Theme.Translucent.NoTitleBar">\n'
+    screen = (' android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"'
+              ' android:label="Balatro" android:screenOrientation="portrait"')
+    activities = (
+        f'        <activity{screen} android:exported="true" android:name="{GATE_ACTIVITY}"'
+        ' android:theme="@android:style/Theme.Translucent.NoTitleBar">\n'
         '            <intent-filter>\n'
         '                <action android:name="android.intent.action.MAIN"/>\n'
         '                <category android:name="android.intent.category.LAUNCHER"/>\n'
@@ -1319,15 +1313,19 @@ def patch_manifest_external_storage(manifest):
         '            </intent-filter>\n'
         '        </activity>\n'
     )
+    if launcher:
+        activities += (f'        <activity{screen} android:exported="false" android:name="{LAUNCHER_ACTIVITY}"'
+                       ' android:process=":launcher" android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
     anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
     if anchor not in manifest:
         raise RuntimeError("manifest: saves provider anchor not found")
-    return manifest.replace(anchor, gate + anchor, 1)
+    return manifest.replace(anchor, activities + anchor, 1)
 
 
-def patch_gameactivity_external_storage(smali):
-    """Run the external save setup before GameActivity's super.onCreate()."""
-    if "PortraitExternalStorage;->ensure" in smali:
+def patch_gameactivity_guard(smali):
+    """Check the save folder before GameActivity's super.onCreate(): the recents
+    screen can bring the game back without the gate."""
+    if "PortraitExternalStorage;->guard" in smali:
         return smali
     signature = ".method protected onCreate(Landroid/os/Bundle;)V"
     start = smali.find(signature)
@@ -1336,71 +1334,42 @@ def patch_gameactivity_external_storage(smali):
     header = re.compile(r"(?m)^\s+\.(?:locals|registers)\s+\d+\s*$").search(smali, start)
     if not header:
         raise RuntimeError(f"{signature} has no .locals/.registers header")
-    return smali[:header.end()] + EXTERNAL_STORAGE_GAMEACTIVITY_CALL + smali[header.end():]
+    return smali[:header.end()] + STORAGE_GUARD_CALL + smali[header.end():]
 
 
-LOVE_MOD_DIR_OLD = b"/save/ASET/Mods\x00"
-LOVE_MOD_DIR_NEW = b"/save/game/Mods\x00"
+def patch_gameactivity_discord(smali):
+    """Hand the activity to Discord's SDK, when there is one, right after
+    GameActivity's super.onCreate(): where Discord documents it."""
+    if "PortraitDiscord;->attach" in smali:
+        return smali
+    call = re.search(r"(?m)^\s*invoke-super(?:/range)? \{[^}]*\}, [^\n]*->onCreate\(Landroid/os/Bundle;\)V$", smali)
+    if not call:
+        raise RuntimeError("GameActivity: super.onCreate() not found")
+    return smali[:call.end()] + DISCORD_ATTACH_CALL + smali[call.end():]
 
 
-def patch_love_mod_dir(path):
-    """Point Lovely at Mods/ inside the save folder instead of save/ASET/Mods.
-
-    liblove builds LOVELY_MOD_DIR from SDL_AndroidGetInternalStoragePath() plus
-    the string patched here. The two paths have the same length, so the patch
-    is an in-place byte swap. Idempotent.
-    """
-    with open(path, "rb") as f:
-        data = f.read()
-    old = data.count(LOVE_MOD_DIR_OLD)
-    new = data.count(LOVE_MOD_DIR_NEW)
-    if old == 0 and new == 1:
-        return
-    if old != 1:
-        raise RuntimeError(
-            f"{path}: expected one {LOVE_MOD_DIR_OLD!r}, found {old} (patched: {new})"
-        )
-    data = data.replace(LOVE_MOD_DIR_OLD, LOVE_MOD_DIR_NEW, 1)
-    with open(path, "wb") as f:
-        f.write(data)
-
-
-def _patch_external_storage(apk_out):
-    """Store saves and mods in Documents/Balatro/game/save on Android 11+."""
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "smali")
-    for parts in EXTERNAL_STORAGE_SMALI:
-        rel = os.path.join(*parts)
-        dst = os.path.join(apk_out, "smali", rel)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy(os.path.join(src, rel), dst)
+def _patch_gate(apk_out, launcher=False, discord=False):
+    """The app icon opens the gate: saves and mods in Documents/Balatro when
+    the player allows it, and the launcher in an APK that carries one."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "smali", ANDROID_PACKAGE)
+    dst = os.path.join(apk_out, "smali", ANDROID_PACKAGE)
+    os.makedirs(dst, exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        if name.startswith("Portrait") and name.endswith(".smali"):
+            shutil.copy(os.path.join(src, name), os.path.join(dst, name))
 
     manifest_path = os.path.join(apk_out, "AndroidManifest.xml")
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = f.read()
-    manifest = patch_manifest_external_storage(manifest)
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(manifest)
+        f.write(patch_manifest_gate(manifest, launcher, discord))
 
-    smali_path = os.path.join(apk_out, "smali", "org", "love2d", "android", "GameActivity.smali")
+    smali_path = os.path.join(dst, "GameActivity.smali")
     with open(smali_path, "r", encoding="utf-8") as f:
         smali = f.read()
-    smali = patch_gameactivity_external_storage(smali)
     with open(smali_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(smali)
+        f.write(patch_gameactivity_discord(patch_gameactivity_guard(smali)))
 
-    lib_root = os.path.join(apk_out, "lib")
-    patched = 0
-    if os.path.isdir(lib_root):
-        for abi in sorted(os.listdir(lib_root)):
-            lib = os.path.join(lib_root, abi, "liblove.so")
-            if os.path.isfile(lib):
-                patch_love_mod_dir(lib)
-                patched += 1
-    if not patched:
-        raise RuntimeError("liblove.so not found in APK")
-
-
-# BALATRO_ANDROID_AUTO_BACKUP_PATCH
 
 def patch_manifest_android_backup(manifest):
     """Keep app backup enabled while pointing Android at selective backup rules."""
@@ -1431,9 +1400,10 @@ def patch_manifest_android_backup(manifest):
     return manifest[:match.start()] + tag + manifest[match.end():]
 
 def _patch_android_backup(apk_out):
-    """Add version-specific rules that keep old mod copies out of Android backup."""
+    """Keep mods and the game the launcher built out of Android's backup, which
+    has room for 25 MB; past that it saves nothing, the saves included."""
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    source_dir = os.path.join(script_dir, "tools", "external-storage", "res", "xml")
+    source_dir = os.path.join(script_dir, "android", "res", "xml")
     target_dir = os.path.join(apk_out, "res", "xml")
     os.makedirs(target_dir, exist_ok=True)
 
@@ -1452,10 +1422,31 @@ def _patch_android_backup(apk_out):
         fh.write(manifest)
 
 
-def build_apk(profiler=None):
-    """Download tools, package, and sign the always-Lovely Android APK."""
+def _launcher_love(path):
+    """The game.love of a launcher APK: it starts the one the launcher made on the phone."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android", "launcher")
+    with zipfile.ZipFile(path, "w") as z:
+        for name in sorted(os.listdir(folder)):
+            z.write(os.path.join(folder, name), name)
+
+
+def _discord_parts(sdk):
+    """What goes in the APK of Discord's SDK, or None when it cannot be had."""
+    r8 = os.path.join(WORKDIR, "r8.jar")
+    if os.path.isfile(sdk.AAR):
+        _download(R8_URL, r8)
+    parts = sdk.find(lambda url, dest: _download(url, dest, optional=True), JAVA_BIN, r8)
+    if not parts:
+        print("  Discord Rich Presence is left out: the launcher of the latest release does not have it.")
+    return parts
+
+
+def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
+    """Download tools, package, and sign the always-Lovely Android APK. With
+    `launcher` it carries no game: the player installs from their own on the phone.
+    Discord Rich Presence goes in unless `discord` is False."""
     game_love_src = os.path.abspath("Game.love")
-    if not os.path.exists(game_love_src):
+    if not launcher and not os.path.exists(game_love_src):
         print("  ERROR: Game.love not found - run the build step first.")
         sys.exit(1)
 
@@ -1469,6 +1460,7 @@ def build_apk(profiler=None):
     signer    = os.path.join(WORKDIR, "uber-apk-signer.jar")
     patch_zip = os.path.join(WORKDIR, "Balatro-APK-Patch.zip")
     base_apk  = os.path.join(WORKDIR, apk_fn)
+    sdk       = _load_tool("discord_sdk")
 
     with p.step("JDK setup"):
         _setup_jdk()
@@ -1481,6 +1473,7 @@ def build_apk(profiler=None):
                      (PATCH_URL, patch_zip), (apk_url, base_apk)]
         for url, dest in downloads:
             _download(url, dest)
+        discord = _discord_parts(sdk) if discord else None
 
     apk_out = os.path.join(WORKDIR, "balatro-apk")
     with p.step("Unpack APK"):
@@ -1512,17 +1505,19 @@ def build_apk(profiler=None):
             f.write(m)
         print("  [Lovely] Manifest patched.")
 
-        _patch_sdl_portrait_orientation(apk_out)
+        _patch_sdl_orientation(apk_out)
         print("  [Lovely] SDL orientation patched.")
 
         _patch_sdl_keyboard_watch(apk_out)
         _patch_love_vibrate(apk_out)
         print("  [Lovely] Keyboard watch and haptic power patched.")
 
-        _patch_external_storage(apk_out)
+        _patch_gate(apk_out, launcher, bool(discord))
         _patch_android_backup(apk_out)
-        print("  [Backup] Legacy mod folders excluded from Android Auto Backup.")
-        print("  [Lovely] Saves and mods go to Documents/Balatro/game/save on Android 11+.")
+        print("  Saves and mods: Documents/Balatro on Android 11+, when the player allows it.")
+        if discord:
+            sdk.add(discord, apk_out)
+            print("  Discord Rich Presence added: Options > Settings > Discord.")
 
         # Icons
         for density in ["hdpi","mdpi","xhdpi","xxhdpi","xxxhdpi"]:
@@ -1535,7 +1530,12 @@ def build_apk(profiler=None):
         # Game.love
         game_dst = os.path.join(apk_out, "assets", "game.love")
         os.makedirs(os.path.dirname(game_dst), exist_ok=True)
-        shutil.copy(game_love_src, game_dst)
+        if launcher:
+            _launcher_love(game_dst)
+            _load_tool("launcher_payload").write(os.path.join(apk_out, "assets", "portrait"), steamodded)
+            print("  Launcher added, without any of the game's files.")
+        else:
+            shutil.copy(game_love_src, game_dst)
 
     with p.step("Repack APK"):
         print("  Repacking APK ...")
@@ -1547,16 +1547,22 @@ def build_apk(profiler=None):
 
     p.report()
     print(f"\n{'=' * 60}")
-    print("  Build complete - MODDED (Lovely)")
-    print(f"  APK: balatro-mobile-maker/balatro-aligned-debugSigned.apk")
+    signed = os.path.join(WORKDIR, "balatro-aligned-debugSigned.apk")
+    if launcher:
+        shutil.move(signed, os.path.join(WORKDIR, LAUNCHER_APK))
+        signed = os.path.join(WORKDIR, LAUNCHER_APK)
+    print("  Build complete - " + ("LAUNCHER" if launcher else "MODDED (Lovely)"))
+    print(f"  APK: balatro-mobile-maker/{os.path.basename(signed)}")
     print(f"{'=' * 60}")
 
+    if launcher:
+        return
     print()
     print("  Mod installation:")
-    print("  1. Launch the game once and allow all files access")
-    print("  2. Put mod folders in Documents/Balatro/game/save/Mods/")
+    print("  1. Launch the game once")
+    print("  2. Put mod folders in Documents/Balatro/ASET/Mods/")
     print("  3. Restart the game")
-    print("  See docs/MODDING.md for paths and older-Android notes.")
+    print("  See docs/MODDING.md for the other ways and older Android.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1636,8 +1642,9 @@ def build_ipa(profiler=None, lovely=True):
             plist = plistlib.loads(zin.read(plist_arc))
             plist["UISupportedInterfaceOrientations"] = ["UIInterfaceOrientationPortrait"]
             plist["UISupportedInterfaceOrientations~ipad"] = ["UIInterfaceOrientationPortrait"]
-            plist["CFBundleShortVersionString"] = MOD_VERSION
-            plist["CFBundleVersion"] = MOD_VERSION
+            # iOS takes digits and dots only.
+            plist["CFBundleShortVersionString"] = MOD_VERSION.split("-")[0]
+            plist["CFBundleVersion"] = MOD_VERSION.split("-")[0]
             # ProMotion iPhones hold an app to 60 Hz unless it says otherwise,
             # and OpenGL ES presents without blocking, so the game happily ran
             # its loop at 120 while the panel showed every other frame (#45).
@@ -1703,11 +1710,8 @@ def _parse_args():
     ios.add_argument("--no-ios", dest="ios", action="store_false",
                      help="skip the iOS build (default)")
 
-    discord = parser.add_mutually_exclusive_group()
-    discord.add_argument("--discord-rpc", dest="discord_rpc", action="store_true", default=None,
-                         help="add native Discord Rich Presence (prepares SDK/native automatically)")
-    discord.add_argument("--no-discord-rpc", dest="discord_rpc", action="store_false",
-                         help="build without Discord Rich Presence")
+    parser.add_argument("--no-discord", dest="discord", action="store_false", default=None,
+                        help="leave Discord Rich Presence out of the APK")
 
     parser.add_argument("--ios-vanilla", dest="ios_vanilla", action="store_true",
                         help="build the iOS .ipa on the plain LOVE shell, without the mod loader")
@@ -1727,6 +1731,9 @@ def _parse_args():
     parser.add_argument("--steamodded", dest="steamodded", metavar="VERSION", nargs="?", const="tested",
                         help=f"bundle Steamodded into the APK: the tested release ({STEAMODDED_TESTED}, "
                              "default), 'latest', or a release tag")
+    parser.add_argument("--launcher", action="store_true", default=None,
+                        help="build the Android launcher: an APK without the game, which installs it "
+                             "on the phone from the player's own copy")
     parser.add_argument("--version", action="version", version=f"%(prog)s {MOD_VERSION}")
 
     ns = parser.parse_args()
@@ -1785,23 +1792,18 @@ def _resolve_import_save(flag_path, interactive):
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _prepare_discord_rpc():
-    """One-step native Discord setup driven by the yes/no build option."""
-    script = os.path.join("discord-rpc", "tools", "auto_setup.py")
-    if not os.path.isfile(script):
-        print("  ERROR: discord-rpc/tools/auto_setup.py not found.")
+def build_launcher(cli):
+    """One APK for everyone: no questions, and no copy of the game needed."""
+    steamodded = _resolve_steamodded(cli.get("steamodded") or "tested", interactive=False)
+    if not steamodded:
         sys.exit(1)
-    command = [sys.executable, script]
-    if IS_TERMUX:
-        command.append("--termux")
-    print("\n[Discord RPC] Preparing native Discord integration ...")
-    result = subprocess.run(command)
-    if result.returncode != 0:
-        print("  ERROR: Discord Rich Presence setup failed.")
-        print("  Install the official Discord SDK once or configure ~/.discord-sdk-env,")
-        print("  or rebuild and answer 'n' for Discord Rich Presence.")
-        sys.exit(1)
-    os.environ["BALATRO_DISCORD_PREPARED"] = "1"
+    version = cli.get("steamodded") or "tested"
+    if version in ("tested", "latest"):
+        version = STEAMODDED_TESTED if version == "tested" else _steamodded_versions()[0]
+    print()
+    print("Building the launcher APK ...")
+    build_apk(profiler=BuildProfiler(), launcher=True, steamodded=(version, steamodded[1]),
+              discord=cli.get("discord", True))
 
 
 def main():
@@ -1814,6 +1816,9 @@ def main():
     print("=" * 60)
 
     cli = _parse_args()
+    if cli.get("launcher"):
+        build_launcher(cli)
+        return
     all_cli_set = all(k in cli for k in ("crt", "readabletro", "ios"))
 
     # ── Load or collect config ──────────────────────────────────────────────
@@ -1829,8 +1834,6 @@ def main():
                 print(f"    Readabletro:                   {'yes' if config.get('readabletro') else 'no'}")
                 print("    Lovely mod support:            yes (always on for Android)")
                 print(f"    iOS .ipa (experimental):       {'yes' if config.get('ios') else 'no'}")
-                _discord_state = config.get("discord_rpc")
-                print(f"    Discord Rich Presence:         {'auto' if _discord_state is None else ('yes' if _discord_state else 'no')}")
                 print()
                 if not _ask("  Use these settings?", default=True):
                     config = {}
@@ -1859,15 +1862,6 @@ def main():
             print("     feedback welcome. Lovely is not available on iOS.")
             config["ios"] = _ask("     Build iOS .ipa?", default=DEFAULT_BUILD_CONFIG["ios"])
             print()
-            if "discord_rpc" in cli:
-                config["discord_rpc"] = cli["discord_rpc"]
-            else:
-                print("  4. Discord Rich Presence (Android, optional)")
-                print("     Bundles the native Discord integration and its Steamodded mod.")
-                print("     Selecting yes finds the official Discord SDK automatically")
-                print("     from Downloads or your configured private artifact and builds it.")
-                config["discord_rpc"] = _ask("     Add Discord Rich Presence?", default=False)
-                print()
             with open(CONFIG_FILE, "w") as f:
                 json.dump(config, f, indent=2)
             print("  Settings saved to .buildconfig.json")
@@ -1875,7 +1869,6 @@ def main():
     apply_crt         = cli.get("crt",          config.get("crt",         DEFAULT_BUILD_CONFIG["crt"]))
     apply_readabletro = cli.get("readabletro",   config.get("readabletro", DEFAULT_BUILD_CONFIG["readabletro"]))
     build_ios         = cli.get("ios",           config.get("ios",         DEFAULT_BUILD_CONFIG["ios"]))
-    discord_rpc       = cli.get("discord_rpc",   config.get("discord_rpc", DEFAULT_BUILD_CONFIG["discord_rpc"]))
     balatro_path      = cli.get("balatro_path",  None)
     force             = cli.get("force",         False)
     import_saves      = _resolve_import_save(
@@ -1887,19 +1880,6 @@ def main():
         interactive=("steamodded" not in cli and not all_cli_set),
     )
     import_mods       = dict([steamodded]) if steamodded else None
-
-    if discord_rpc is False:
-        os.environ["BALATRO_DISCORD_RPC"] = "off"
-        include_discord_rpc = False
-    elif discord_rpc is True:
-        os.environ["BALATRO_DISCORD_RPC"] = "1"
-        include_discord_rpc = True
-        if cli.get("skip_apk"):
-            print("\n[Discord RPC] --skip-apk: skipping native SDK preparation.")
-        elif os.environ.get("BALATRO_DISCORD_PREPARED") != "1":
-            _prepare_discord_rpc()
-    else:
-        include_discord_rpc = True
 
     total = 4 if build_ios else 3
 
@@ -1928,8 +1908,7 @@ def main():
     print(f"[2/{total}] Building Game.love ...")
     build_game_love(apply_crt=apply_crt, apply_readabletro=apply_readabletro,
                     force=force or bool(import_saves) or bool(import_mods),
-                    import_saves=import_saves, import_mods=import_mods,
-                    include_discord_rpc=include_discord_rpc)
+                    import_saves=import_saves, import_mods=import_mods)
 
     # ── Step 3 — APK ───────────────────────────────────────────────────────
     if cli.get("skip_apk"):
@@ -1938,7 +1917,7 @@ def main():
     else:
         print()
         print(f"[3/{total}] Building APK ...")
-        build_apk(profiler=BuildProfiler())
+        build_apk(profiler=BuildProfiler(), discord=cli.get("discord", True))
 
         print()
         print("  Install on device:")

@@ -5,10 +5,11 @@
 <img src="docs/images/promo.webp" width="400" alt="Promo video: the phone turns from landscape to portrait, then the three layouts, swipe to play, the shop, mods and the install routes"/>
 
 **Balatro in portrait, played with one hand.**<br>
-Android and iPhone · three layouts · Steamodded mods · every language the game ships
+Android and iPhone · three layouts · Steamodded mods · every language the game ships<br>
+<sub>A fork of [LoreanXavier/balatro-portrait-mobile](https://github.com/LoreanXavier/balatro-portrait-mobile) with a launcher, Discord Rich Presence and saves you can reach</sub>
 
-[![Latest release](https://img.shields.io/github/v/release/LoreanXavier/balatro-portrait-mobile?style=for-the-badge&label=release&color=2b7de9)](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/LoreanXavier/balatro-portrait-mobile/ci.yml?style=for-the-badge&label=CI)](https://github.com/LoreanXavier/balatro-portrait-mobile/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/d0nizam/balatro-portrait-mobile?style=for-the-badge&label=release&color=2b7de9)](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/d0nizam/balatro-portrait-mobile/ci.yml?style=for-the-badge&label=CI)](https://github.com/d0nizam/balatro-portrait-mobile/actions/workflows/ci.yml)
 [![Patreon](https://img.shields.io/badge/Patreon-support-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/loreanxavier)
 
 <table>
@@ -35,17 +36,17 @@ Android and iPhone · three layouts · Steamodded mods · every language the gam
 You need a copy of Balatro you own; the game's art, sound and fonts always come
 from it. Pick the row that matches you:
 
-| | Your device | Install this | Root | Mods | The official app |
+| | You have | Install this | Root | Mods | The official app |
 |:-:|---|---|:-:|:-:|---|
-| 🤖 | Android + a PC | [**Portrait APK**, built on the PC](#-portrait-apk-built-on-a-pc) | no | ✅ | stays; the portrait app installs next to it |
-| 📱 | Android, no PC | [**Portrait APK**, built on the phone](#-portrait-apk-built-on-the-phone) | no | ✅ | stays; its files are what gets built from |
-| 🔓 | Rooted Android, keep the official app | [**Zygisk module**](#-zygisk-module-root) | yes | ✅ (experimental) | is what you play, in portrait |
-| 🍎 | iPhone / iPad | [**IPA**](#-iphone-experimental) (experimental) | no | ✅ | not involved |
+| 🚀 | an Android phone with Balatro, from Google Play or a Steam file | [**Launcher app**](#-launcher-app-on-the-phone): Install, then Play | no | ✅ | stays; the portrait game is a separate app |
+| 💻 | a PC with Balatro on Steam | [**PC launcher**](#-launcher-on-a-pc): makes the APK for the phone | no | ✅ | not needed |
+| 🤖 | the same, and you like a terminal | [**build.py**](#-portrait-apk-built-on-a-pc) or [**Termux**](#-portrait-apk-built-on-the-phone) | no | ✅ | stays |
+| 🔓 | a rooted phone, and want to keep the official app | [**Zygisk module**](#-zygisk-module-root) | yes | ✅ (experimental) | is what you play, in portrait |
+| 🍎 | an iPhone or iPad, and a PC | [**IPA**](#-iphone-experimental) (experimental) | no | ✅ | not involved |
 
 > [!TIP]
-> **Not sure? Take the APK.** It needs no root, its mod support is the most
-> tested, and it works on rooted phones too. The APK and the Zygisk module can
-> be installed side by side.
+> **Not sure? Take the launcher app.** It needs no root, no PC and no Termux. The
+> portrait app and the Zygisk module can be installed side by side.
 
 <details>
 <summary><b>APK or Zygisk: what is the difference?</b></summary>
@@ -54,10 +55,10 @@ from it. Pick the row that matches you:
 | | Portrait APK | Zygisk module |
 |---|---|---|
 | Root | not needed | Magisk, KernelSU or APatch with Zygisk |
-| What it is | a separate app (`com.unofficial.balatro`) you build from your own copy | a module that switches the official Play app to portrait as it starts |
+| What it is | a separate app (`com.unofficial.balatro`) made from your own copy | a module that switches the official Play app to portrait as it starts |
 | Mods | yes (Lovely + Steamodded) | yes, experimental (Lovely is built into the module) |
 | Save | its own; [import yours](#save-transfer) | the official app's own |
-| Readabletro, CRT off | chosen when you build | chosen when you flash |
+| Readabletro, CRT off | chosen when you install or build | chosen when you flash |
 | After a Play Store update | unaffected | may need a new module release |
 | Phones | any the game runs on | arm64 only |
 
@@ -67,14 +68,45 @@ from it. Pick the row that matches you:
 
 | File | What it is | For |
 |---|---|---|
-| `balatro_portrait.zip` | the Zygisk module, flashable from Magisk, KernelSU or APatch | rooted Android |
-| `Source code (zip)` | the build scripts and the portrait code, at this release | building the APK or the IPA |
-| `SHA256SUMS.txt` | checksums | checking a download |
+| `balatro-launcher.apk` | the launcher app, with nothing of the game in it | Android |
+| `BalatroLauncher-windows.exe`, `-macos.zip`, `-linux` | the PC launcher, no Python needed | a PC |
+| `Source code (zip)` | the build scripts and the portrait code, at this release | building it yourself |
 
-There is no ready-made APK or IPA, and there will not be one: it would contain
-the whole game. Yours takes a few minutes to build.
+There is no APK with the game inside, and there will not be one: the game is not
+ours to hand out. Yours is made from your own copy.
 
 ---
+
+### 🚀 Launcher app on the phone
+
+1. Download `balatro-launcher.apk` from the
+   [latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest) and open it.
+2. Choose where your saves live: in `Documents/Balatro` (Android 11 and newer, asks
+   for access to all files) or inside the app.
+3. The launcher finds **Balatro from Google Play** by itself. A **Steam copy**
+   (`Balatro.exe` or `Balatro.love`) it finds anywhere on the phone or its SD card with
+   access to all files; without it Android shows no such file to an app, and you choose it.
+4. Pick what you want (Readabletro, the CRT effect, Steamodded, a save to bring
+   along), then **Install**. The game opens by itself.
+
+From then on the icon opens the game straight away. The launcher comes back after an
+update of this app or of Balatro, does its work with the same choices and goes on
+into the game. To choose again, hold the Balatro icon and tap **Launcher**.
+
+<sub>In Steam, <code>Balatro.exe</code> is in Balatro → Manage → Browse local files.</sub>
+
+### 💻 Launcher on a PC
+
+Download `BalatroLauncher` for your system from the
+[latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest), or run `python launcher.py` from the source.
+
+1. It finds Balatro in your Steam libraries, or in Downloads, Desktop and Documents.
+2. **Make the APK** makes `Balatro.apk` and opens the folder it is in.
+3. Copy it to the phone and open it there.
+
+The options are the same as in the app for the phone. The first time it downloads its
+tools (about 250 MB). The programs are not signed, so
+Windows says it does not know the publisher: More info → Run anyway.
 
 ### 🤖 Portrait APK, built on a PC
 
@@ -82,11 +114,11 @@ Windows, macOS or Linux, with **Python 3.6+** and the desktop (Steam) Balatro,
 or the `base.apk` of your Play Store copy.
 
 1. **Get the code.** Download **Source code (zip)** from the
-   [latest release](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/latest)
+   [latest release](https://github.com/d0nizam/balatro-portrait-mobile/releases/latest)
    and unzip it, or:
 
    ```sh
-   git clone https://github.com/LoreanXavier/balatro-portrait-mobile.git
+   git clone https://github.com/d0nizam/balatro-portrait-mobile.git
    cd balatro-portrait-mobile
    ```
 
@@ -135,7 +167,7 @@ come from.
 4. Paste this and press Enter:
 
    ```sh
-   pkg update -y && pkg install -y git && rm -rf balatro-portrait-mobile && git clone https://github.com/LoreanXavier/balatro-portrait-mobile.git && cd balatro-portrait-mobile && bash termux-build.sh --force
+   pkg update -y && pkg install -y git && rm -rf balatro-portrait-mobile && git clone https://github.com/d0nizam/balatro-portrait-mobile.git && cd balatro-portrait-mobile && bash termux-build.sh --force
    ```
 
 5. Answer its questions (Readabletro, CRT shader, a save to import,
@@ -155,7 +187,7 @@ You need **Magisk** with Zygisk turned on, or **KernelSU / APatch** with
 **ReZygisk** or **Zygisk Next**, on an arm64 phone.
 
 1. Install **Balatro from Google Play** and open it once.
-2. Download **`balatro_portrait.zip`** from the
+2. Download **`balatro_portrait.zip`** from the original project's
    [latest release](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/latest).
 3. Root manager → **Modules** → **Install from storage** → the zip.
 4. Answer with the volume keys (**Vol+ yes, Vol− no**):
@@ -178,7 +210,7 @@ builds without the mod loader). Guide: [docs/IOS.md](docs/IOS.md).
 The notch, Dynamic Island and home-indicator insets are tested on emulated
 iPhone SE, 15 and 15 Pro Max screens, not yet on a real iPhone. If something
 looks off, send the **Options → Diagnostics** report and a screenshot in an
-[issue](https://github.com/LoreanXavier/balatro-portrait-mobile/issues).
+[issue](https://github.com/d0nizam/balatro-portrait-mobile/issues).
 
 ---
 
@@ -218,6 +250,9 @@ selected.
   your cards, with Play and Discard as the biggest buttons where your thumb
   already is. **Focus** reads top to bottom in one HUD, with a bar filling
   towards the blind's target. **Classic** is the 2.x layout and the default.
+- **Landscape too, when you want it.** Options → Settings → Graphics → Orientation
+  turns the APK to the game's own layout, as on a PC, and back. A run goes on from
+  the main menu with Continue.
 - **Nothing runs off the screen.** Every menu is measured as it opens and
   fitted inside the screen: the Collection, Editions, Booster Packs, Run Info,
   Run Setup and the menus mods add. Shop, packs and blind select stay on
@@ -254,7 +289,8 @@ python build.py --steamodded           # bundle the Steamodded release this buil
 python build.py --steamodded latest    # the newest release (may not be tested yet)
 ```
 
-A bundled mod installs itself on the first launch; restart once and it is on.
+A bundled mod installs itself on the first launch; restart once and it is on. From
+the launcher app Steamodded is on from the first start.
 
 **Tested for 1.0.8**: Steamodded's Full Deck screen by hand on a OnePlus 13 with
 a rootless APK, and headless on seven screen sizes, in Polish and without
@@ -268,21 +304,27 @@ Every screen and tooltip in each language was last swept for 1.0.5.
 | + Talisman 2.7 (scores to e1000) | ✅ |
 | + JokerDisplay 2.0.8 | ✅ |
 | + Amulet 3.6.1 + Cryptid 0.5.17d | ✅ |
+| + Aura 0.604.2a | ✅ |
+| + Paperback 0.9.0 + All in Jest 0.8.0a + Pokermon 3.9.2 + CardSleeves 1.9.4 + Malverk 1.1.5 + Handy 2.0.9 | ✅ |
+
+Mods with a lot of pictures (Aura, Pokermon and All in Jest have 0.6 to 2.4 GB of them)
+no longer close the game: past the first 128 MB a picture is read when a card first
+shows it.
 
 <details>
 <summary><b>Adding mods by hand</b></summary>
 <br>
 
-1. Build and install the APK, then open it once and allow **All files access** on Android 11+.
-2. On Android 11+, put each mod's folder in `Documents/Balatro/game/save/Mods/`.
-   On Android 10 and older, install [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files),
+1. Install the app and open it once.
+2. With access to all files, put each mod's folder in `Documents/Balatro/ASET/Mods/`.
+   Without it, or on Android 10 and older, install [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files),
    then **Add storage** → **External storage** → the **Balatro** app →
-   **Use this folder** and put it in `game/Mods/`.
+   **Use this folder** and put it in `ASET/Mods/`.
 3. Restart the game.
 
 [Balatro Mod Manager for Android](https://github.com/danitsdev/balatro-mod-manager-android)
-does this for you: point it at `Documents/Balatro/game/save/Mods/` (Android 11+)
-or the Balatro app's folder (Android 10 and older). ADB and root file managers
+does this for you: point it at the folder with `ASET` in it, `Documents/Balatro` or
+the Balatro app's own. ADB and root file managers
 work too: [docs/MODDING.md](docs/MODDING.md).
 
 </details>
@@ -304,6 +346,17 @@ work too: [docs/MODDING.md](docs/MODDING.md).
 The module copies the mods into the app's private folder with the right owner.
 A mod taken out of `BalatroMods` is removed from the game at the next sync.
 With no mods in the folder, Lovely never starts.
+
+## Discord Rich Presence
+
+**Options → Settings → Discord** shows your run in your Discord status: ante, blind,
+score, Jokers, deck, each with its own switch, in any language the game knows and in
+Bulgarian. It works without Steamodded and needs the Discord app on the phone, signed
+in. Android only. For age 13 and up.
+
+It is in the launcher app and in every APK you build, and off until you turn it on there.
+More in [discord-rpc/README.md](discord-rpc/README.md), and what is sent in
+[PRIVACY.md](PRIVACY.md).
 
 ## Save transfer
 
@@ -336,15 +389,15 @@ Walkthrough and the manual route: [docs/SAVE_TRANSFER.md](docs/SAVE_TRANSFER.md)
 <details>
 <summary><b>Can I just download a ready-made APK?</b></summary>
 <br>
-No. An APK would contain the game, and the game is not ours to hand out. The
-build makes one from your own copy, on a PC or on the phone.
+The <a href="#-launcher-app-on-the-phone">launcher app</a>, yes. An APK with the game
+in it, no: the game is not ours to hand out. The launcher makes it from your own copy.
 </details>
 
 <details>
 <summary><b>Does it work with the Google Play version?</b></summary>
 <br>
-Yes. <a href="#-portrait-apk-built-on-the-phone">Built on the phone</a>, the APK
-is made from the Play Store copy, no PC or root needed. With root, the
+Yes. The <a href="#-launcher-app-on-the-phone">launcher app</a> makes the portrait game
+from the Play Store copy, no PC or root needed. With root, the
 <a href="#-zygisk-module-root">Zygisk module</a> runs inside the official app.
 </details>
 
@@ -368,9 +421,11 @@ do not, since it is connected to neither.
 <summary><b>Do I sign in to anything? Where do my credentials go?</b></summary>
 <br>
 The APK has no sign-in at all. The Zygisk module does not touch the official
-app's own Google sign-in. The mod sends nothing over the network; its one link,
-the Patreon button, opens your browser. The build only downloads its tools, your
-game files stay on your machine, and all of it can be read in this repository.
+app's own Google sign-in. The game sends nothing over the network by itself; its one
+link, the Patreon button, opens your browser. Discord Rich Presence is off until you turn
+it on; then the status goes to the Discord app on your phone. The build only downloads its
+tools, your game files stay on your machine, and all of it can be read in this repository.
+See [PRIVACY.md](PRIVACY.md).
 </details>
 
 <details>
@@ -402,8 +457,8 @@ few minutes: it is working as long as the progress bar moves.
 <details>
 <summary><b>A black ellipse or a coloured sliver at the bottom</b></summary>
 <br>
-Update to 1.0.2 first. If you still see one, please open an issue with your
-phone's model. Until then, rebuild with <code>--disable-crt</code>; with
+If you see one, please open an issue with your phone's model. Until then, turn the CRT
+effect off in the launcher or rebuild with <code>--disable-crt</code>; with
 Zygisk, flash again and answer yes to <i>Disable CRT</i>.
 </details>
 
@@ -422,7 +477,7 @@ for a new module release.
 <summary><b>Something is misplaced or cut off</b></summary>
 <br>
 Open <b>Options → Diagnostics</b>, tap <b>Copy to clipboard</b> and paste the
-report into an <a href="https://github.com/LoreanXavier/balatro-portrait-mobile/issues">issue</a>
+report into an <a href="https://github.com/d0nizam/balatro-portrait-mobile/issues">issue</a>
 with a screenshot. It has your screen's exact size and safe-area numbers.
 </details>
 
@@ -465,6 +520,7 @@ you can help keep it going.
 ## Credits
 
 **LocalThunk** for Balatro · **LÖVE** for the engine ·
+**[LoreanXavier](https://github.com/LoreanXavier/balatro-portrait-mobile)** for Balatro Portrait Mobile, which this is a fork of ·
 **KtourzaJeremy** for pull requests ·
 **[ethangreen-dev](https://github.com/ethangreen-dev)** for Lovely ·
 **[WilsontheWolf](https://github.com/WilsontheWolf)** for Lovely Mobile Maker ·
@@ -479,6 +535,10 @@ come from your copy at build time and are not included here. The game's code is
 not in this repository or in the Zygisk module either: `patches/` holds what the
 mod changes, and where the Play build differs from Steam's, and it is applied to
 your copy, at build time or on the phone.
+
+The idea of a launcher that installs from your own copy on the phone comes from
+[Balatro Overhaul](https://github.com/JupiterianSoul/Balatro-Overhaul); the code here is
+our own.
 
 The build tooling, documentation and portrait-mode changes are under the
 [MIT License](LICENSE). All rights to Balatro, including the game code and

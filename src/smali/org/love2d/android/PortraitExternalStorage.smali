@@ -1,15 +1,20 @@
 .class public final Lorg/love2d/android/PortraitExternalStorage;
 .super Ljava/lang/Object;
-.source "PortraitExternalStorage.java"
-
 
 # static fields
-.field private static final BACKUP_SUFFIX:Ljava/lang/String; = ".pre-external-"
+.field public static final ASK:I = 0x1
 
-.field public static final MARKER:Ljava/lang/String; = ".portrait_mod_dir"
+.field private static final DECLINED:Ljava/lang/String; = "storage_private"
 
-.field private static final TAG:Ljava/lang/String; = "BalatroPortrait"
+.field public static final LOST:I = 0x2
 
+.field public static final MOVE:I = 0x3
+
+.field public static final READY:I = 0x0
+
+.field static final TAG:Ljava/lang/String; = "BalatroPortrait"
+
+.field public static final TWO_SAVES:I = 0x4
 
 # direct methods
 .method private constructor <init>()V
@@ -20,924 +25,571 @@
     return-void
 .end method
 
-.method private static copyDir(Ljava/io/File;Ljava/io/File;)Z
-    .locals 7
+.method public static adopt(Landroid/content/Context;)V
+    .locals 11
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
 
-    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
+    new-instance v0, Ljava/io/File;
 
-    move-result v0
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
 
-    const/4 v1, 0x0
+    move-result-object v1
 
-    if-nez v0, :cond_0
+    const-string v2, "portrait_launcher"
 
-    return v1
+    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {v0}, Ljava/io/File;->isDirectory()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->launcher(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v1
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitExternalStorage;->rename(Ljava/io/File;Ljava/io/File;)V
 
     :cond_0
-    invoke-virtual {p0}, Ljava/io/File;->listFiles()[Ljava/io/File;
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
 
-    move-result-object p0
+    move-result-object v0
 
-    const/4 v0, 0x1
+    const-string v1, "app_process64"
 
-    if-nez p0, :cond_1
+    const-string v2, "app_process32"
 
-    return v0
+    filled-new-array {v1, v2}, [Ljava/lang/String;
 
-    :cond_1
-    array-length v2, p0
+    move-result-object v1
+
+    const/4 v2, 0x0
 
     const/4 v3, 0x0
 
     :goto_0
-    if-ge v3, v2, :cond_5
+    const/4 v4, 0x2
 
-    aget-object v4, p0, v3
+    if-ge v3, v4, :cond_8
 
-    invoke-static {v4}, Lorg/love2d/android/PortraitExternalStorage;->isSymlink(Ljava/io/File;)Z
+    aget-object v4, v1, v3
 
-    move-result v5
-
-    if-eqz v5, :cond_2
-
-    goto :goto_1
-
-    :cond_2
     new-instance v5, Ljava/io/File;
 
-    invoke-virtual {v4}, Ljava/io/File;->getName()Ljava/lang/String;
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
 
     move-result-object v6
 
-    invoke-direct {v5, p1, v6}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    invoke-direct {v5, v6, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    invoke-virtual {v4}, Ljava/io/File;->isDirectory()Z
-
-    move-result v6
-
-    if-eqz v6, :cond_3
-
-    invoke-static {v4, v5}, Lorg/love2d/android/PortraitExternalStorage;->copyDir(Ljava/io/File;Ljava/io/File;)Z
+    invoke-virtual {v5}, Ljava/io/File;->isDirectory()Z
 
     move-result v4
 
-    if-nez v4, :cond_4
+    if-nez v4, :cond_1
 
-    return v1
+    goto :goto_3
+
+    :cond_1
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_3
+
+    invoke-virtual {v0}, Ljava/io/File;->delete()Z
+
+    move-result v4
+
+    if-eqz v4, :cond_2
+
+    goto :goto_2
+
+    :cond_2
+    new-instance p0, Ljava/io/IOException;
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    const-string v2, "cannot remove "
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-direct {p0, v0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw p0
 
     :cond_3
-    invoke-virtual {v4}, Ljava/io/File;->isFile()Z
-
-    move-result v6
-
-    if-eqz v6, :cond_4
-
-    invoke-static {v4, v5}, Lorg/love2d/android/PortraitExternalStorage;->copyFile(Ljava/io/File;Ljava/io/File;)Z
+    invoke-virtual {v0}, Ljava/io/File;->isDirectory()Z
 
     move-result v4
 
-    if-nez v4, :cond_4
+    if-eqz v4, :cond_6
 
-    return v1
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v6
+
+    invoke-static {v5}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v8
+
+    cmp-long v4, v6, v8
+
+    if-lez v4, :cond_4
+
+    move-object v4, v5
+
+    goto :goto_1
 
     :cond_4
+    move-object v4, v0
+
     :goto_1
+    invoke-static {v4}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v6
+
+    const-wide/16 v8, 0x0
+
+    cmp-long v10, v6, v8
+
+    if-lez v10, :cond_5
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->freshBackup(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v6
+
+    invoke-static {v4, v6, v2}, Lorg/love2d/android/PortraitExternalStorage;->copyTree(Ljava/io/File;Ljava/io/File;Z)V
+
+    :cond_5
+    invoke-static {v4}, Lorg/love2d/android/PortraitExternalStorage;->deleteTree(Ljava/io/File;)V
+
+    :cond_6
+    :goto_2
+    invoke-virtual {v5}, Ljava/io/File;->isDirectory()Z
+
+    move-result v4
+
+    if-eqz v4, :cond_7
+
+    invoke-static {v5, v0}, Lorg/love2d/android/PortraitExternalStorage;->rename(Ljava/io/File;Ljava/io/File;)V
+
+    :cond_7
+    :goto_3
     add-int/lit8 v3, v3, 0x1
 
     goto :goto_0
 
-    :cond_5
-    return v0
-.end method
-
-.method private static copyFile(Ljava/io/File;Ljava/io/File;)Z
-    .locals 7
-
-    const/4 v0, 0x0
-
-    :try_start_0
-    invoke-virtual {p1}, Ljava/io/File;->exists()Z
-
-    move-result v1
-
-    const/4 v2, 0x1
-
-    if-eqz v1, :cond_1
-
-    invoke-virtual {p1}, Ljava/io/File;->isDirectory()Z
-
-    move-result v1
-
-    if-eqz v1, :cond_0
-
-    return v0
-
-    :cond_0
-    invoke-virtual {p0}, Ljava/io/File;->lastModified()J
-
-    move-result-wide v3
-
-    invoke-virtual {p1}, Ljava/io/File;->lastModified()J
-
-    move-result-wide v5
-
-    cmp-long v1, v3, v5
-
-    if-gtz v1, :cond_1
-
-    return v2
-
-    :cond_1
-    invoke-virtual {p1}, Ljava/io/File;->getParentFile()Ljava/io/File;
-
-    move-result-object v1
-
-    if-eqz v1, :cond_2
-
-    invoke-static {v1}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
-
-    move-result v3
-
-    if-nez v3, :cond_2
-
-    return v0
-
-    :cond_2
-    new-instance v3, Ljava/io/File;
-
-    new-instance v4, Ljava/lang/StringBuilder;
-
-    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {p1}, Ljava/io/File;->getName()Ljava/lang/String;
-
-    move-result-object v5
-
-    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v4
-
-    const-string v5, ".portrait_tmp"
-
-    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v4
-
-    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v4
-
-    invoke-direct {v3, v1, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-virtual {v3}, Ljava/io/File;->exists()Z
-
-    move-result v1
-
-    if-eqz v1, :cond_3
-
-    invoke-virtual {v3}, Ljava/io/File;->delete()Z
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_7
-
-    :cond_3
-    nop
-
-    nop
-
-    nop
-
-    const/4 v1, 0x0
-
-    :try_start_1
-    new-instance v4, Ljava/io/FileInputStream;
-
-    invoke-direct {v4, p0}, Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
-    :try_end_1
-    .catchall {:try_start_1 .. :try_end_1} :catchall_4
-
-    :try_start_2
-    new-instance v5, Ljava/io/FileOutputStream;
-
-    invoke-direct {v5, v3}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
-    :try_end_2
-    .catchall {:try_start_2 .. :try_end_2} :catchall_3
-
-    const/16 v1, 0x4000
-
-    :try_start_3
-    new-array v1, v1, [B
-
-    :goto_0
-    invoke-virtual {v4, v1}, Ljava/io/FileInputStream;->read([B)I
-
-    move-result v6
-
-    if-lez v6, :cond_4
-
-    invoke-virtual {v5, v1, v0, v6}, Ljava/io/FileOutputStream;->write([BII)V
-
-    goto :goto_0
-
-    :cond_4
-    invoke-virtual {v5}, Ljava/io/FileOutputStream;->flush()V
-    :try_end_3
-    .catchall {:try_start_3 .. :try_end_3} :catchall_2
-
-    nop
-
-    :try_start_4
-    invoke-virtual {v4}, Ljava/io/FileInputStream;->close()V
-    :try_end_4
-    .catchall {:try_start_4 .. :try_end_4} :catchall_0
-
-    goto :goto_1
-
-    :catchall_0
-    move-exception v1
-
-    :goto_1
-    :try_start_5
-    invoke-virtual {v5}, Ljava/io/FileOutputStream;->close()V
-    :try_end_5
-    .catchall {:try_start_5 .. :try_end_5} :catchall_1
-
-    goto :goto_2
-
-    :catchall_1
-    move-exception v1
-
-    nop
-
-    :goto_2
-    nop
-
-    :try_start_6
-    invoke-virtual {v3, p1}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_6
-
-    invoke-virtual {p1}, Ljava/io/File;->exists()Z
-
-    move-result v1
-
-    if-eqz v1, :cond_5
-
-    invoke-virtual {p1}, Ljava/io/File;->delete()Z
-
-    :cond_5
-    invoke-virtual {v3, p1}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
-
-    move-result p1
-
-    if-nez p1, :cond_6
-
-    invoke-virtual {v3}, Ljava/io/File;->delete()Z
-    :try_end_6
-    .catchall {:try_start_6 .. :try_end_6} :catchall_7
-
-    return v0
-
-    :cond_6
-    return v2
-
-    :catchall_2
-    move-exception p1
-
-    goto :goto_3
-
-    :catchall_3
-    move-exception p1
-
-    move-object v5, v1
-
-    :goto_3
-    move-object v1, v4
-
-    goto :goto_4
-
-    :catchall_4
-    move-exception p1
-
-    move-object v5, v1
-
-    :goto_4
-    if-eqz v1, :cond_7
-
-    :try_start_7
-    invoke-virtual {v1}, Ljava/io/FileInputStream;->close()V
-    :try_end_7
-    .catchall {:try_start_7 .. :try_end_7} :catchall_5
-
-    goto :goto_5
-
-    :catchall_5
-    move-exception v1
-
-    :cond_7
-    :goto_5
-    if-eqz v5, :cond_8
-
-    :try_start_8
-    invoke-virtual {v5}, Ljava/io/FileOutputStream;->close()V
-    :try_end_8
-    .catchall {:try_start_8 .. :try_end_8} :catchall_6
-
-    goto :goto_6
-
-    :catchall_6
-    move-exception v1
-
     :cond_8
-    :goto_6
-    :try_start_9
-    throw p1
-    :try_end_9
-    .catchall {:try_start_9 .. :try_end_9} :catchall_7
-
-    :catchall_7
-    move-exception p1
-
-    new-instance v1, Ljava/lang/StringBuilder;
-
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v2, "could not copy "
-
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v1
-
-    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
-
-    move-result-object p0
-
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    const-string v1, "BalatroPortrait"
-
-    invoke-static {v1, p0, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    return v0
+    return-void
 .end method
 
-.method private static createMarker(Ljava/io/File;)V
+.method private static backups(Landroid/content/Context;)Ljava/io/File;
     .locals 2
 
-    :try_start_0
     new-instance v0, Ljava/io/File;
 
-    const-string v1, ".portrait_mod_dir"
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v1, "backups"
 
     invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    invoke-virtual {v0}, Ljava/io/File;->isFile()Z
-
-    move-result p0
-
-    if-nez p0, :cond_0
-
-    invoke-virtual {v0}, Ljava/io/File;->createNewFile()Z
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    goto :goto_0
-
-    :catchall_0
-    move-exception p0
-
-    :cond_0
-    :goto_0
-    nop
-
-    return-void
+    return-object v0
 .end method
 
-.method private static createSymlink(Ljava/io/File;Ljava/io/File;)Z
-    .locals 3
-
-    const/4 v0, 0x0
-
-    :try_start_0
-    invoke-virtual {p0}, Ljava/io/File;->getParentFile()Ljava/io/File;
-
-    move-result-object v1
-
-    if-eqz v1, :cond_0
-
-    invoke-static {v1}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_0
-
-    return v0
-
-    :cond_0
-    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_1
-
-    return v0
-
-    :cond_1
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isSymlink(Ljava/io/File;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_2
-
-    invoke-virtual {p0}, Ljava/io/File;->delete()Z
-
-    :cond_2
-    invoke-virtual {p1}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
-
-    move-result-object p1
-
-    invoke-virtual {p0}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
-
-    move-result-object v1
-
-    invoke-static {p1, v1}, Landroid/system/Os;->symlink(Ljava/lang/String;Ljava/lang/String;)V
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    const/4 p0, 0x1
-
-    return p0
-
-    :catchall_0
-    move-exception p1
-
-    new-instance v1, Ljava/lang/StringBuilder;
-
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v2, "could not create symlink "
-
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v1
-
-    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
-
-    move-result-object p0
-
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    const-string v1, "BalatroPortrait"
-
-    invoke-static {v1, p0, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    return v0
-.end method
-
-.method public static ensure(Landroid/content/Context;)V
-    .locals 4
-
-    :try_start_0
-    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
-
-    move-result-object p0
-
-    new-instance v0, Ljava/io/File;
-
-    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
-
-    move-result-object p0
-
-    const-string v1, "save"
-
-    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    new-instance p0, Ljava/io/File;
-
-    const-string v1, "game"
-
-    invoke-direct {p0, v0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    new-instance v1, Ljava/io/File;
-
-    new-instance v2, Ljava/io/File;
-
-    const-string v3, "ASET"
-
-    invoke-direct {v2, v0, v3}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    const-string v0, "Mods"
-
-    invoke-direct {v1, v2, v0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->isSupported()Z
-
-    move-result v0
-
-    if-nez v0, :cond_0
-
-    invoke-static {p0, v1}, Lorg/love2d/android/PortraitExternalStorage;->prepareInternal(Ljava/io/File;Ljava/io/File;)V
-
-    return-void
-
-    :cond_0
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasPermission()Z
-
-    move-result v0
-
-    if-nez v0, :cond_1
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->restoreInternal(Ljava/io/File;)V
-
-    invoke-static {p0, v1}, Lorg/love2d/android/PortraitExternalStorage;->prepareInternal(Ljava/io/File;Ljava/io/File;)V
-
-    return-void
-
-    :cond_1
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->externalRoot()Ljava/io/File;
+.method static copyTree(Ljava/io/File;Ljava/io/File;Z)V
+    .locals 7
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->mkdirs(Ljava/io/File;)V
+
+    invoke-virtual {p0}, Ljava/io/File;->listFiles()[Ljava/io/File;
 
     move-result-object v0
 
-    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
+    if-eqz v0, :cond_5
 
-    move-result v2
+    array-length v1, v0
 
-    if-nez v2, :cond_2
-
-    invoke-static {p0, v1}, Lorg/love2d/android/PortraitExternalStorage;->prepareInternal(Ljava/io/File;Ljava/io/File;)V
-
-    return-void
-
-    :cond_2
-    invoke-static {p0, v0}, Lorg/love2d/android/PortraitExternalStorage;->ensureSaveLink(Ljava/io/File;Ljava/io/File;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_3
-
-    invoke-static {p0, v1}, Lorg/love2d/android/PortraitExternalStorage;->prepareInternal(Ljava/io/File;Ljava/io/File;)V
-
-    return-void
-
-    :cond_3
-    invoke-static {v1, p0}, Lorg/love2d/android/PortraitExternalStorage;->migrateLegacyMods(Ljava/io/File;Ljava/io/File;)V
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->createMarker(Ljava/io/File;)V
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    goto :goto_0
-
-    :catchall_0
-    move-exception p0
-
-    const-string v0, "BalatroPortrait"
-
-    const-string v1, "external storage setup failed"
-
-    invoke-static {v0, v1, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    const/4 v2, 0x0
 
     :goto_0
-    return-void
-.end method
+    if-ge v2, v1, :cond_4
 
-.method private static ensureDir(Ljava/io/File;)Z
-    .locals 1
+    aget-object v3, v0, v2
 
-    invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
+    new-instance v4, Ljava/io/File;
 
-    move-result v0
+    invoke-virtual {v3}, Ljava/io/File;->getName()Ljava/lang/String;
 
-    if-nez v0, :cond_1
+    move-result-object v5
 
-    invoke-virtual {p0}, Ljava/io/File;->mkdirs()Z
+    invoke-direct {v4, p1, v5}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    move-result v0
+    invoke-virtual {v3}, Ljava/io/File;->isDirectory()Z
 
-    if-nez v0, :cond_1
+    move-result v5
 
-    invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
+    if-eqz v5, :cond_1
 
-    move-result p0
-
-    if-eqz p0, :cond_0
-
-    goto :goto_0
-
-    :cond_0
-    const/4 p0, 0x0
-
-    goto :goto_1
-
-    :cond_1
-    :goto_0
-    const/4 p0, 0x1
-
-    :goto_1
-    return p0
-.end method
-
-.method private static ensureSaveLink(Ljava/io/File;Ljava/io/File;)Z
-    .locals 7
-
-    const/4 v0, 0x0
-
-    :try_start_0
-    invoke-static {p0, p1}, Lorg/love2d/android/PortraitExternalStorage;->samePath(Ljava/io/File;Ljava/io/File;)Z
-
-    move-result v1
-
-    const/4 v2, 0x1
-
-    if-eqz v1, :cond_0
-
-    return v2
-
-    :cond_0
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isSymlink(Ljava/io/File;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_1
-
-    invoke-virtual {p0}, Ljava/io/File;->delete()Z
-
-    move-result v1
-
-    if-nez v1, :cond_6
-
-    return v0
-
-    :cond_1
-    invoke-virtual {p0}, Ljava/io/File;->exists()Z
-
-    move-result v1
-
-    if-eqz v1, :cond_6
-
-    invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
-
-    move-result v1
-
-    if-nez v1, :cond_2
-
-    return v0
-
-    :cond_2
-    invoke-static {p0, p1}, Lorg/love2d/android/PortraitExternalStorage;->copyDir(Ljava/io/File;Ljava/io/File;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_3
-
-    return v0
-
-    :cond_3
-    new-instance v1, Ljava/io/File;
-
-    invoke-virtual {p0}, Ljava/io/File;->getParentFile()Ljava/io/File;
-
-    move-result-object v3
-
-    new-instance v4, Ljava/lang/StringBuilder;
-
-    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
+    if-eqz p2, :cond_0
 
     invoke-virtual {p0}, Ljava/io/File;->getName()Ljava/lang/String;
 
     move-result-object v5
 
-    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const-string v6, "Mods"
 
-    move-result-object v4
+    invoke-virtual {v5, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
-    const-string v5, ".pre-external-"
+    move-result v5
 
-    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    if-eqz v5, :cond_0
 
-    move-result-object v4
+    invoke-virtual {v4}, Ljava/io/File;->exists()Z
 
-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+    move-result v5
 
-    move-result-wide v5
-
-    invoke-virtual {v4, v5, v6}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
-
-    move-result-object v4
-
-    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v4
-
-    invoke-direct {v1, v3, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-virtual {p0, v1}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
-
-    move-result v3
-
-    if-nez v3, :cond_4
-
-    return v0
-
-    :cond_4
-    invoke-static {p0, p1}, Lorg/love2d/android/PortraitExternalStorage;->createSymlink(Ljava/io/File;Ljava/io/File;)Z
-
-    move-result p1
-
-    if-nez p1, :cond_5
-
-    invoke-virtual {v1, p0}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
-
-    return v0
-
-    :cond_5
-    return v2
-
-    :cond_6
-    invoke-static {p0, p1}, Lorg/love2d/android/PortraitExternalStorage;->createSymlink(Ljava/io/File;Ljava/io/File;)Z
-
-    move-result p0
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    return p0
-
-    :catchall_0
-    move-exception p0
-
-    const-string p1, "BalatroPortrait"
-
-    const-string v1, "could not link save folder"
-
-    invoke-static {p1, v1, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    return v0
-.end method
-
-.method public static externalRoot()Ljava/io/File;
-    .locals 3
-
-    new-instance v0, Ljava/io/File;
-
-    invoke-static {}, Landroid/os/Environment;->getExternalStorageDirectory()Ljava/io/File;
-
-    move-result-object v1
-
-    const-string v2, "Documents/Balatro/game/save"
-
-    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    return-object v0
-.end method
-
-.method public static hasPermission()Z
-    .locals 3
-
-    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
-
-    const/16 v1, 0x1e
-
-    const/4 v2, 0x0
-
-    if-ge v0, v1, :cond_0
-
-    return v2
+    if-nez v5, :cond_3
 
     :cond_0
-    :try_start_0
-    invoke-static {}, Landroid/os/Environment;->isExternalStorageManager()Z
+    invoke-static {v3, v4, p2}, Lorg/love2d/android/PortraitExternalStorage;->copyTree(Ljava/io/File;Ljava/io/File;Z)V
 
-    move-result v0
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    return v0
-
-    :catchall_0
-    move-exception v0
-
-    return v2
-.end method
-
-.method public static isReady(Landroid/content/Context;)Z
-    .locals 5
-
-    const/4 v0, 0x0
-
-    :try_start_0
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveDirectory(Landroid/content/Context;)Ljava/io/File;
-
-    move-result-object p0
-
-    new-instance v1, Ljava/io/File;
-
-    const-string v2, "game"
-
-    invoke-direct {v1, p0, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->isSupported()Z
-
-    move-result v2
-
-    const/4 v3, 0x1
-
-    if-nez v2, :cond_0
-
-    new-instance v1, Ljava/io/File;
-
-    new-instance v2, Ljava/io/File;
-
-    const-string v4, "ASET"
-
-    invoke-direct {v2, p0, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    const-string p0, "Mods"
-
-    invoke-direct {v1, v2, p0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-virtual {v1}, Ljava/io/File;->isDirectory()Z
-
-    move-result p0
-
-    xor-int/2addr p0, v3
-
-    return p0
-
-    :cond_0
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasPermission()Z
-
-    move-result p0
-
-    if-nez p0, :cond_1
-
-    return v0
+    goto :goto_1
 
     :cond_1
-    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->externalRoot()Ljava/io/File;
+    if-eqz p2, :cond_2
+
+    invoke-virtual {v4}, Ljava/io/File;->exists()Z
+
+    move-result v5
+
+    if-nez v5, :cond_3
+
+    :cond_2
+    invoke-static {v3, v4}, Lorg/love2d/android/PortraitFiles;->copy(Ljava/io/File;Ljava/io/File;)V
+
+    :cond_3
+    :goto_1
+    add-int/lit8 v2, v2, 0x1
+
+    goto :goto_0
+
+    :cond_4
+    return-void
+
+    :cond_5
+    new-instance p1, Ljava/io/IOException;
+
+    new-instance p2, Ljava/lang/StringBuilder;
+
+    const-string v0, "cannot read "
+
+    invoke-direct {p2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p2, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object p0
 
-    new-instance v2, Ljava/io/File;
+    invoke-direct {p1, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
 
-    const-string v4, ".portrait_mod_dir"
-
-    invoke-direct {v2, p0, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-virtual {v2}, Ljava/io/File;->isFile()Z
-
-    move-result v2
-
-    if-eqz v2, :cond_2
-
-    invoke-static {v1, p0}, Lorg/love2d/android/PortraitExternalStorage;->samePath(Ljava/io/File;Ljava/io/File;)Z
-
-    move-result p0
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    if-eqz p0, :cond_2
-
-    const/4 v0, 0x1
-
-    :cond_2
-    return v0
-
-    :catchall_0
-    move-exception p0
-
-    return v0
+    throw p1
 .end method
 
-.method public static isSupported()Z
-    .locals 2
+.method static deleteTree(Ljava/io/File;)V
+    .locals 5
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
 
-    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
 
-    const/16 v1, 0x1e
+    move-result v0
 
-    if-lt v0, v1, :cond_0
+    const-string v1, "cannot delete "
 
-    const/4 v0, 0x1
+    if-eqz v0, :cond_1
+
+    invoke-virtual {p0}, Ljava/io/File;->delete()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    goto :goto_1
+
+    :cond_0
+    new-instance v0, Ljava/io/IOException;
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {v0, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw v0
+
+    :cond_1
+    invoke-virtual {p0}, Ljava/io/File;->listFiles()[Ljava/io/File;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_2
+
+    array-length v2, v0
+
+    const/4 v3, 0x0
+
+    :goto_0
+    if-ge v3, v2, :cond_2
+
+    aget-object v4, v0, v3
+
+    invoke-static {v4}, Lorg/love2d/android/PortraitExternalStorage;->deleteTree(Ljava/io/File;)V
+
+    add-int/lit8 v3, v3, 0x1
+
+    goto :goto_0
+
+    :cond_2
+    invoke-virtual {p0}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_4
+
+    invoke-virtual {p0}, Ljava/io/File;->delete()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_3
+
+    goto :goto_1
+
+    :cond_3
+    new-instance v0, Ljava/io/IOException;
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {v0, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw v0
+
+    :cond_4
+    :goto_1
+    return-void
+.end method
+
+.method static freshBackup(Landroid/content/Context;)Ljava/io/File;
+    .locals 5
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedBackups()Ljava/io/File;
+
+    move-result-object p0
 
     goto :goto_0
 
     :cond_0
-    const/4 v0, 0x0
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->backups(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
 
     :goto_0
+    new-instance v0, Ljava/text/SimpleDateFormat;
+
+    const-string v1, "yyyy-MM-dd_HH-mm-ss"
+
+    sget-object v2, Ljava/util/Locale;->US:Ljava/util/Locale;
+
+    invoke-direct {v0, v1, v2}, Ljava/text/SimpleDateFormat;-><init>(Ljava/lang/String;Ljava/util/Locale;)V
+
+    new-instance v1, Ljava/util/Date;
+
+    invoke-direct {v1}, Ljava/util/Date;-><init>()V
+
+    invoke-virtual {v0, v1}, Ljava/text/SimpleDateFormat;->format(Ljava/util/Date;)Ljava/lang/String;
+
+    move-result-object v0
+
+    new-instance v1, Ljava/io/File;
+
+    invoke-direct {v1, p0, v0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    const/4 v2, 0x2
+
+    :goto_1
+    invoke-virtual {v1}, Ljava/io/File;->exists()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_1
+
+    new-instance v1, Ljava/io/File;
+
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v4, "_"
+
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-direct {v1, p0, v3}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    add-int/lit8 v2, v2, 0x1
+
+    goto :goto_1
+
+    :cond_1
+    return-object v1
+.end method
+
+.method public static guard(Landroid/app/Activity;)V
+    .locals 2
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->state(Landroid/content/Context;)I
+
+    move-result v0
+
+    const/4 v1, 0x2
+
+    if-eq v0, v1, :cond_0
+
+    return-void
+
+    :cond_0
+    new-instance v0, Landroid/content/Intent;
+
+    invoke-direct {v0}, Landroid/content/Intent;-><init>()V
+
+    const-string v1, "org.love2d.android.PortraitStorageGate"
+
+    invoke-virtual {v0, p0, v1}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
+
+    move-result-object v0
+
+    const v1, 0x10008000
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    move-result-object v0
+
+    invoke-virtual {p0, v0}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+
+    invoke-static {}, Landroid/os/Process;->myPid()I
+
+    move-result p0
+
+    invoke-static {p0}, Landroid/os/Process;->killProcess(I)V
+
+    return-void
+.end method
+
+.method public static hasAccess()Z
+    .locals 1
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->isSupported()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    invoke-static {}, Landroid/os/Environment;->isExternalStorageManager()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :cond_0
+    const/4 v0, 0x0
+
     return v0
 .end method
 
-.method private static isSymlink(Ljava/io/File;)Z
+.method static inDocuments(Landroid/content/Context;)Z
+    .locals 1
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->state(Landroid/content/Context;)I
+
+    move-result p0
+
+    if-nez p0, :cond_0
+
+    const/4 p0, 0x1
+
+    return p0
+
+    :cond_0
+    const/4 p0, 0x0
+
+    return p0
+.end method
+
+.method private static isLink(Ljava/io/File;)Z
     .locals 0
 
     :try_start_0
-    invoke-virtual {p0}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
+    invoke-virtual {p0}, Ljava/io/File;->getPath()Ljava/lang/String;
 
     move-result-object p0
 
@@ -951,336 +603,154 @@
 
     move-result p0
     :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
 
     return p0
 
-    :catchall_0
-    move-exception p0
-
+    :catch_0
     const/4 p0, 0x0
 
     return p0
 .end method
 
-.method private static migrateLegacyMods(Ljava/io/File;Ljava/io/File;)V
-    .locals 5
+.method public static isSupported()Z
+    .locals 2
 
-    const-string v0, "BalatroPortrait"
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
 
-    :try_start_0
-    invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
+    const/16 v1, 0x1e
 
-    move-result v1
+    if-lt v0, v1, :cond_0
 
-    if-nez v1, :cond_0
+    const/4 v0, 0x1
 
-    return-void
+    return v0
 
     :cond_0
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isSymlink(Ljava/io/File;)Z
+    const/4 v0, 0x0
 
-    move-result v1
+    return v0
+.end method
 
-    if-eqz v1, :cond_1
+.method private static kept(Landroid/content/Context;)Ljava/io/File;
+    .locals 2
 
-    return-void
+    new-instance v0, Ljava/io/File;
 
-    :cond_1
-    new-instance v1, Ljava/io/File;
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
 
-    const-string v2, "Mods"
+    move-result-object p0
 
-    invoke-direct {v1, p1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    const-string v1, "game.before-documents"
 
-    invoke-static {p0, v1}, Lorg/love2d/android/PortraitExternalStorage;->samePath(Ljava/io/File;Ljava/io/File;)Z
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    move-result p1
+    return-object v0
+.end method
 
-    if-eqz p1, :cond_2
+.method private static lastPlayed(Ljava/io/File;)J
+    .locals 6
 
-    return-void
+    const-wide/16 v0, 0x0
 
-    :cond_2
-    invoke-static {v1}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
+    const/4 v2, 0x1
 
-    move-result p1
+    :goto_0
+    const/4 v3, 0x3
 
-    if-nez p1, :cond_3
+    if-gt v2, v3, :cond_0
 
-    return-void
+    new-instance v3, Ljava/io/File;
 
-    :cond_3
-    invoke-static {p0, v1}, Lorg/love2d/android/PortraitExternalStorage;->copyDir(Ljava/io/File;Ljava/io/File;)Z
+    new-instance v4, Ljava/lang/StringBuilder;
 
-    move-result p1
+    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
 
-    if-nez p1, :cond_4
+    invoke-virtual {v4, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-    return-void
+    const-string v5, "/profile.jkr"
 
-    :cond_4
-    new-instance p1, Ljava/io/File;
+    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {p0}, Ljava/io/File;->getParentFile()Ljava/io/File;
+    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    move-result-object v1
+    move-result-object v4
 
-    new-instance v2, Ljava/lang/StringBuilder;
+    invoke-direct {v3, p0, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {p0}, Ljava/io/File;->getName()Ljava/lang/String;
-
-    move-result-object v3
-
-    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v2
-
-    const-string v3, ".pre-external-"
-
-    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v2
-
-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+    invoke-virtual {v3}, Ljava/io/File;->lastModified()J
 
     move-result-wide v3
 
-    invoke-virtual {v2, v3, v4}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+    invoke-static {v0, v1, v3, v4}, Ljava/lang/Math;->max(JJ)J
 
-    move-result-object v2
+    move-result-wide v0
 
-    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-direct {p1, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-virtual {p0, p1}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
-
-    move-result p1
-
-    if-nez p1, :cond_5
-
-    new-instance p1, Ljava/lang/StringBuilder;
-
-    invoke-direct {p1}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v1, "could not move old mods folder "
-
-    invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object p1
-
-    invoke-virtual {p1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
-
-    move-result-object p0
-
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    invoke-static {v0, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    :cond_5
-    goto :goto_0
-
-    :catchall_0
-    move-exception p0
-
-    const-string p1, "legacy mod migration failed"
-
-    invoke-static {v0, p1, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    :goto_0
-    return-void
-.end method
-
-.method private static prepareInternal(Ljava/io/File;Ljava/io/File;)V
-    .locals 1
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isSymlink(Ljava/io/File;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_0
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->restoreInternal(Ljava/io/File;)V
-
-    :cond_0
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->ensureDir(Ljava/io/File;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_1
-
-    return-void
-
-    :cond_1
-    invoke-static {p1, p0}, Lorg/love2d/android/PortraitExternalStorage;->migrateLegacyMods(Ljava/io/File;Ljava/io/File;)V
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->createMarker(Ljava/io/File;)V
-
-    return-void
-.end method
-
-.method private static restoreInternal(Ljava/io/File;)V
-    .locals 10
-
-    :try_start_0
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isSymlink(Ljava/io/File;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_0
-
-    return-void
-
-    :cond_0
-    invoke-virtual {p0}, Ljava/io/File;->delete()Z
-
-    move-result v0
-
-    if-nez v0, :cond_1
-
-    return-void
-
-    :cond_1
-    invoke-virtual {p0}, Ljava/io/File;->getParentFile()Ljava/io/File;
-
-    move-result-object v0
-
-    if-nez v0, :cond_2
-
-    return-void
-
-    :cond_2
-    invoke-virtual {v0}, Ljava/io/File;->listFiles()[Ljava/io/File;
-
-    move-result-object v0
-
-    if-nez v0, :cond_3
-
-    return-void
-
-    :cond_3
-    nop
-
-    array-length v1, v0
-
-    const/4 v2, 0x0
-
-    const/4 v3, 0x0
-
-    :goto_0
-    if-ge v3, v1, :cond_6
-
-    aget-object v4, v0, v3
-
-    invoke-virtual {v4}, Ljava/io/File;->getName()Ljava/lang/String;
-
-    move-result-object v5
-
-    new-instance v6, Ljava/lang/StringBuilder;
-
-    invoke-direct {v6}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {p0}, Ljava/io/File;->getName()Ljava/lang/String;
-
-    move-result-object v7
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    const-string v7, ".pre-external-"
-
-    invoke-virtual {v6, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v6
-
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v6
-
-    invoke-virtual {v5, v6}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-
-    move-result v5
-
-    if-eqz v5, :cond_5
-
-    if-eqz v2, :cond_4
-
-    invoke-virtual {v4}, Ljava/io/File;->lastModified()J
-
-    move-result-wide v5
-
-    invoke-virtual {v2}, Ljava/io/File;->lastModified()J
-
-    move-result-wide v7
-
-    cmp-long v9, v5, v7
-
-    if-lez v9, :cond_5
-
-    :cond_4
-    move-object v2, v4
-
-    :cond_5
-    add-int/lit8 v3, v3, 0x1
+    add-int/lit8 v2, v2, 0x1
 
     goto :goto_0
 
-    :cond_6
-    if-eqz v2, :cond_7
-
-    invoke-virtual {v2, p0}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
-
-    :cond_7
-    goto :goto_1
-
-    :catchall_0
-    move-exception v0
-
-    new-instance v1, Ljava/lang/StringBuilder;
-
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v2, "could not restore internal folder "
-
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v1
-
-    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
-
-    move-result-object p0
-
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    const-string v1, "BalatroPortrait"
-
-    invoke-static {v1, p0, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    :goto_1
-    return-void
+    :cond_0
+    return-wide v0
 .end method
 
-.method private static samePath(Ljava/io/File;Ljava/io/File;)Z
+.method public static lastPlayedHere(Landroid/content/Context;)J
+    .locals 2
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v0
+
+    return-wide v0
+.end method
+
+.method public static lastPlayedInDocuments()J
+    .locals 2
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedSaves()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v0
+
+    return-wide v0
+.end method
+
+.method static launcher(Landroid/content/Context;)Ljava/io/File;
+    .locals 2
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v1, "portrait_launcher"
+
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method private static leadsTo(Ljava/io/File;Ljava/io/File;)Z
     .locals 2
 
     const/4 v0, 0x0
 
     :try_start_0
-    invoke-virtual {p0}, Ljava/io/File;->exists()Z
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_0
+
+    invoke-virtual {p1}, Ljava/io/File;->isDirectory()Z
 
     move-result v1
 
@@ -1298,29 +768,477 @@
 
     move-result p0
     :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    .catch Ljava/io/IOException; {:try_start_0 .. :try_end_0} :catch_0
 
     if-eqz p0, :cond_0
 
-    const/4 v0, 0x1
+    const/4 p0, 0x1
 
+    return p0
+
+    :catch_0
     :cond_0
-    return v0
-
-    :catchall_0
-    move-exception p0
-
     return v0
 .end method
 
-.method private static saveDirectory(Landroid/content/Context;)Ljava/io/File;
+.method private static link(Ljava/io/File;Ljava/io/File;)V
+    .locals 3
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->mkdirs(Ljava/io/File;)V
+
+    invoke-virtual {p0}, Ljava/io/File;->getParentFile()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->mkdirs(Ljava/io/File;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    invoke-virtual {p0}, Ljava/io/File;->delete()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    new-instance p1, Ljava/io/IOException;
+
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "cannot replace "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {p1, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw p1
+
+    :cond_1
+    :goto_0
+    :try_start_0
+    invoke-virtual {p1}, Ljava/io/File;->getPath()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-virtual {p0}, Ljava/io/File;->getPath()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {p1, v0}, Landroid/system/Os;->symlink(Ljava/lang/String;Ljava/lang/String;)V
+    :try_end_0
+    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+
+    return-void
+
+    :catch_0
+    move-exception p1
+
+    new-instance v0, Ljava/io/IOException;
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    const-string v2, "cannot link "
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    const-string p0, ": "
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p1}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {v0, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw v0
+.end method
+
+.method static mkdirs(Ljava/io/File;)V
+    .locals 3
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
+
+    move-result v0
+
+    if-nez v0, :cond_1
+
+    invoke-virtual {p0}, Ljava/io/File;->mkdirs()Z
+
+    move-result v0
+
+    if-nez v0, :cond_1
+
+    invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    new-instance v0, Ljava/io/IOException;
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    const-string v2, "cannot make "
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {v0, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw v0
+
+    :cond_1
+    :goto_0
+    return-void
+.end method
+
+.method private static mods(Landroid/content/Context;)Ljava/io/File;
     .locals 2
 
     new-instance v0, Ljava/io/File;
 
-    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
 
     move-result-object p0
+
+    const-string v1, "ASET"
+
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method public static modsFolder(Landroid/content/Context;)Ljava/io/File;
+    .locals 2
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->mods(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v1, "Mods"
+
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method public static move(Landroid/content/Context;Z)V
+    .locals 8
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedSaves()Ljava/io/File;
+
+    move-result-object v1
+
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitExternalStorage;->leadsTo(Ljava/io/File;Ljava/io/File;)Z
+
+    move-result v2
+
+    if-nez v2, :cond_5
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v2
+
+    if-nez v2, :cond_4
+
+    invoke-virtual {v0}, Ljava/io/File;->isDirectory()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_4
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v2
+
+    const-wide/16 v4, 0x0
+
+    const/4 v6, 0x0
+
+    cmp-long v7, v2, v4
+
+    if-lez v7, :cond_2
+
+    invoke-static {v1}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v2
+
+    cmp-long v7, v2, v4
+
+    if-lez v7, :cond_2
+
+    if-eqz p1, :cond_0
+
+    move-object v2, v1
+
+    goto :goto_0
+
+    :cond_0
+    move-object v2, v0
+
+    :goto_0
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->freshBackup(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v3
+
+    invoke-static {v2, v3, v6}, Lorg/love2d/android/PortraitExternalStorage;->copyTree(Ljava/io/File;Ljava/io/File;Z)V
+
+    if-eqz p1, :cond_1
+
+    invoke-static {v1}, Lorg/love2d/android/PortraitExternalStorage;->deleteTree(Ljava/io/File;)V
+
+    :cond_1
+    if-eqz p1, :cond_3
+
+    :cond_2
+    invoke-static {v0, v1, v6}, Lorg/love2d/android/PortraitExternalStorage;->copyTree(Ljava/io/File;Ljava/io/File;Z)V
+
+    :cond_3
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->kept(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->deleteTree(Ljava/io/File;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->kept(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p1
+
+    invoke-static {v0, p1}, Lorg/love2d/android/PortraitExternalStorage;->rename(Ljava/io/File;Ljava/io/File;)V
+
+    :cond_4
+    :try_start_0
+    invoke-static {v0, v1}, Lorg/love2d/android/PortraitExternalStorage;->link(Ljava/io/File;Ljava/io/File;)V
+    :try_end_0
+    .catch Ljava/io/IOException; {:try_start_0 .. :try_end_0} :catch_0
+
+    goto :goto_1
+
+    :catch_0
+    move-exception p1
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->restore(Landroid/content/Context;)V
+
+    throw p1
+
+    :cond_5
+    :goto_1
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->mods(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p1
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedMods()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {p1, v0}, Lorg/love2d/android/PortraitExternalStorage;->leadsTo(Ljava/io/File;Ljava/io/File;)Z
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    if-nez v0, :cond_7
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_6
+
+    invoke-virtual {p1}, Ljava/io/File;->isDirectory()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_6
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedMods()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {p1, v0, v1}, Lorg/love2d/android/PortraitExternalStorage;->copyTree(Ljava/io/File;Ljava/io/File;Z)V
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->deleteTree(Ljava/io/File;)V
+
+    :cond_6
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedMods()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {p1, v0}, Lorg/love2d/android/PortraitExternalStorage;->link(Ljava/io/File;Ljava/io/File;)V
+
+    :cond_7
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->modsFolder(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->mkdirs(Ljava/io/File;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->backups(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/io/File;->isDirectory()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_8
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedBackups()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {p1, v0, v1}, Lorg/love2d/android/PortraitExternalStorage;->copyTree(Ljava/io/File;Ljava/io/File;Z)V
+
+    invoke-static {p1}, Lorg/love2d/android/PortraitExternalStorage;->deleteTree(Ljava/io/File;)V
+
+    :cond_8
+    new-instance p1, Ljava/io/File;
+
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v0, "storage_private"
+
+    invoke-direct {p1, p0, v0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {p1}, Ljava/io/File;->delete()Z
+
+    return-void
+.end method
+
+.method private static rename(Ljava/io/File;Ljava/io/File;)V
+    .locals 2
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-virtual {p0, p1}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
+
+    move-result p1
+
+    if-eqz p1, :cond_0
+
+    return-void
+
+    :cond_0
+    new-instance p1, Ljava/io/IOException;
+
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "cannot move "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {p1, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw p1
+.end method
+
+.method private static restore(Landroid/content/Context;)V
+    .locals 1
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->kept(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/io/File;->isDirectory()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    if-nez v0, :cond_0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->kept(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    invoke-static {v0, p0}, Lorg/love2d/android/PortraitExternalStorage;->rename(Ljava/io/File;Ljava/io/File;)V
+
+    :cond_0
+    return-void
+.end method
+
+.method public static saveRoot(Landroid/content/Context;)Ljava/io/File;
+    .locals 2
+
+    new-instance v0, Ljava/io/File;
 
     invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
 
@@ -1331,4 +1249,350 @@
     invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
     return-object v0
+.end method
+
+.method private static saves(Landroid/content/Context;)Ljava/io/File;
+    .locals 2
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v1, "game"
+
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method public static savesFolder(Landroid/content/Context;)Ljava/io/File;
+    .locals 0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method private static sharedBackups()Ljava/io/File;
+    .locals 3
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedRoot()Ljava/io/File;
+
+    move-result-object v1
+
+    const-string v2, "backups"
+
+    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method private static sharedMods()Ljava/io/File;
+    .locals 3
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedRoot()Ljava/io/File;
+
+    move-result-object v1
+
+    const-string v2, "ASET"
+
+    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method public static sharedRoot()Ljava/io/File;
+    .locals 3
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-static {}, Landroid/os/Environment;->getExternalStorageDirectory()Ljava/io/File;
+
+    move-result-object v1
+
+    const-string v2, "Documents/Balatro"
+
+    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method private static sharedSaves()Ljava/io/File;
+    .locals 3
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedRoot()Ljava/io/File;
+
+    move-result-object v1
+
+    const-string v2, "game/save"
+
+    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v0
+.end method
+
+.method public static state(Landroid/content/Context;)I
+    .locals 4
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->isSupported()Z
+
+    move-result v0
+
+    const/4 v1, 0x0
+
+    if-nez v0, :cond_0
+
+    return v1
+
+    :cond_0
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v0
+
+    const/4 v2, 0x1
+
+    if-nez v0, :cond_2
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->mods(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    goto :goto_0
+
+    :cond_1
+    const/4 v0, 0x0
+
+    goto :goto_1
+
+    :cond_2
+    :goto_0
+    const/4 v0, 0x1
+
+    :goto_1
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->hasAccess()Z
+
+    move-result v3
+
+    if-nez v3, :cond_4
+
+    if-eqz v0, :cond_3
+
+    const/4 p0, 0x2
+
+    return p0
+
+    :cond_3
+    new-instance v0, Ljava/io/File;
+
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v1, "storage_private"
+
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {v0}, Ljava/io/File;->exists()Z
+
+    move-result p0
+
+    xor-int/2addr p0, v2
+
+    return p0
+
+    :cond_4
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedSaves()Ljava/io/File;
+
+    move-result-object v2
+
+    invoke-static {v0, v2}, Lorg/love2d/android/PortraitExternalStorage;->leadsTo(Ljava/io/File;Ljava/io/File;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_5
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->mods(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedMods()Ljava/io/File;
+
+    move-result-object v2
+
+    invoke-static {v0, v2}, Lorg/love2d/android/PortraitExternalStorage;->leadsTo(Ljava/io/File;Ljava/io/File;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_5
+
+    return v1
+
+    :cond_5
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_6
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v0
+
+    const-wide/16 v2, 0x0
+
+    cmp-long p0, v0, v2
+
+    if-lez p0, :cond_6
+
+    invoke-static {}, Lorg/love2d/android/PortraitExternalStorage;->sharedSaves()Ljava/io/File;
+
+    move-result-object p0
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->lastPlayed(Ljava/io/File;)J
+
+    move-result-wide v0
+
+    cmp-long p0, v0, v2
+
+    if-lez p0, :cond_6
+
+    const/4 p0, 0x4
+
+    return p0
+
+    :cond_6
+    const/4 p0, 0x3
+
+    return p0
+.end method
+
+.method public static stayPrivate(Landroid/content/Context;)V
+    .locals 2
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saves(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->unlink(Ljava/io/File;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->restore(Landroid/content/Context;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->mods(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->unlink(Ljava/io/File;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->modsFolder(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->mkdirs(Ljava/io/File;)V
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object p0
+
+    const-string v1, "storage_private"
+
+    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {v0}, Ljava/io/File;->createNewFile()Z
+
+    return-void
+.end method
+
+.method private static unlink(Ljava/io/File;)V
+    .locals 3
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;
+        }
+    .end annotation
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->isLink(Ljava/io/File;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    invoke-virtual {p0}, Ljava/io/File;->delete()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    :goto_0
+    return-void
+
+    :cond_1
+    new-instance v0, Ljava/io/IOException;
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    const-string v2, "cannot remove "
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {v0, p0}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+
+    throw v0
+.end method
+
+.method static warn(Ljava/lang/String;Ljava/lang/Throwable;)V
+    .locals 1
+
+    const-string v0, "BalatroPortrait"
+
+    invoke-static {v0, p0, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+
+    return-void
 .end method
