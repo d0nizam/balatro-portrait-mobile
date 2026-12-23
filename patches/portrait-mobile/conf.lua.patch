@@ -1,6 +1,6 @@
 --- a/conf.lua
 +++ b/conf.lua
-@@ -1,6 +1,95 @@
+@@ -1,6 +1,111 @@
  _RELEASE_MODE = true
  _DEMO = false
  
@@ -24,7 +24,7 @@
 +        -- pixels, and measured by those every phone was wide enough: 1080 px are
 +        -- 384 units. A loader that measures with it gets the same answer meanwhile.
 +        local w, h = love.graphics.getDimensions()
-+        if h <= w then return fn(...) end
++        if h <= w and love._os ~= 'Android' then return fn(...) end
 +        local scale = math.min(1, (w - 12)/_boot_screen_design_w)
 +        local real_mode = love.window.getMode
 +        love.window.getMode = function() return w, h, select(3, real_mode()) end
@@ -93,10 +93,26 @@
 +    stored = _fit_boot_screen(stored)
 +end
 +
++-- Options > Settings > Graphics > Orientation. The window is made before the game reads its
++-- settings, and its shape is how LÖVE asks Android for portrait or landscape.
++local function landscape_chosen()
++    local fs = love.filesystem
++    if fs._setAndroidSaveExternal then
++        fs._setAndroidSaveExternal(false)
++        fs.setIdentity(fs.getIdentity(), true)
++    end
++    local settings = fs.read('settings.jkr') or ''
++    if settings:sub(1, 6) ~= 'return' then
++        local ok, text = pcall(function() return require('love.data').decompress('string', 'deflate', settings) end)
++        settings = ok and text or ''
++    end
++    return settings:find('["portrait_screen"]=2,', 1, true) ~= nil
++end
++
  function love.conf(t)
  	t.console = not _RELEASE_MODE
  	t.title = 'Balatro'
-@@ -8,4 +97,23 @@
+@@ -8,4 +113,29 @@
      t.window.height = 0
  	t.window.minwidth = 100
  	t.window.minheight = 100
@@ -120,4 +136,10 @@
 +	-- the layout is unchanged by the line above and only the pixel count grows.
 +	t.window.usedpiscale = true
 +	t.modules.window = true
++
++	if love._os == 'Android' then
++		PORTRAIT_LANDSCAPE = landscape_chosen()
++		t.window.width, t.window.height = 720, 1280
++		if PORTRAIT_LANDSCAPE then t.window.width, t.window.height = 1280, 720 end
++	end
 +end

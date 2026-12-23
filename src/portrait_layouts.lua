@@ -1443,3 +1443,58 @@ function ease_value(ref_table, ...)
   if G.F_PORTRAIT and G.HUD and G.HUD.alignment and ref_table == G.HUD.alignment.offset then return end
   return game_ease_value(ref_table, ...)
 end
+
+--The flames over chips and mult come out of the top edge of their box: the game draws them for a
+--box 2 by 1 on a sprite 2.5 by 2.5, whose upper 1.5 is above the box. A lower box (0.6 to 0.82
+--here) left a gap under them, and they burned in mid-air. The picture goes down with the edge and
+--as wide as the box, inside a sprite that stays where it is; what falls below the box is cut off.
+local flame_handler = G.FUNCS.flame_handler
+G.FUNCS.flame_handler = function(e)
+  flame_handler(e)
+  local flame, box = e.config.object, e.parent
+  if not (G.F_PORTRAIT and flame and flame.atlas and flame.get_pos_pixel and flame.T.w > 0 and flame.T.h > 0 and box and box.T) then return end
+  local at = flame:get_pos_pixel() -- what the shader finds the picture by: x, y, w, h
+  flame.portrait_at = flame.portrait_at or {at[1], at[2], at[3]}
+  local x, y, w = unpack(flame.portrait_at)
+  local wide = math.max(1, math.min(1.2, box.T.w / (0.8 * flame.T.w)))
+  at[1], at[3] = (x + 0.5) / wide - 0.5, w * wide
+  at[2] = y + 0.4 - box.T.h / flame.T.h
+end
+
+--Turning the screen: through the main menu, which builds everything anew. A run goes on from
+--there with Continue. The menu waits until the phone has turned; one that does not turn within
+--three seconds stays as it was.
+G.FUNCS.change_portrait_screen = function(args)
+  local landscape = args.to_key == 2
+  G.SETTINGS.portrait_screen = args.to_key
+  G:save_settings()
+  if landscape ~= G.F_PORTRAIT then return end
+  local deadline
+  G.E_MANAGER:clear_queue()
+  G.FUNCS.wipe_on()
+  G.E_MANAGER:add_event(Event({no_delete = true, func = function()
+    G:delete_run()
+    G.portrait_turning = true
+    local _, _, flags = love.window.getMode()
+    flags.resizable = false
+    love.window.setMode(landscape and 1280 or 720, landscape and 720 or 1280, flags)
+    deadline = love.timer.getTime() + 3
+    return true
+  end}))
+  G.E_MANAGER:add_event(Event({no_delete = true, func = function()
+    local w, h = love.graphics.getDimensions()
+    local turned = (w > h) == landscape
+    if not turned and love.timer.getTime() < deadline then return false end
+    G.portrait_turning = nil
+    if turned then
+      G.F_PORTRAIT = not landscape
+    else
+      G.SETTINGS.portrait_screen = landscape and 1 or 2
+      G:save_settings()
+    end
+    G:main_menu()
+    G.FILE_HANDLER.force = true
+    return true
+  end}))
+  G.FUNCS.wipe_off()
+end

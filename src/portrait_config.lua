@@ -995,6 +995,14 @@ PORTRAIT_LAYOUT_NAMES = {'Classic', 'One-Thumb', 'Focus'}
 PORTRAIT_FPS_NAMES = {'Screen', '60', '30'}
 PORTRAIT_FPS_CAPS = {false, 60, 30}
 
+-- Options > Graphics > Orientation. Landscape is the game as it is on a PC. Only our APK can
+-- turn: the Zygisk module (portrait_shaders is its own) holds the official app in portrait.
+PORTRAIT_SCREEN_NAMES = {'Portrait', 'Landscape'}
+
+function portrait_can_turn()
+    return love.system.getOS() == 'Android' and not package.loaded.portrait_shaders
+end
+
 function portrait_layout()
     local i = G and G.SETTINGS and G.SETTINGS.portrait_layout or 1
     return PORTRAIT_LAYOUTS[i] or 'classic'

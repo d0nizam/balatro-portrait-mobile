@@ -17,6 +17,10 @@ On top of 1.0.8 of the original project.
   or in Termux: nothing to download, no compiler, no Steamodded. It is off until it is turned
   on in Options → Settings → Discord. `--no-discord` leaves it out of an APK. The status no longer says Victory through all of endless, or Paused in
   the main menu, and the same status is not sent every five seconds.
+- **Portrait or landscape**: Options → Settings → Graphics → Orientation, in the APK. Landscape
+  is the game's own layout, as on a PC.
+- **The flames over chips and mult come out of their boxes.** In One-Thumb, and a little in Focus
+  and Classic, they burned in the air above them.
 - **Saves and mods in `Documents/Balatro`** on Android 11 and newer, for whoever allows
   access to all files. Without it the game keeps them inside the app and works the same.
   Mods are in `Documents/Balatro/ASET/Mods`, where Balatro Mod Manager finds them.

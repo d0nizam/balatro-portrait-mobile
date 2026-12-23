@@ -103,6 +103,32 @@ check("Discord gets the activity once it is made",
       hooked.index("invoke-super") < attached.index("PortraitDiscord;->attach") < attached.index("return-void"), True)
 check("attached once", build.patch_gameactivity_discord(attached), attached)
 
+with tempfile.TemporaryDirectory() as apk:
+    folder = os.path.join(apk, "smali", "org", "libsdl", "app")
+    os.makedirs(folder)
+    path = os.path.join(folder, "SDLActivity.smali")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(".method public setOrientationBis(IIZLjava/lang/String;)V\n    .locals 9\n    const/4 v0, 0x0\n    return-void\n.end method\n")
+    build._patch_sdl_orientation(apk)
+    build._patch_sdl_orientation(apk)
+    with open(path, encoding="utf-8") as fh:
+        body = [line.strip() for line in fh if line.strip()]
+
+    def orientation(width, height):
+        """Runs the few instructions there are, up to setRequestedOrientation."""
+        reg, at = {"p1": width, "p2": height}, 2
+        while not body[at].startswith("invoke-virtual"):
+            word = body[at].replace(",", "").split()
+            at += 1
+            if word[0] == "const/4":
+                reg[word[1]] = int(word[2], 16)
+            elif word[0] == "goto" or (word[0] == "if-le" and reg[word[1]] <= reg[word[2]]):
+                at = body.index(word[-1])
+        return reg["p1"]
+
+    check("the window's shape turns the phone: portrait, or landscape either way up",
+          [orientation(720, 1280), orientation(1280, 720), orientation(800, 800)], [1, 6, 1])
+
 with tempfile.TemporaryDirectory() as tmp:
     build._launcher_love(os.path.join(tmp, "game.love"))
     with zipfile.ZipFile(os.path.join(tmp, "game.love")) as z:

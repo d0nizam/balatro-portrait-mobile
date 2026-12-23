@@ -244,6 +244,9 @@ selected.
   your cards, with Play and Discard as the biggest buttons where your thumb
   already is. **Focus** reads top to bottom in one HUD, with a bar filling
   towards the blind's target. **Classic** is the 2.x layout and the default.
+- **Landscape too, when you want it.** Options → Settings → Graphics → Orientation
+  turns the APK to the game's own layout, as on a PC, and back. A run goes on from
+  the main menu with Continue.
 - **Nothing runs off the screen.** Every menu is measured as it opens and
   fitted inside the screen: the Collection, Editions, Booster Packs, Run Info,
   Run Setup and the menus mods add. Shop, packs and blind select stay on

@@ -1,5 +1,5 @@
--- What must stay on the screen, and off each other: the loading screen, the tutorial and the
--- bubbles of a card's description.
+-- What must stay on the screen, and off each other: the loading screen, the tutorial, the
+-- bubbles of a card's description and the flames; and turning the screen.
 --
 --     luajit tests/screen_test.lua
 --
@@ -35,8 +35,9 @@ end
 -- The loading screen. On Android getMode answers in pixels and love.graphics in units of the
 -- screen's density: a Galaxy S24 is 1080x2340 and 384x832.
 
-local function loading_screen(set, measure)
+local function loading_screen(set, measure, landscape)
     local gw, gh = 384, 832
+    if landscape then gw, gh = gh, gw end
     local left, right, prints = math.huge, -math.huge, {}
     local stack, x0, scale = {}, 0, 1
     local font = {getWidth = function(_, text) return 11 * #text end}
@@ -45,7 +46,7 @@ local function loading_screen(set, measure)
     end
     love = {
         _os = "Android",
-        window = {getMode = function() return 1080, 2340, {} end},
+        window = {getMode = function() if landscape then return 2340, 1080, {} end return 1080, 2340, {} end},
         graphics = {
             getDimensions = function() return gw, gh end,
             getWidth = function() return gw end, getHeight = function() return gh end,
@@ -78,8 +79,10 @@ local function loading_screen(set, measure)
     check(set .. ": and love's functions are back", love.graphics.print == real[1] and love.window.getMode == real[2])
 end
 for _, set in ipairs({"portrait", "portrait-mobile"}) do
-    loading_screen(set, function() return (love.graphics.getDimensions()) end) -- Steamodded
-    loading_screen(set, function() return (love.window.getMode()) end)         -- the game
+    for _, landscape in ipairs({false, true}) do
+        loading_screen(set, function() return (love.graphics.getDimensions()) end, landscape) -- Steamodded
+        loading_screen(set, function() return (love.window.getMode()) end, landscape)         -- the game
+    end
 end
 
 ----------------------------------------------------------------------------------------------
@@ -220,7 +223,9 @@ end
 
 screen(1080, 2340)
 Game = {update = function() frame() end, main_menu = function() end}
+G.FUNCS.flame_handler = function() end
 dofile(root .. "src/portrait_layouts.lua")
+local FUNCS = G.FUNCS
 
 local SCREENS = {{1080, 2340}, {1080, 1920}, {1440, 3200}, {720, 1600}, {1600, 2560}, {1536, 2048}}
 local EPS = 1e-6
@@ -373,5 +378,118 @@ local label = uibox({w = 2.7, h = 0.4}, {major = G.ROOM_ATTACH, align = "tri", b
 G.I.UIBOX = {label}
 for _, e in ipairs(queue) do e.func() end
 check("title: Steamodded's version is off the edge", label.alignment.offset.x == -0.6)
+
+----------------------------------------------------------------------------------------------
+-- The flames over chips and mult: 0.1 is where the game's shader has their foot, half a sprite
+-- being 0.5, and past 0.4 to a side they fade out.
+
+G.F_PORTRAIT, G.FUNCS = true, FUNCS
+local function flame(box_w, box_h, w, h, x, y)
+    local e = {config = {object = {atlas = {}, T = {w = w, h = h}, RETS = {x, y, 18, 18}}}, parent = {T = {w = box_w, h = box_h}}}
+    function e.config.object:get_pos_pixel() return self.RETS end
+    for _ = 1, 3 do FUNCS.flame_handler(e) end -- every frame, and it must not add up
+    local at = e.config.object.RETS
+    local function across(u) return ((x + 0.5 + u) * 18 - at[1] * at[3]) / at[3] - 0.5 end
+    local function down(v) return ((y + 0.5 + v) * 18 - at[2] * at[4]) / at[4] - 0.5 end
+    return down(0.5 - box_h / h), across(0), across(math.min(0.5, box_w / w / 2)), at
+end
+for name, b in pairs({["the game's own"] = {2, 1}, ["One-Thumb"] = {2.6, 0.8}, ["One-Thumb on a tablet"] = {2.6, 0.6}, Focus = {2.3, 0.8}, Classic = {1.88, 0.82}}) do
+    local foot, middle, edge = flame(b[1], b[2], 2.5, 2.5, 2, 0)
+    check("flames, " .. name .. ": from the edge of the box, in its middle", math.abs(foot - 0.1) < EPS and math.abs(middle) < EPS, foot .. " " .. middle)
+    check("flames, " .. name .. ": as wide as the box", math.abs(edge - 0.4) < 0.035, edge)
+end
+local foot, _, edge = flame(2.6, 0.8, 2.6 * 1.25, 0.8 * 2.5, 2, 0)
+check("flames: a sprite already sized for its box is left alone", math.abs(foot - 0.1) < EPS and math.abs(edge - 0.4) < EPS)
+G.F_PORTRAIT = false
+local _, _, _, at = flame(2, 1, 2.5, 2.5, 2, 0)
+check("flames: landscape has the game's", at[1] == 2 and at[2] == 0 and at[3] == 18)
+
+----------------------------------------------------------------------------------------------
+-- Portrait and landscape.
+
+local asked
+for _, set in ipairs({"portrait", "portrait-mobile"}) do
+    local conf = patched(set, "conf.lua")
+    local env = setmetatable({}, {__index = _G})
+    local saved
+    env.love = {_os = "Android", filesystem = {read = function() return saved end, getIdentity = function() return "game" end, setIdentity = function() end}}
+    env.require = function() return {decompress = function(_, _, data) return assert(data:match("^packed:(.*)")) end} end
+    setfenv(assert(loadstring(cut(conf, "local function landscape_chosen()", "end") .. cut(conf, "function love.conf(t)", "end"))), env)()
+    local function start(settings)
+        saved, env.PORTRAIT_LANDSCAPE = settings, nil
+        local t = {window = {}, modules = {}}
+        env.love.conf(t)
+        return env.PORTRAIT_LANDSCAPE, t.window.width > t.window.height
+    end
+    local function starts(name, settings, want)
+        local landscape, wide = start(settings)
+        check(set .. ", start: " .. name, landscape == want and wide == want, tostring(landscape) .. " " .. tostring(wide))
+    end
+    starts("a new install is portrait", nil, false)
+    starts("landscape chosen", 'packed:return {["portrait_layout"]=2,["portrait_screen"]=2,}', true)
+    starts("portrait chosen", 'packed:return {["portrait_screen"]=1,["portrait_fps"]=2,}', false)
+    starts("settings that cannot be read", "junk", false)
+
+    -- The game's window code, up to the canvas.
+    local main = patched(set, "main.lua")
+    local room = function() return {T = {x = 0, y = 0, w = 20, h = 11.5, r = 0}, VT = {}} end
+    env = setmetatable({}, {__index = _G})
+    env.G = {ROOM = room(), ROOM_ATTACH = room(), TILE_W = 20, TILE_H = 11.5, TILESIZE = 20, TILESCALE = 3.65, ROOM_PADDING_W = 1, ROOM_PADDING_H = 0.7, CANV_SCALE = 1,
+        window_prev = {orig_scale = 3.65, orig_ratio = 22 / 12.9, w = 22 * 20 * 3.65, h = 12.9 * 20 * 3.65}}
+    env.set_screen_positions = function() env.placed = (env.placed or 0) + 1 end
+    env.love = {system = {getOS = function() return "Android" end},
+        window = {getMode = function() return env.w, env.h, {} end, setMode = function(w, h) asked = w > h and "landscape" or "portrait" end},
+        graphics = setmetatable({getDimensions = function() return env.w, env.h end, getHeight = function() return env.h end,
+            newCanvas = function() return {setFilter = function() end, setWrap = function() end, release = function() end} end}, {__index = function() return function() end end})}
+    local resize = main:match("\n(function love%.resize%(w, h%).-\n)\tG%.WINDOWTRANS = {") .. "end"
+    setfenv(assert(loadstring(cut(main, "local function _hold_android_orientation()", "end") .. "\n" .. resize)), env)()
+    local function to(w, h) env.w, env.h, asked = w, h, nil env.love.resize(w, h) return env.G.ROOM.T end
+
+    env.G.F_PORTRAIT = true
+    local T = to(384, 832)
+    check(set .. ", portrait: the room fills the screen", env.placed == 1 and T.h > T.w and asked == "portrait")
+    T = to(832, 384)
+    check(set .. ", portrait: a phone held sideways changes nothing", env.placed == 1 and T.h > T.w and asked == "portrait")
+    env.G.F_PORTRAIT = false
+    T = to(384, 832)
+    check(set .. ", landscape: asks the phone to turn, and waits", env.placed == 1 and T.h > T.w and asked == "landscape")
+    T = to(832, 384)
+    local across, down = 832 / (env.G.TILESCALE * 20), 384 / (env.G.TILESCALE * 20)
+    check(set .. ", landscape: the game's own room, whole and in the middle", T.w == 20 and T.h == 11.5 and T.x >= 0 and T.y >= 0
+        and T.y + T.h <= down + EPS and math.abs((T.x + T.w / 2) - (across - 1) / 2 - 0.5) < 0.51, str(T))
+    env.G.portrait_turning = true
+    T = to(384, 832)
+    check(set .. ", turning: nothing is laid out before the menu", asked == nil and T.w == 20)
+end
+
+-- The option itself.
+local clock, wide, log = 0, false, {}
+love.timer = {getTime = function() return clock end}
+love.graphics.getDimensions = function() if wide then return 832, 384 end return 384, 832 end
+love.window = {getMode = function() return 1, 1, {} end, setMode = function(w, h) asked = w > h end}
+G.FUNCS.wipe_on = function() log[#log + 1] = "wipe on" end
+G.FUNCS.wipe_off = function() log[#log + 1] = "wipe off" end
+G.save_settings = function() end
+G.delete_run = function() log[#log + 1] = "run" end
+G.main_menu = function() log[#log + 1] = G.F_PORTRAIT and "portrait menu" or "landscape menu" end
+G.FILE_HANDLER = {}
+G.E_MANAGER = {clear_queue = function() queue = {} end, add_event = function(_, e) queue[#queue + 1] = e end}
+local function choose(option, turns)
+    log, asked = {}, nil
+    G.FUNCS.change_portrait_screen({to_key = option})
+    for _ = 1, 100 do
+        clock = clock + 0.1
+        if queue[1] and queue[1].func() then table.remove(queue, 1) end
+        if clock % 1 > 0.5 and turns and asked ~= nil then wide = asked end
+    end
+    return table.concat(log, ", ")
+end
+queue = {}
+G.F_PORTRAIT = true
+check("Orientation: portrait again does nothing", choose(1, true) == "", table.concat(log, ", "))
+check("Orientation: to landscape", choose(2, true) == "wipe on, wipe off, run, landscape menu" and not G.F_PORTRAIT and not G.portrait_turning, table.concat(log, ", "))
+check("Orientation: and back", choose(1, true) == "wipe on, wipe off, run, portrait menu" and G.F_PORTRAIT, table.concat(log, ", "))
+check("Orientation: a phone that does not turn keeps what it had",
+    choose(2, false) == "wipe on, wipe off, run, portrait menu" and G.F_PORTRAIT and G.SETTINGS.portrait_screen == 1, table.concat(log, ", "))
 
 os.exit(failed == 0 and 0 or 1)

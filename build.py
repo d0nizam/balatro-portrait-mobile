@@ -1101,7 +1101,8 @@ def _apktool(jar, args):
     _java(jar, args)
 
 
-def _patch_sdl_portrait_orientation(apk_out):
+def _patch_sdl_orientation(apk_out):
+    """Portrait, or landscape either way up when LÖVE asks for a window wider than high."""
     smali_path = os.path.join(apk_out, "smali", "org", "libsdl", "app", "SDLActivity.smali")
     if not os.path.exists(smali_path):
         raise FileNotFoundError(f"SDLActivity.smali not found at {smali_path}")
@@ -1109,7 +1110,7 @@ def _patch_sdl_portrait_orientation(apk_out):
     with open(smali_path, "r", encoding="utf-8") as f:
         smali = f.read()
 
-    marker = "# Balatro Portrait: force portrait orientation"
+    marker = "# Balatro Portrait: the window's shape is the orientation"
     if marker in smali:
         return
 
@@ -1131,7 +1132,12 @@ def _patch_sdl_portrait_orientation(apk_out):
     injected = (
         "\n"
         f"    {marker}\n"
+        "    if-le p1, p2, :balatro_portrait\n"
+        "    const/4 p1, 0x6\n"
+        "    goto :balatro_turn\n"
+        "    :balatro_portrait\n"
         "    const/4 p1, 0x1\n"
+        "    :balatro_turn\n"
         "    invoke-virtual {p0, p1}, Landroid/app/Activity;->setRequestedOrientation(I)V\n"
         "    return-void\n"
     )
@@ -1492,7 +1498,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
             f.write(m)
         print("  [Lovely] Manifest patched.")
 
-        _patch_sdl_portrait_orientation(apk_out)
+        _patch_sdl_orientation(apk_out)
         print("  [Lovely] SDL orientation patched.")
 
         _patch_sdl_keyboard_watch(apk_out)
