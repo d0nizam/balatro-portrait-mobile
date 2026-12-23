@@ -56,6 +56,9 @@ jobs:
       - name: Loading screen, tutorial and description bubbles
         run: luajit tests/screen_test.lua
 
+      - name: Pictures of mods, read when shown
+        run: luajit tests/mod_pictures_test.lua
+
   discord:
     name: Discord
     runs-on: ubuntu-latest

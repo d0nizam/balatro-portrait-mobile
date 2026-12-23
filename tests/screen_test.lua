@@ -79,6 +79,7 @@ local function loading_screen(set, measure, landscape)
     check(set .. ": and love's functions are back", love.graphics.print == real[1] and love.window.getMode == real[2])
 end
 for _, set in ipairs({"portrait", "portrait-mobile"}) do
+    check(set .. ": LuaJIT's faulty optimization is off", patched(set, "conf.lua"):find("jit.opt.start('-sink')", 1, true) ~= nil)
     for _, landscape in ipairs({false, true}) do
         loading_screen(set, function() return (love.graphics.getDimensions()) end, landscape) -- Steamodded
         loading_screen(set, function() return (love.window.getMode()) end, landscape)         -- the game

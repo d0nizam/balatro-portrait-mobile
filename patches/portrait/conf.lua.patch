@@ -1,9 +1,14 @@
 --- a/conf.lua
 +++ b/conf.lua
-@@ -1,6 +1,111 @@
+@@ -1,6 +1,118 @@
  _RELEASE_MODE = true
  _DEMO = false
  
++-- LÖVE 11.5 carries a LuaJIT that crashes the game when compiled code drops a table given
++-- setmetatable(t, nil), as mods do (fixed there in January 2024, LuaJIT issue 1147). Without
++-- this one optimization it does not.
++if jit and jit.opt then jit.opt.start('-sink') end
++
 +-- Mod loaders draw their own boot screen by replacing the global boot_timer,
 +-- and they lay it out for a desktop window: Steamodded centres a 300px bar with
 +-- the mod icon 264px to its left, so on a phone the icon falls off the left edge
@@ -20,6 +25,8 @@
 +local function _fit_boot_screen(fn)
 +    if type(fn) ~= 'function' or _wrapped_boot_timers[fn] then return fn end
 +    local wrapper = function(...)
++        -- Steamodded draws it between making its classes and loading the mods.
++        if portrait_hook_smods_pictures then portrait_hook_smods_pictures() end
 +        -- In the units love.graphics draws in. On Android love.window.getMode gives
 +        -- pixels, and measured by those every phone was wide enough: 1080 px are
 +        -- 384 units. A loader that measures with it gets the same answer meanwhile.
@@ -112,7 +119,7 @@
  function love.conf(t)
  	t.console = not _RELEASE_MODE
  	t.title = 'Balatro'
-@@ -8,4 +113,29 @@
+@@ -8,4 +120,29 @@
      t.window.height = 0
  	t.window.minwidth = 100
  	t.window.minheight = 100

@@ -29,7 +29,7 @@ ignore = {
 -- because portrait installs its Collection page-size hook into it (see
 -- portrait_hook_smods_collection in src/portrait_config.lua).
 globals = {
-    "SMODS",
+    "SMODS", "NFS",
     -- The game's own globals. Its code is not in the repository, so nothing
     -- here defines them; portrait code reads them and hooks some of them.
     "G", "Game", "UIBox", "PORTRAIT_SORT_STATE",
@@ -63,4 +63,6 @@ files = {
     -- (window.setHint, handlers table access, graphics.isCreated).
     ["src/main.lua"] = {ignore = {"143"}},
     ["src/functions/misc_functions.lua"] = {ignore = {"143"}},
+    -- Swaps newImageData and newImage while Steamodded takes in one picture of a mod.
+    ["src/portrait_layouts.lua"] = {ignore = {"122/love"}},
 }

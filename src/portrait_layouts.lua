@@ -1498,3 +1498,143 @@ G.FUNCS.change_portrait_screen = function(args)
   end}))
   G.FUNCS.wipe_off()
 end
+
+-- ── Pictures of mods ───────────────────────────────────────────────────────
+-- Steamodded reads every picture of every mod at the start and keeps it. Aura's 201 come to
+-- 2 GB, twice that with the copy LÖVE holds, and Android closes the game. On a phone the
+-- first 128 MB are read as always; past them a picture is read when a card first shows it,
+-- and those not seen for longest go when the ones read that way pass 192 MB.
+
+local MB = 2^20
+local READ_AT_START, SMALL, KEPT, HUGE = 128 * MB, 1 * MB, 192 * MB, 32 * MB
+local at_start, kept, read, only_sizes = 0, {}, 0, false
+local graphics, image = love.graphics, love.image
+
+local function too_wide(w, h) return math.max(w, h) > graphics.getSystemLimits().texturesize end
+
+-- What a PNG says of itself: width and height, in pixels.
+local function png_size(file)
+  local head = file:getSize() > 24 and love.data.newDataView(file, 0, 24):getString() or ''
+  if head:sub(2, 4) ~= 'PNG' then return end
+  local function number(at) local a, b, c, d = head:byte(at, at + 3) return ((a * 256 + b) * 256 + c) * 256 + d end
+  return number(17), number(21)
+end
+
+-- Stands for a picture that is not read yet, with what Steamodded asks of one.
+local Picture = {}
+Picture.__index = Picture
+function Picture:getWidth() return self.w / self.settings.dpiscale end
+function Picture:getHeight() return self.h / self.settings.dpiscale end
+function Picture:getDimensions() return self:getWidth(), self:getHeight() end
+function Picture:setFilter(...) self.filter = {...} end
+function Picture:setMipmapFilter(...) self.mipmap_filter = {...} end
+
+function Picture:upload(data, scale)
+  local made = graphics.newImage(data, {mipmaps = self.settings.mipmaps, dpiscale = scale})
+  if self.filter then made:setFilter(unpack(self.filter)) end
+  if self.mipmap_filter then made:setMipmapFilter(unpack(self.mipmap_filter)) end
+  return made
+end
+
+function Picture:read()
+  local path, scale = self.path, self.settings.dpiscale
+  local small = path:gsub('/2x/', '/1x/')
+  if scale == 2 and (self.w * self.h * 4 > HUGE or too_wide(self.w, self.h)) and NFS.getInfo(small) then
+    path, scale = small, 1
+  end
+  local data = image.newImageData(NFS.newFileData(path))
+  self.bytes = data:getWidth() * data:getHeight() * 4
+  self.image = self:upload(data, scale)
+end
+
+function Picture:get()
+  self.seen = G.FRAMES.DRAW
+  if not self.image then
+    self:read()
+    kept[#kept + 1] = self
+    local sum = 0
+    for _, picture in ipairs(kept) do sum = sum + picture.bytes end
+    if sum > KEPT then
+      table.sort(kept, function(a, b) return a.seen > b.seen end)
+      local count = #kept
+      while sum > KEPT and self.seen - kept[#kept].seen > 60 do
+        local last = table.remove(kept)
+        sum, last.image = sum - last.bytes, nil
+      end
+      if #kept < count then collectgarbage() end
+    end
+  end
+  return self.image
+end
+
+-- Lua sees nothing of what a picture weighs, so what is thrown away waits for the end of
+-- the loading unless it is asked for.
+local function count_read(bytes)
+  read = read + bytes
+  if read < READ_AT_START then return end
+  read = 0
+  collectgarbage()
+end
+
+local function read_when_shown(inject, atlas)
+  local newImageData, newImage = image.newImageData, graphics.newImage
+  local picture
+  image.newImageData = function(file, ...)
+    local w, h = png_size(file)
+    local bytes = w and w * h * 4 or 0
+    if bytes <= SMALL or (at_start + bytes <= READ_AT_START and not too_wide(w, h)) then
+      at_start = at_start + bytes
+      count_read(bytes)
+      return newImageData(file, ...)
+    end
+    picture = setmetatable({w = w, h = h, path = atlas.full_path}, Picture)
+    return picture
+  end
+  graphics.newImage = function(data, settings)
+    if data ~= picture or not picture then return newImage(data, settings) end
+    picture.settings = settings
+    return picture
+  end
+  local ok, err = pcall(inject, atlas)
+  image.newImageData, graphics.newImage = newImageData, newImage
+  if not ok then error(err, 0) end
+  atlas.portrait_picture = picture
+  if not picture then return end
+  atlas.image, atlas.image_data = nil, nil
+  if atlas.portrait_reads then return end
+  atlas.portrait_reads = true
+  local class = getmetatable(atlas)
+  setmetatable(atlas, setmetatable({__index = function(t, key)
+    local waiting = rawget(t, 'portrait_picture')
+    local data = rawget(t, 'image_data')
+    if waiting and key == 'image' then
+      if only_sizes then return waiting end
+      if not data then return waiting:get() end
+      t.portrait_picture, t.image = nil, waiting:upload(data, waiting.settings.dpiscale)
+      return t.image
+    elseif waiting and key == 'image_data' then
+      -- A mod reads its pixels or draws on it: from here on it is a picture as any other.
+      t.image_data = image.newImageData(NFS.newFileData(waiting.path))
+      count_read(t.image_data:getSize())
+      return t.image_data
+    end
+    return class[key]
+  end}, class))
+end
+
+-- Called from the boot screen, before the mods: what they add to inject comes on top.
+function portrait_hook_smods_pictures()
+  local os_name = love.system.getOS()
+  if not (SMODS and SMODS.Atlas) or SMODS.portrait_pictures_hooked or (os_name ~= 'Android' and os_name ~= 'iOS') then return end
+  SMODS.portrait_pictures_hooked = true
+  local inject, inject_class = SMODS.Atlas.inject, SMODS.Atlas.inject_class
+  SMODS.Atlas.inject = function(atlas)
+    only_sizes = false
+    read_when_shown(inject, atlas)
+  end
+  SMODS.Atlas.inject_class = function(...)
+    -- First it goes over every picture there is, for the width and the height.
+    at_start, kept, only_sizes = 0, {}, true
+    return inject_class(...)
+  end
+end

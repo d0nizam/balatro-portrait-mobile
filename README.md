@@ -298,6 +298,12 @@ Every screen and tooltip in each language was last swept for 1.0.5.
 | + Talisman 2.7 (scores to e1000) | ✅ |
 | + JokerDisplay 2.0.8 | ✅ |
 | + Amulet 3.6.1 + Cryptid 0.5.17d | ✅ |
+| + Aura 0.604.2a | ✅ |
+| + Paperback 0.9.0 + All in Jest 0.8.0a + Pokermon 3.9.2 + CardSleeves 1.9.4 + Malverk 1.1.5 + Handy 2.0.9 | ✅ |
+
+Mods with a lot of pictures (Aura, Pokermon and All in Jest have 0.6 to 2.4 GB of them)
+no longer close the game: past the first 128 MB a picture is read when a card first
+shows it.
 
 <details>
 <summary><b>Adding mods by hand</b></summary>
