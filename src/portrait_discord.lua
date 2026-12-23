@@ -1,9 +1,8 @@
 -- Discord Rich Presence, built into the game: Options > Settings > Discord.
 --
--- The status goes to the Discord app through Discord's own library, by its C interface. The
--- library is Discord's to hand out: the launcher takes it from the SDK the player brings,
--- build.py puts it in the APK when Discord is chosen. Without it, on an iPhone and in the
--- official app under the Zygisk module there is nothing to load: no tab, and no work done.
+-- The status goes to the Discord app through Discord's own library, by its C interface.
+-- tools/discord_sdk.py puts that in the APK. Without it, as on an iPhone and in the official
+-- app under the Zygisk module, there is nothing to load: no tab, and no work done.
 
 local text = require "portrait_discord_text"
 
@@ -14,8 +13,9 @@ local INTERVAL = 5          -- seconds between looks at the game
 local REFRESH = 60          -- the same status again, for a Discord opened after the game
 local RETRY = 30            -- after an error, when Discord is closed or not installed
 
+-- Off until the player turns it on: Discord's Developer Policy asks for their permission.
 local DEFAULTS = {
-    enabled = true, language = 'game',
+    enabled = false, language = 'game',
     ante = true, blind = true, score = true, money = true, hands = true, discards = true,
     jokers = true, joker_names = true, deck = true, stake = true, run_time = true,
 }

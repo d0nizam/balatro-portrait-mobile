@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Discord's SDK: the game's calls into its library, against a stand-in with the same C
-interface, and tools/discord_sdk.py finding the SDK and putting it in an APK.
+interface, and tools/discord_sdk.py getting its parts and putting them in an APK.
 
     python tests/discord_sdk_test.py      # needs a C compiler and luajit
 """
 
 import hashlib
-import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,14 +37,6 @@ def check(name, got, want):
     print(f"ok   {name}")
 
 
-def refused(name, part, call):
-    try:
-        call()
-    except discord_sdk.Unusable as e:
-        return check(name, part if part in str(e) else str(e), part)
-    sys.exit(f"FAIL {name}: accepted")
-
-
 with tempfile.TemporaryDirectory() as tmp:
     library = os.path.join(tmp, discord_sdk.LIBRARY)
     subprocess.run(["cc", "-shared", "-fPIC", "-Wall", "-o", library, os.path.join(ROOT, "tests", "discord_sdk", "fake_sdk.c")], check=True)
@@ -55,81 +47,64 @@ with tempfile.TemporaryDirectory() as tmp:
     check("what is sent, what comes back, and nothing left behind",
           [n for i, n in enumerate(lines) if n != WANT[3] or i == lines.index(WANT[3])], WANT)
 
-    # The SDK, as far as names go.
-    def zipped(entries):
-        out = io.BytesIO()
-        with zipfile.ZipFile(out, "w") as z:
-            for name, data in entries.items():
-                z.writestr(name, data)
-        return out.getvalue()
+    # The parts of the SDK, as far as names go.
+    arm64, arm, classes = "lib/arm64-v8a/" + discord_sdk.LIBRARY, "lib/armeabi-v7a/" + discord_sdk.LIBRARY, "classes.dex"
+    parts = {arm64: b"arm64", arm: b"arm", classes: b"Discord's classes"}
 
-    prefab = "prefab/modules/discord_partner_sdk/libs/android."
-    aar = zipped({"AndroidManifest.xml": "x", "classes.jar": "0", "libs/more.jar": "1", prefab + "arm64-v8a/libdiscord_partner_sdk.so": "arm64",
-                  prefab + "arm64-v8a/libc++_shared.so": "no", prefab + "x86_64/libdiscord_partner_sdk.so": "x86"})
-    sdk = zipped({"discord_social_sdk/lib/debug/discord_partner_sdk.aar": "no", "discord_social_sdk/lib/release/discord_partner_sdk.aar": aar})
-    check("the .aar itself", discord_sdk.take_aar(aar) == aar, True)
-    check("out of Discord's zip", discord_sdk.take_aar(sdk) == aar, True)
-    refused("another zip", "C++ version", lambda: discord_sdk.take_aar(zipped({"a": "b"})))
-    refused("not a zip", "damaged", lambda: discord_sdk.take_aar(b"junk"))
+    def zipped(name, entries):
+        path = os.path.join(tmp, name)
+        with zipfile.ZipFile(path, "w") as z:
+            for entry, data in entries.items():
+                z.writestr(entry, data)
+        return path
 
-    downloads = os.path.join(tmp, "Downloads")
-    os.makedirs(downloads)
-
-    def put(name, data):
-        with open(os.path.join(downloads, name), "wb") as f:
-            f.write(data)
-        return os.path.join(downloads, name)
-
+    launcher = zipped("launcher.apk", {classes: "the app's own", "classes2.dex": parts[classes], arm64: parts[arm64], arm: parts[arm],
+                                       "lib/arm64-v8a/liblove.so": "LOVE"})
+    older = zipped("older.apk", {classes: "the app's own", arm64: "older", arm: parts[arm], "classes2.dex": "older"})
     asked = []
 
-    def fetch(url, key=None):
-        asked.append((url, key))
-        return aar
+    def server(answer):
+        def download(url, dest):
+            asked.append(url)
+            if answer:
+                shutil.copy(answer, dest)
+            return bool(answer)
+        return download
 
-    with mock.patch.multiple(discord_sdk, DOWNLOADS=[downloads], KEPT=os.path.join(tmp, "kept", "sdk.aar"), ROOT=tmp, fetch=fetch), \
-            mock.patch.dict(os.environ, {"HOME": tmp, "USERPROFILE": tmp}):
-        for key in discord_sdk.KEYS:
-            os.environ.pop(key, None)
-        check("nothing yet", discord_sdk.ready(), False)
-        refused("says how to get it", "Getting Started", discord_sdk.locate)
-        put("DiscordSocialSdk-1.11.zip.crdownload", b"half")
-        check("still downloading", discord_sdk.downloaded(), None)
-        put("DiscordSocialSdk-1.11 (1).zip", sdk)
-        kept = discord_sdk.locate()
-        with open(kept, "rb") as f:
-            check("found in Downloads", f.read() == aar, True)
-        os.remove(os.path.join(downloads, "DiscordSocialSdk-1.11 (1).zip"))
-        check("and kept for the next build", (discord_sdk.ready(), discord_sdk.locate()), (True, kept))
+    def find(answer=None):
+        asked.clear()
+        return discord_sdk.find(server(answer), java, "r8.jar"), len(asked)
 
-        env = "# mine\nexport BALATRO_DISCORD_SDK_URL=\"https://api.github.com/a\"\r\nBALATRO_DISCORD_SDK_TOKEN='key'\nPATH=/x\n"
-        put("discord-sdk.env", env.encode())
-        check("discord-sdk.env", discord_sdk.settings(),
-              {"BALATRO_DISCORD_SDK_URL": "https://api.github.com/a", "BALATRO_DISCORD_SDK_TOKEN": "key"})
-        discord_sdk.locate()
-        check("through it", asked, [("https://api.github.com/a", "key")])
-        put("discord-sdk.env", (env + "BALATRO_DISCORD_SDK_SHA256=" + hashlib.sha256(aar).hexdigest().upper()).encode())
-        discord_sdk.locate()
-        check("not downloaded again when it is here", len(asked), 1)
-        put("discord-sdk.env", (env + "BALATRO_DISCORD_SDK_SHA256=00").encode())
-        refused("another file than promised", "SHA256", discord_sdk.locate)
-
-    request = discord_sdk.urllib.request.Request("https://api.github.com/a", headers={"Authorization": "Bearer key"})
-    for host, seen in (("api.github.com", "Bearer key"), ("files.example", None)):
-        again = discord_sdk._Redirect().redirect_request(request, None, 302, "", {}, f"https://{host}/b")
-        check(f"the key after a move to {host}", again.get_header("Authorization"), seen)
-
-    # Into an unpacked APK, with a converter that only copies.
-    apk = os.path.join(tmp, "apk")
-    os.makedirs(os.path.join(apk, "lib", "arm64-v8a"))
-    os.makedirs(os.path.join(apk, "lib", "armeabi-v7a"))
-    os.makedirs(os.path.join(apk, "smali_classes2"))
+    # A converter that only copies.
     java = os.path.join(tmp, "java")
     with open(java, "w") as f:
         f.write("#!/bin/sh\nwhile [ \"$1\" != --output ]; do shift; done\ncat \"$3\" \"$4\" > \"$2/classes.dex\"\n")
     os.chmod(java, 0o755)
-    discord_sdk.add(kept, apk, java, "r8.jar")
-    files = {os.path.relpath(os.path.join(base, n), apk): open(os.path.join(base, n)).read() for base, _, names in os.walk(apk) for n in names}
-    check("the libraries this APK has room for, and every class", files,
-          {"lib/arm64-v8a/libdiscord_partner_sdk.so": "arm64", "classes3.dex": "01"})
-    check("nothing else left", os.path.exists(apk + "-discord"), False)
+
+    with mock.patch.multiple(discord_sdk, AAR=os.path.join(tmp, "discord_partner_sdk.aar"), LAUNCHER=os.path.join(tmp, "kept.apk"),
+                             PARTS={name: hashlib.sha256(data).hexdigest() for name, data in parts.items()}):
+        check("no release yet, or no network: no Discord", find(), (None, 1))
+        check("a launcher without it, or with another version", find(older), (None, 1))
+        check("out of the launcher", find(launcher), (parts, 1))
+        check("downloaded once", find(launcher), (parts, 0))
+        with open(discord_sdk.LAUNCHER, "wb") as f:
+            f.write(b"half a file")
+        check("a damaged one is downloaded again", find(launcher), (parts, 1))
+        zipped("discord_partner_sdk.aar", {"libs/a.jar": "Discord's ", "libs/b.jar": "classes", "jni/arm64-v8a/" + discord_sdk.LIBRARY: "arm64",
+                                           "jni/armeabi-v7a/" + discord_sdk.LIBRARY: "arm", "jni/x86/" + discord_sdk.LIBRARY: "x86"})
+        check("out of the SDK, when it is here", find(), (parts, 0))
+        zipped("discord_partner_sdk.aar", {"libs/a.jar": "New", "libs/b.jar": "", "jni/arm64-v8a/" + discord_sdk.LIBRARY: "arm64",
+                                           "jni/armeabi-v7a/" + discord_sdk.LIBRARY: "arm"})
+        try:
+            find()
+            sys.exit("FAIL another SDK: accepted")
+        except RuntimeError as e:
+            check("another SDK: the build stops and says what to put in PARTS", hashlib.sha256(b"New").hexdigest() in str(e), True)
+
+    apk = os.path.join(tmp, "apk")
+    os.makedirs(os.path.join(apk, "lib", "arm64-v8a"))
+    os.makedirs(os.path.join(apk, "smali_classes2"))
+    discord_sdk.add(parts, apk)
+    files = {os.path.relpath(os.path.join(base, n), apk): open(os.path.join(base, n), "rb").read() for base, _, names in os.walk(apk) for n in names}
+    check("into an APK: the libraries it has room for, the classes after its own", files, {arm64: b"arm64", "classes3.dex": b"Discord's classes"})
 print("all passed")

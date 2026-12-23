@@ -21,11 +21,27 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The newest launcher that has Discord inside, this release's own included: the first
+      # one, and one with a new SDK, is built by hand and attached (discord-rpc/README.md).
+      - name: Get Discord's part
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p balatro-mobile-maker
+          apk=balatro-mobile-maker/discord-from-launcher.apk
+          for tag in $(gh release list --limit 30 --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern balatro-portrait-launcher.apk --output "$apk" --clobber || continue
+            if unzip -l "$apk" | grep -q libdiscord_partner_sdk.so; then exit 0; fi
+          done
+          rm -f "$apk"
+
       - name: Build the launcher APK
         run: |
-          python build.py --launcher --no-discord-rpc
+          python build.py --launcher
           mkdir -p dist
           cp balatro-mobile-maker/balatro-portrait-launcher.apk dist/
+          unzip -l dist/balatro-portrait-launcher.apk | grep -q libdiscord_partner_sdk.so ||
+            echo "::warning::This launcher has no Discord inside"
 
       - uses: actions/upload-artifact@v4
         with:

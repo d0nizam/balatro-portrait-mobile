@@ -30,9 +30,8 @@ Options:
     --import-save PATH    Bake a desktop save folder or Takeout zip into the APK
     --steamodded [TAG]    Bundle Steamodded into the APK: the release this build is
                           tested with (default), 'latest', or a release tag
-    --discord-rpc         Add Discord Rich Presence. Finds Discord's SDK in Downloads or
-                          through a discord-sdk.env, or says how to get it
-    --no-discord-rpc      Build without Discord Rich Presence (default)
+    --no-discord          Leave Discord Rich Presence out. It is in every APK otherwise,
+                          and off until it is turned on in Options > Settings > Discord
     --launcher            Build the Android launcher instead: an APK without the game,
                           which installs it on the phone from the player's own copy
     --version             Print the mod version and exit
@@ -84,7 +83,6 @@ DEFAULT_BUILD_CONFIG = {
     "crt": False,
     "readabletro": True,
     "ios": False,
-    "discord_rpc": False,
 }
 
 WORKDIR  = os.path.abspath("balatro-mobile-maker")
@@ -352,8 +350,8 @@ def _is_current(url, dest):
     return not changed or parsedate_to_datetime(changed).timestamp() <= os.path.getmtime(dest)
 
 
-def _download(url, dest):
-    """Returns whether anything was downloaded."""
+def _download(url, dest, optional=False):
+    """Returns whether anything was downloaded. Without an optional file the build goes on."""
     if os.path.exists(dest):
         if _is_current(url, dest):
             print(f"  Already downloaded: {os.path.basename(dest)}")
@@ -385,6 +383,9 @@ def _download(url, dest):
     except Exception as exc:
         if os.path.exists(tmp):
             os.remove(tmp)
+        if optional:
+            print(f"  Not downloaded: {exc}")
+            return False
         print(f"\n  ERROR: could not download {url}: {exc}")
         sys.exit(1)
     _verify_download(url, dest)
@@ -1249,7 +1250,6 @@ LAUNCHER_ACTIVITY = "org.love2d.android.PortraitLauncher"
 # Android 11 hides other apps from one that does not name them.
 LAUNCHER_LOOKS_FOR = (OFFICIAL_ANDROID_PACKAGE, "systems.shorty.lmm")
 DISCORD_PACKAGE = "com.discord"
-COMPONENT_FACTORY = "org.love2d.android.PortraitComponents"
 STORAGE_GUARD_CALL = (
     "\n    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->guard(Landroid/app/Activity;)V\n"
 )
@@ -1266,16 +1266,14 @@ def patch_manifest_gate(manifest, launcher=False, discord=False):
     it is given, then opens the game; in a launcher APK, the launcher first when
     there is something to install.
 
-    The launcher has its own process, so that the game's starts after it, and
-    Discord, when it is added there, is made part of the app by the component
-    factory."""
+    The launcher has its own process, so that the game's starts after it."""
     if GATE_ACTIVITY in manifest:
         return manifest
     anchor = '    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
     if anchor not in manifest:
         raise RuntimeError("manifest: RECORD_AUDIO permission not found")
     added = '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n'
-    looks_for = (LAUNCHER_LOOKS_FOR if launcher else ()) + ((DISCORD_PACKAGE,) if launcher or discord else ())
+    looks_for = (LAUNCHER_LOOKS_FOR if launcher else ()) + ((DISCORD_PACKAGE,) if discord else ())
     if looks_for:
         added += "    <queries>\n" + "".join(f'        <package android:name="{name}"/>\n' for name in looks_for) + "    </queries>\n"
     manifest = manifest.replace(anchor, anchor + added, 1)
@@ -1305,8 +1303,6 @@ def patch_manifest_gate(manifest, launcher=False, discord=False):
     if launcher:
         activities += (f'        <activity{screen} android:exported="false" android:name="{LAUNCHER_ACTIVITY}"'
                        ' android:process=":launcher" android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
-        manifest = re.sub(r'(<application\b[^>]*?) android:appComponentFactory="[^"]*"', r"\1", manifest, count=1)
-        manifest = manifest.replace("<application ", f'<application android:appComponentFactory="{COMPONENT_FACTORY}" ', 1)
     anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
     if anchor not in manifest:
         raise RuntimeError("manifest: saves provider anchor not found")
@@ -1413,10 +1409,21 @@ def _patch_android_backup(apk_out):
         fh.write(manifest)
 
 
-def build_apk(profiler=None, launcher=False, steamodded=None, discord=None):
+def _discord_parts(sdk):
+    """What goes in the APK of Discord's SDK, or None when it cannot be had."""
+    r8 = os.path.join(WORKDIR, "r8.jar")
+    if os.path.isfile(sdk.AAR):
+        _download(R8_URL, r8)
+    parts = sdk.find(lambda url, dest: _download(url, dest, optional=True), JAVA_BIN, r8)
+    if not parts:
+        print("  Discord Rich Presence is left out: the launcher of the latest release does not have it.")
+    return parts
+
+
+def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
     """Download tools, package, and sign the always-Lovely Android APK. With
     `launcher` it carries no game: the player installs from their own on the phone.
-    `discord` is the path of Discord's SDK, when it goes in."""
+    Discord Rich Presence goes in unless `discord` is False."""
     game_love_src = os.path.abspath("Game.love")
     if not launcher and not os.path.exists(game_love_src):
         print("  ERROR: Game.love not found - run the build step first.")
@@ -1432,7 +1439,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=None):
     signer    = os.path.join(WORKDIR, "uber-apk-signer.jar")
     patch_zip = os.path.join(WORKDIR, "Balatro-APK-Patch.zip")
     base_apk  = os.path.join(WORKDIR, apk_fn)
-    r8        = os.path.join(WORKDIR, "r8.jar")
+    sdk       = _load_tool("discord_sdk")
 
     with p.step("JDK setup"):
         _setup_jdk()
@@ -1442,9 +1449,10 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=None):
         # (bundled jar + ReVanced aapt2) when no native apktool is in PATH, and
         # it's harmless if an in-PATH apktool ends up being used instead.
         downloads = [(APKTOOL_URL, apktool), (SIGNER_URL, signer),
-                     (PATCH_URL, patch_zip), (apk_url, base_apk)] + ([(R8_URL, r8)] if discord else [])
+                     (PATCH_URL, patch_zip), (apk_url, base_apk)]
         for url, dest in downloads:
             _download(url, dest)
+        discord = _discord_parts(sdk) if discord else None
 
     apk_out = os.path.join(WORKDIR, "balatro-apk")
     with p.step("Unpack APK"):
@@ -1483,12 +1491,12 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=None):
         _patch_love_vibrate(apk_out)
         print("  [Lovely] Keyboard watch and haptic power patched.")
 
-        _patch_gate(apk_out, launcher, discord)
+        _patch_gate(apk_out, launcher, bool(discord))
         _patch_android_backup(apk_out)
         print("  Saves and mods: Documents/Balatro on Android 11+, when the player allows it.")
         if discord:
-            _load_tool("discord_sdk").add(discord, apk_out, JAVA_BIN, r8)
-            print("  Discord Rich Presence added.")
+            sdk.add(discord, apk_out)
+            print("  Discord Rich Presence added: Options > Settings > Discord.")
 
         # Icons
         for density in ["hdpi","mdpi","xhdpi","xxhdpi","xxxhdpi"]:
@@ -1683,11 +1691,8 @@ def _parse_args():
     ios.add_argument("--no-ios", dest="ios", action="store_false",
                      help="skip the iOS build (default)")
 
-    discord = parser.add_mutually_exclusive_group()
-    discord.add_argument("--discord-rpc", dest="discord_rpc", action="store_true", default=None,
-                         help="add Discord Rich Presence, with the SDK you downloaded from Discord")
-    discord.add_argument("--no-discord-rpc", dest="discord_rpc", action="store_false",
-                         help="build without Discord Rich Presence")
+    parser.add_argument("--no-discord", dest="discord", action="store_false", default=None,
+                        help="leave Discord Rich Presence out of the APK")
 
     parser.add_argument("--ios-vanilla", dest="ios_vanilla", action="store_true",
                         help="build the iOS .ipa on the plain LOVE shell, without the mod loader")
@@ -1768,19 +1773,8 @@ def _resolve_import_save(flag_path, interactive):
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _find_discord_sdk():
-    """Discord's SDK for --discord-rpc, or a clear end to the build before it starts."""
-    sdk = _load_tool("discord_sdk")
-    try:
-        return sdk.locate(ask=sys.stdin is not None and sys.stdin.isatty())
-    except (sdk.Unusable, KeyboardInterrupt) as e:
-        print(f"\n  {e}\n  Or build without Discord: --no-discord-rpc")
-        sys.exit(1)
-
-
 def build_launcher(cli):
     """One APK for everyone: no questions, and no copy of the game needed."""
-    discord = _find_discord_sdk() if cli.get("discord_rpc") else None
     steamodded = _resolve_steamodded(cli.get("steamodded") or "tested", interactive=False)
     if not steamodded:
         sys.exit(1)
@@ -1789,7 +1783,8 @@ def build_launcher(cli):
         version = STEAMODDED_TESTED if version == "tested" else _steamodded_versions()[0]
     print()
     print("Building the launcher APK ...")
-    build_apk(profiler=BuildProfiler(), launcher=True, steamodded=(version, steamodded[1]), discord=discord)
+    build_apk(profiler=BuildProfiler(), launcher=True, steamodded=(version, steamodded[1]),
+              discord=cli.get("discord", True))
 
 
 def main():
@@ -1820,7 +1815,6 @@ def main():
                 print(f"    Readabletro:                   {'yes' if config.get('readabletro') else 'no'}")
                 print("    Lovely mod support:            yes (always on for Android)")
                 print(f"    iOS .ipa (experimental):       {'yes' if config.get('ios') else 'no'}")
-                print(f"    Discord Rich Presence:         {'yes' if config.get('discord_rpc') else 'no'}")
                 print()
                 if not _ask("  Use these settings?", default=True):
                     config = {}
@@ -1849,14 +1843,6 @@ def main():
             print("     feedback welcome. Lovely is not available on iOS.")
             config["ios"] = _ask("     Build iOS .ipa?", default=DEFAULT_BUILD_CONFIG["ios"])
             print()
-            if "discord_rpc" in cli:
-                config["discord_rpc"] = cli["discord_rpc"]
-            else:
-                print("  4. Discord Rich Presence (Android, optional)")
-                print("     Your run in your Discord status, set up in Options > Settings > Discord.")
-                print("     Needs a free download from Discord; yes tells you how to get it.")
-                config["discord_rpc"] = _ask("     Add Discord Rich Presence?", default=False)
-                print()
             with open(CONFIG_FILE, "w") as f:
                 json.dump(config, f, indent=2)
             print("  Settings saved to .buildconfig.json")
@@ -1864,7 +1850,6 @@ def main():
     apply_crt         = cli.get("crt",          config.get("crt",         DEFAULT_BUILD_CONFIG["crt"]))
     apply_readabletro = cli.get("readabletro",   config.get("readabletro", DEFAULT_BUILD_CONFIG["readabletro"]))
     build_ios         = cli.get("ios",           config.get("ios",         DEFAULT_BUILD_CONFIG["ios"]))
-    discord_rpc       = cli.get("discord_rpc",   config.get("discord_rpc", DEFAULT_BUILD_CONFIG["discord_rpc"]))
     balatro_path      = cli.get("balatro_path",  None)
     force             = cli.get("force",         False)
     import_saves      = _resolve_import_save(
@@ -1876,8 +1861,6 @@ def main():
         interactive=("steamodded" not in cli and not all_cli_set),
     )
     import_mods       = dict([steamodded]) if steamodded else None
-
-    discord = _find_discord_sdk() if discord_rpc and not cli.get("skip_apk") else None
 
     total = 4 if build_ios else 3
 
@@ -1915,7 +1898,7 @@ def main():
     else:
         print()
         print(f"[3/{total}] Building APK ...")
-        build_apk(profiler=BuildProfiler(), discord=discord)
+        build_apk(profiler=BuildProfiler(), discord=cli.get("discord", True))
 
         print()
         print("  Install on device:")

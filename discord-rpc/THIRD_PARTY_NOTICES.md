@@ -1,11 +1,10 @@
 # Third-party notices
 
-## Discord Social SDK
+## Discord Social SDK 1.11.25943
 
-Not included. Players and builders get it from the Discord Developer Portal, under Discord's
-own terms. Do not commit its files to a public fork.
+© Discord Inc. A part of the released launcher and of the APKs made with `build.py`, under the
+[Discord Social SDK Terms](https://support-dev.discord.com/hc/en-us/articles/30225844245271-Discord-Social-SDK-Terms).
+It is not open source and not covered by this project's license. Its files are not in this
+repository: do not commit them to a fork.
 
-## R8/D8
-
-`android/dexer.jar` is Google's [D8](https://r8.googlesource.com/r8), cut down to the one call
-the launcher makes, under the BSD 3-clause license; the full text is in the file, in `LICENSE`.
+Discord is a trademark of Discord Inc. This project is not made, sponsored or endorsed by Discord.

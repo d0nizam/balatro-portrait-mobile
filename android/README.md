@@ -9,9 +9,7 @@ What `build.py` adds to the Lovely base APK, beside the game.
 | `PortraitLauncher` | the launcher's screen, in an APK built with `--launcher` |
 | `PortraitInstaller` | makes the portrait game from the player's copy; Steamodded; save import |
 | `PortraitZip`, `PortraitPatch`, `PortraitFiles` | reading the game, applying `patches/`, writing files whole |
-| `PortraitDiscord` | the launcher's Discord: finding the SDK, taking what the phone needs |
-| `PortraitComponents` | makes that part of the app |
-| `dexer/PortraitDexer` | D8, cut down to one call (`dexer.jar`) |
+| `PortraitDiscord` | hands the game's activity to Discord's SDK |
 | `PortraitText` | every text, in English and Bulgarian |
 
 ## Saves and mods
@@ -45,20 +43,12 @@ changed, and otherwise not at all. An install that fails leaves the one before i
 Holding the app icon offers the launcher any other time. It runs in a process of its own
 and stops the game's before it opens the game, so what was changed there is in from the start.
 
-## Discord in the launcher
+## Discord
 
-Discord's SDK cannot be in an APK for everyone, so the player downloads it, by the steps on
-the launcher's screen. The launcher looks in Downloads while its screen is open and takes the
-zip, the `discord_partner_sdk.aar` out of it, or a `discord-sdk.env`:
-
-- the libraries for this phone go to `files/save/portrait_launcher/discord-2/`;
-- the Java classes go there too, turned into Android's format by D8. That is `dexer.jar`,
-  data in the APK that is loaded for this alone;
-- on Android 10 and newer an app has a say in where its classes come from
-  (`AppComponentFactory.instantiateClassLoader`). `PortraitComponents` answers with the APK and
-  that folder together, so all of it is found as in an APK built with `--discord-rpc`.
-
-What went wrong is in Options → Diagnostics, in the line Discord.
+`tools/discord_sdk.py` puts Discord's library and its Java classes in the APK. The SDK asks for
+the game's activity, which `GameActivity.onCreate` hands over; from there on the game talks to
+the library itself (`src/portrait_discord.lua`). An SDK that does not work never stops the game:
+what went wrong is in Options → Diagnostics, in the line Discord.
 
 ## Backup
 
@@ -73,7 +63,6 @@ Whoever edits the Java writes it anew:
 
 ```sh
 python android/compile.py --android-jar android.jar --r8 r8.jar
-python android/compile.py ... --dexer    # dexer.jar, for a new D8
 python tests/android_test.py      # the rules, and the installer against build.py
 python tests/apk_patch_test.py    # the manifest, the hook and the backup rules
 ```

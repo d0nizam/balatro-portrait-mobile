@@ -134,17 +134,6 @@ if [ "$has_smods_flag" -eq 0 ] && [ -r /dev/tty ]; then
   fi
 fi
 
-has_discord_flag=0
-for arg in "$@"; do
-  case "$arg" in --discord-rpc|--no-discord-rpc) has_discord_flag=1 ;; esac
-done
-if [ "$has_discord_flag" -eq 0 ]; then
-  if ask_yes_no "Add Discord Rich Presence? Needs a free download from Discord." "no"; then
-    opts+=("--discord-rpc")
-  else
-    opts+=("--no-discord-rpc")
-  fi
-fi
 echo
 
 # A newer Play copy is tried as it is; a hunk that finds no place still stops the build.

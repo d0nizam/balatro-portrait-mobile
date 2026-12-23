@@ -48,8 +48,7 @@ logcat*.txt
 # Release staging (tools/make_release.py)
 dist/
 
-# Where a private copy of Discord's SDK is, with its key
-/discord-rpc/sdk.env
-/discord-sdk.env
-/.discord-sdk-env
+# Discord's SDK is not ours to hand out, and a discord-sdk.env has a key in it
+*.aar
+discord-sdk.env
 /.launcher.json

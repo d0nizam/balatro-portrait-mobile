@@ -54,6 +54,11 @@ local function at(stage, state, g, paused, overlay)
     G.OVERLAY_MENU = overlay and {UIRoot = {}, get_UIE_by_ID = function(_, id) return id == overlay end} or nil
 end
 
+-- Nothing goes out before the player says so.
+fake() at(2, 1, game()) play(120)
+check("a new install: off, and nothing is sent", D.settings().enabled == false and #sent, 0)
+D.settings().enabled = true
+
 -- A round: sent once, then only the once-a-minute refresh.
 fake() at(2, 1, game())
 local s = play(50)
@@ -92,7 +97,6 @@ check("menu with Options open: still the menu", s.details, "In the main menu")
 -- Settings.
 fake() at(2, 1, game())
 local set = D.settings()
-check("on by default", set.enabled, true)
 check("kept with the game's settings", G.SETTINGS.portrait_discord, set)
 play(5) set.enabled = false play(5)
 check("off: the status is cleared", cleared, 1) play(20) check("off: nothing is sent", #sent, 1)
@@ -103,7 +107,7 @@ check("hidden blind", s.details:find("Hook", 1, true), nil) check("hidden money"
 G.SETTINGS.portrait_discord = {enabled = true, jokers = false}
 check("a setting added later gets its default", D.settings().deck, true)
 check("and the saved ones stay", D.settings().jokers, false)
-G.SETTINGS.portrait_discord = nil
+G.SETTINGS.portrait_discord = {enabled = true}
 
 -- Discord missing: tried again, not every five seconds.
 fake() at(2, 1, game()) failing = "no Discord"
@@ -141,6 +145,7 @@ set.language = "bg" fake() has("and its status", play(5).details, "В главн
 G.LANGUAGES.bg = bulgarian
 names, keys = D.languages()
 set.language = "game" G.SETTINGS.language = "bg" fake() has("the game's language", play(5).details, "В главното меню")
+has("in the words of the Bulgarian translation", sent[1].state, "Готов за нова партия")
 G.SETTINGS.language = "en-us"
 
 -- The tab.

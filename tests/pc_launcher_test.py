@@ -29,11 +29,12 @@ def flags(**settings):
 
 plain = flags()
 # build.py asks about whatever is left open, and nobody is there to answer.
-check("nothing is left to ask", [plain[key] for key in ("crt", "readabletro", "ios", "discord_rpc")], [False, True, False, False])
+check("nothing is left to ask", [plain[key] for key in ("crt", "readabletro", "ios")], [False, True, False])
+check("Discord is in it", plain.get("discord", True), True)
 check("the game", plain["balatro_path"], "Balatro.exe")
 check("no mods unless chosen", plain.get("steamodded"), None)
-other = flags(readabletro=False, crt=False, steamodded=True, discord=True, save="takeout.zip")
-check("the other choices", [other[key] for key in ("crt", "readabletro", "discord_rpc", "import_save")], [True, False, True, "takeout.zip"])
+other = flags(readabletro=False, crt=False, steamodded=True, save="takeout.zip")
+check("the other choices", [other[key] for key in ("crt", "readabletro", "import_save")], [True, False, "takeout.zip"])
 check("Steamodded is the tested release", other["steamodded"], "tested")
 check("both languages have every text", [k for k, v in launcher.TEXT.items() if len(v) != 2 or not all(v)], [])
 

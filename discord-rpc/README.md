@@ -1,41 +1,35 @@
 # Discord Rich Presence
 
-Your run in your Discord status: ante, blind, score, money, hands, Jokers, deck and time, set up
-in **Options → Settings → Discord**, in any of the game's languages and in Bulgarian. No
-Steamodded needed. The Discord app has to be on the phone, signed in.
+Your run in your Discord status: ante, blind, score, money, hands, Jokers, deck and time, in any
+of the game's languages and in Bulgarian. No Steamodded needed.
 
-## Turning it on
+It is in the launcher app and in every APK that `build.py`, the PC launcher or Termux makes.
+There is nothing to download or to set up:
 
-It needs one file, the Discord Social SDK, which only Discord gives out. It is free, and you
-get it once:
+1. Have the Discord app on the phone, signed in.
+2. In the game: **Options → Settings → Discord → Show in Discord**.
 
-1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and sign in.
-2. **New Application**: any name will do.
-3. In it, **Discord Social SDK → Getting Started**: fill in the form and press **Submit**.
-4. Then **Downloads**: the newest version, for **C++**. Leave the file in Downloads.
+It is off until you turn it on, and each part of the status has its own switch. Discord allows
+this for people of 13 and older, or more where the law of their country says so. What is sent and
+where is in [PRIVACY.md](../PRIVACY.md).
 
-| How you play | What comes next |
-|---|---|
-| **Launcher app** | Hold the Balatro icon → **Launcher**. It has the same steps, finds the file and turns Discord on. Android 10 or newer. |
-| **PC launcher** | The Discord box is there once the file is in Downloads. |
-| **Termux** | `bash termux-build.sh`, and answer `y` about Discord. |
-| **Python** | `python build.py --discord-rpc` |
-
-The file can be Discord's whole zip or the `discord_partner_sdk.aar` out of it. Nothing is
-compiled, and neither the Android SDK nor the NDK is needed.
-
-A `discord-sdk.env` ([example](sdk.env.example)) does as well: the address of your own private
-copy, a key to read it and its SHA-256. The key is sent to that address alone, and the
-launcher does not keep it. The SDK is Discord's: keep it private, and an APK built with
-`--discord-rpc` too.
+When no status shows, **Options → Diagnostics** says why, in the line **Discord**.
 
 ## How it works
 
-`src/portrait_discord.lua` reads the game and calls Discord's library through its C interface.
-The launcher takes the library for the phone out of the SDK and turns its Java classes into
-Android's format ([android/README.md](../android/README.md)); `tools/discord_sdk.py` does the
-same for a build. There is no Discord password, user token or sign-in, and the Application ID
-(`1584301502133051394`) is public. Without the SDK there is no tab and nothing is sent.
+`src/portrait_discord.lua` reads the game and calls Discord's own library, the Discord Social
+SDK, through its C interface. The library hands the status to the Discord app on the same phone.
+There is no Discord password, user token or sign-in, and the Application ID
+(`1584301502133051394`) is public.
 
-When no status shows, **Options → Diagnostics** says why, in the line **Discord**. The pictures
-are in [`assets/rich-presence`](assets/rich-presence/README.md).
+`tools/discord_sdk.py` puts the library in the APK. Discord allows that as a part of an
+application, and does not allow handing the SDK out by itself, so it is not in this repository: a
+build takes the three files it needs out of the launcher of the latest release and checks their
+SHA-256. When they cannot be had, the APK is built without Discord. `--no-discord` leaves it out.
+
+**A new version of the SDK**: download it from the
+[Discord Developer Portal](https://discord.com/developers/applications) (Discord Social SDK →
+Downloads, for C++), put its `discord_partner_sdk.aar` in `balatro-mobile-maker/` and run
+`python build.py --launcher`. Attach that launcher to the release; later ones take it from there.
+
+The pictures are in [`assets/rich-presence`](assets/rich-presence/README.md).

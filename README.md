@@ -337,12 +337,11 @@ With no mods in the folder, Lovely never starts.
 **Options → Settings → Discord** shows your run in your Discord status: ante, blind,
 score, Jokers, deck, each with its own switch, in any language the game knows and in
 Bulgarian. It works without Steamodded and needs the Discord app on the phone, signed
-in. Android only.
+in. Android only. For age 13 and up.
 
-It needs a file that only Discord gives out, free. The steps are in the **launcher app**
-(hold the Balatro icon → **Launcher**): download it once, and the launcher finds it and
-turns Discord on; Android 10 or newer. For an APK of your own, build with `--discord-rpc`.
-More in [discord-rpc/README.md](discord-rpc/README.md).
+It is in the launcher app and in every APK you build, and off until you turn it on there.
+More in [discord-rpc/README.md](discord-rpc/README.md), and what is sent in
+[PRIVACY.md](PRIVACY.md).
 
 ## Save transfer
 
@@ -408,9 +407,10 @@ do not, since it is connected to neither.
 <br>
 The APK has no sign-in at all. The Zygisk module does not touch the official
 app's own Google sign-in. The game sends nothing over the network by itself; its one
-link, the Patreon button, opens your browser. In a build with Discord Rich Presence,
-the status goes to the Discord app on your phone, and its switch turns that off. The build only downloads its tools, your
-game files stay on your machine, and all of it can be read in this repository.
+link, the Patreon button, opens your browser. Discord Rich Presence is off until you turn
+it on; then the status goes to the Discord app on your phone. The build only downloads its
+tools, your game files stay on your machine, and all of it can be read in this repository.
+See [PRIVACY.md](PRIVACY.md).
 </details>
 
 <details>

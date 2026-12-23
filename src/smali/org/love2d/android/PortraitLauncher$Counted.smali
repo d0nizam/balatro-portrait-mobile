@@ -1,13 +1,13 @@
-.class final Lorg/love2d/android/PortraitFiles$Counted;
+.class final Lorg/love2d/android/PortraitLauncher$Counted;
 .super Ljava/io/InputStream;
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingClass;
-    value = Lorg/love2d/android/PortraitFiles;
+    value = Lorg/love2d/android/PortraitLauncher;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
-    accessFlags = 0x18
+    accessFlags = 0x1a
     name = "Counted"
 .end annotation
 
@@ -26,11 +26,11 @@
 
     invoke-direct {p0}, Ljava/io/InputStream;-><init>()V
 
-    iput-object p1, p0, Lorg/love2d/android/PortraitFiles$Counted;->in:Ljava/io/InputStream;
+    iput-object p1, p0, Lorg/love2d/android/PortraitLauncher$Counted;->in:Ljava/io/InputStream;
 
-    iput-wide p2, p0, Lorg/love2d/android/PortraitFiles$Counted;->size:J
+    iput-wide p2, p0, Lorg/love2d/android/PortraitLauncher$Counted;->size:J
 
-    iput-object p4, p0, Lorg/love2d/android/PortraitFiles$Counted;->progress:Lorg/love2d/android/PortraitInstaller$Progress;
+    iput-object p4, p0, Lorg/love2d/android/PortraitLauncher$Counted;->progress:Lorg/love2d/android/PortraitInstaller$Progress;
 
     return-void
 .end method
@@ -44,7 +44,7 @@
         }
     .end annotation
 
-    iget-object v0, p0, Lorg/love2d/android/PortraitFiles$Counted;->in:Ljava/io/InputStream;
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Counted;->in:Ljava/io/InputStream;
 
     invoke-virtual {v0}, Ljava/io/InputStream;->close()V
 
@@ -59,7 +59,7 @@
         }
     .end annotation
 
-    iget-object v0, p0, Lorg/love2d/android/PortraitFiles$Counted;->in:Ljava/io/InputStream;
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Counted;->in:Ljava/io/InputStream;
 
     invoke-virtual {v0}, Ljava/io/InputStream;->read()I
 
@@ -76,7 +76,7 @@
         }
     .end annotation
 
-    iget-object v0, p0, Lorg/love2d/android/PortraitFiles$Counted;->in:Ljava/io/InputStream;
+    iget-object v0, p0, Lorg/love2d/android/PortraitLauncher$Counted;->in:Ljava/io/InputStream;
 
     invoke-virtual {v0, p1, p2, p3}, Ljava/io/InputStream;->read([BII)I
 
@@ -84,7 +84,7 @@
 
     if-lez p1, :cond_0
 
-    iget-wide p2, p0, Lorg/love2d/android/PortraitFiles$Counted;->size:J
+    iget-wide p2, p0, Lorg/love2d/android/PortraitLauncher$Counted;->size:J
 
     const-wide/16 v0, 0x0
 
@@ -92,15 +92,15 @@
 
     if-lez v2, :cond_0
 
-    iget-wide v0, p0, Lorg/love2d/android/PortraitFiles$Counted;->done:J
+    iget-wide v0, p0, Lorg/love2d/android/PortraitLauncher$Counted;->done:J
 
     int-to-long v2, p1
 
     add-long/2addr v0, v2
 
-    iput-wide v0, p0, Lorg/love2d/android/PortraitFiles$Counted;->done:J
+    iput-wide v0, p0, Lorg/love2d/android/PortraitLauncher$Counted;->done:J
 
-    iget-object v2, p0, Lorg/love2d/android/PortraitFiles$Counted;->progress:Lorg/love2d/android/PortraitInstaller$Progress;
+    iget-object v2, p0, Lorg/love2d/android/PortraitLauncher$Counted;->progress:Lorg/love2d/android/PortraitInstaller$Progress;
 
     const-wide/16 v3, 0x64
 

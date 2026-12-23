@@ -10,14 +10,12 @@ On top of 1.0.8 of the original project.
   Google Play on the phone, or takes a Steam copy (`Balatro.exe` or `Balatro.love`), and
   installs the portrait game with a tap. Readabletro, the CRT effect, Steamodded and a save
   to bring along are chosen there. No PC, no Termux. Built with `python build.py --launcher`.
-- **Discord in the Android launcher**, for anyone: the steps to get Discord's SDK are there, and
-  the launcher finds the download and turns Discord on. Android 10 or newer.
-- Discord needs no compiling any more: no NDK and no Android SDK, in Termux and on a PC too.
 - Holding the app icon opens the launcher, to change what was chosen.
 - **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page):
   finds Balatro on Steam, makes the APK, and installs it over USB.
-- **Discord Rich Presence is part of the game**: Options → Settings → Discord, no
-  Steamodded needed. The status no longer says Victory through all of endless, or Paused in
+- **Discord Rich Presence is part of the game**, in the launcher and in every APK built on a PC
+  or in Termux: nothing to download, no compiler, no Steamodded. It is off until it is turned
+  on in Options → Settings → Discord. `--no-discord` leaves it out of an APK. The status no longer says Victory through all of endless, or Paused in
   the main menu, and the same status is not sent every five seconds.
 - **Saves and mods in `Documents/Balatro`** on Android 11 and newer, for whoever allows
   access to all files. Without it the game keeps them inside the app and works the same.

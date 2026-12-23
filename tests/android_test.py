@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 import fake_game  # noqa: E402
 import launcher_payload  # noqa: E402
 
-LOGIC = ("PortraitComponents", "PortraitDiscord", "PortraitExternalStorage", "PortraitFiles", "PortraitInstaller", "PortraitPatch", "PortraitText", "PortraitZip")
+LOGIC = ("PortraitDiscord", "PortraitExternalStorage", "PortraitFiles", "PortraitInstaller", "PortraitPatch", "PortraitText", "PortraitZip")
 
 
 def run(command, **kwargs):
@@ -36,25 +36,6 @@ def contents(path):
         if z.testzip():
             sys.exit(f"FAIL {path} is damaged")
         return {n.replace("\\", "/"): z.read(n) for n in z.namelist() if not n.endswith("/") and n != ".patched.json"}
-
-
-def discord_sdk(tmp):
-    """Discord's .aar and the zip it is downloaded in, as far as names go."""
-    aar = os.path.join(tmp, "discord_partner_sdk.aar")
-    with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("AndroidManifest.xml", "<manifest/>")
-        z.writestr("classes.jar", b"jar 0")
-        z.writestr("libs/more.jar", b"jar 1")
-        for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
-            for name in ("libdiscord_partner_sdk.so", "libc++_shared.so"):
-                z.writestr(f"prefab/modules/discord_partner_sdk/libs/android.{abi}/{name}", f"{name} for {abi}")
-        z.writestr("prefab/modules/discord_partner_sdk/include/discordpp.h", "// header")
-        z.writestr("jni/arm64-v8a/libhelper.so", "helper")
-    with zipfile.ZipFile(os.path.join(tmp, "DiscordSocialSdk-1.11.zip"), "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("discord_social_sdk/lib/debug/discord_partner_sdk.aar", b"PK not this one")
-        z.write(aar, "discord_social_sdk/lib/release/discord_partner_sdk.aar")
-        z.writestr("discord_social_sdk/bin/release/discord_partner_sdk.dll", os.urandom(1000))
-    return aar
 
 
 def main():
@@ -92,7 +73,7 @@ def main():
             for name in ("settings.jkr", "1/profile.jkr", "1/meta.jkr", "1/save.jkr", "3/profile.jkr", "11/profile.jkr"):
                 z.writestr("Balatro/" + name, "x")
 
-        print(run([*test, "logic", at("payload"), at("Balatro.exe"), at("maker.apk"), at("junk"), discord_sdk(tmp)]), end="")
+        print(run([*test, "logic", at("payload"), at("Balatro.exe"), at("maker.apk"), at("junk")]), end="")
 
         for game in ("Balatro.exe", "play.apk", "maker.apk"):
             # build.py works in its own folder: give it a copy of the repository.
@@ -104,7 +85,7 @@ def main():
                 shutil.copy(os.path.join(ROOT, name), os.path.join(repo, name))
             source = "game.love" if game == "maker.apk" else game
             for options in ((), ("readabletro",), ("nocrt",), ("readabletro", "nocrt")):
-                run([sys.executable, "build.py", "--balatro", at(source), "--skip-apk", "--force", "--no-ios", "--no-discord-rpc",
+                run([sys.executable, "build.py", "--balatro", at(source), "--skip-apk", "--force", "--no-ios",
                      "--readabletro" if "readabletro" in options else "--no-readabletro",
                      "--disable-crt" if "nocrt" in options else "--keep-crt"], cwd=repo)
                 run([*test, "build", at("payload"), at(game), at("phone.love"), *options])

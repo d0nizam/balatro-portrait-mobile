@@ -81,15 +81,11 @@ check("the launcher is there, for the gate alone", activities(launcher),
 tree = ET.fromstring(launcher.split("?>", 1)[1])
 check("and not open to other apps",
       [a.get(ANDROID + "exported") for a in tree.iter("activity") if a.get(ANDROID + "name") == build.LAUNCHER_ACTIVITY], ["false"])
-check("it may see Balatro from Google Play, and Discord",
-      [p.get(ANDROID + "name") for p in tree.find("queries")], [*build.LAUNCHER_LOOKS_FOR, "com.discord"])
+check("it may see Balatro from Google Play", [p.get(ANDROID + "name") for p in tree.find("queries")], list(build.LAUNCHER_LOOKS_FOR))
+check("and Discord, when that is in it", re.findall(r'<package android:name="([^"]+)"', build.patch_manifest_gate(MANIFEST, launcher=True, discord=True)),
+      [*build.LAUNCHER_LOOKS_FOR, "com.discord"])
 check("in a process of its own, so that the game's starts after it",
       [a.get(ANDROID + "process") for a in tree.iter("activity")], [None, None, ":launcher"])
-check("Discord can be made part of the app", tree.find("application").get(ANDROID + "appComponentFactory"), build.COMPONENT_FACTORY)
-theirs = MANIFEST.replace("<application ", '<application android:allowBackup="true" android:appComponentFactory="androidx.core.app.CoreComponentFactory" ')
-check("in place of the base app's own", re.findall(r'appComponentFactory="([^"]+)"', build.patch_manifest_gate(theirs, launcher=True)),
-      [build.COMPONENT_FACTORY])
-check("an APK with the game inside keeps it", "CoreComponentFactory" in build.patch_manifest_gate(theirs), True)
 with open(os.path.join(ROOT, "android", "java", "org", "love2d", "android", "PortraitLauncher.java"), encoding="utf-8") as fh:
     java = fh.read()
 check("and looks for the same apps", re.findall(r'"([\w.]+)"', java[java.index("PACKAGES = {"):java.index("};")]),

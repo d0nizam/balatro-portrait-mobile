@@ -1,48 +1,36 @@
 # Discord Rich Presence
 
-Статусът в Discord показва играта ти: анте, блайнд, резултат, пари, ръце, жокери, колода,
-време. Настройва се в **Options → Settings → Discord**, на всеки от езиците на играта и на
-български. Не иска Steamodded. На телефона трябва да е инсталиран и вписан Discord.
+Статусът в Discord показва играта ти: анте, блайнд, резултат, пари, ръце, жокери, тесте,
+време. Работи на всеки от езиците на играта и на български. Не иска Steamodded.
 
-## Как се включва
+Вграден е в launcher-а и във всяко APK, което правят `build.py`, launcher-ът за компютър и
+Termux. Няма какво да се сваля или настройва предварително:
 
-Трябва един файл, Discord Social SDK, който дава само Discord. Безплатен е и се сваля веднъж:
+1. На телефона трябва да е инсталиран и вписан Discord.
+2. В играта: **Options → Settings → Discord → Показвай в Discord**.
 
-1. Отвори [Discord Developer Portal](https://discord.com/developers/applications) и влез.
-2. **New Application**: името може да е всякакво.
-3. В приложението: **Discord Social SDK → Getting Started**, попълни формата и натисни **Submit**.
-4. После **Downloads**: най-новата версия, за **C++**. Остави файла в Downloads.
+Изключен е, докато не го включиш, и всяка част от статуса има свой превключвател. Discord го
+позволява за хора на 13 и повече години, или повече, ако така е по закона на държавата. Какво се
+праща и къде е описано в [PRIVACY.md](../PRIVACY.md).
 
-| Как играеш | Какво правиш после |
-|---|---|
-| **Launcher на телефона** | Задръж иконата на Balatro → **Launcher**. Същите стъпки са и там. Launcher-ът намира файла и включва Discord. Иска се Android 10 или по-нов. |
-| **Launcher на компютъра** | Отметката Discord се появява, когато файлът е в Downloads. |
-| **Termux** | `bash termux-build.sh` и отговори `y` на въпроса за Discord. |
-| **Python** | `python build.py --discord-rpc` |
-
-Файлът може да е целият zip от Discord или само `discord_partner_sdk.aar` от него. Нищо не се
-компилира и не трябват нито Android SDK, нито NDK.
-
-### SDK в твое частно repo
-
-Вместо файла става и `discord-sdk.env` (образец: [`sdk.env.example`](sdk.env.example)): адрес
-на твое копие, ключ за четене и SHA-256. Launcher-ът го намира в Downloads, а `build.py` и в
-папката на проекта. Ключът се праща само на адреса от файла. Launcher-ът не го пази.
-
-SDK-ът е на Discord. Не го качвай публично, нито APK, направено с `--discord-rpc`.
+Ако статусът не се показва, причината е в **Options → Diagnostics**, ред **Discord**.
 
 ## Как работи
 
-- `src/portrait_discord.lua` чете играта и вика библиотеката на Discord през нейния C интерфейс.
-- Launcher-ът взима от SDK-то библиотеката за телефона и превръща Java класовете му във формата
-  на Android ([android/README.md](../android/README.md)). `tools/discord_sdk.py` прави същото при
-  сглобяване.
-- `GameActivity.onCreate` подава екрана на играта на SDK-то, както иска документацията му.
-- Не се ползват Discord парола, token на потребител или вход в профила. Application ID
-  (`1584301502133051394`) е публичен.
-- Без SDK-то табът го няма и играта работи както винаги.
+`src/portrait_discord.lua` чете играта и вика библиотеката на Discord (Discord Social SDK) през
+нейния C интерфейс. Библиотеката предава статуса на приложението Discord на същия телефон. Не се
+ползват Discord парола, token на потребител или вход в профила. Application ID
+(`1584301502133051394`) е публичен.
 
-Ако статусът не се показва, причината е в **Options → Diagnostics**, ред **Discord**.
+`tools/discord_sdk.py` слага библиотеката в APK файла. Discord позволява това като част от
+приложение, но не позволява SDK-ът да се раздава отделно, затова го няма в това repo. При
+сглобяване трите нужни файла се взимат от launcher-а в последното издание и се проверяват по
+SHA-256. Ако ги няма, APK се прави без Discord. `--no-discord` го изключва нарочно.
+
+**Нова версия на SDK-то**: свали я от
+[Discord Developer Portal](https://discord.com/developers/applications) (Discord Social SDK →
+Downloads, за C++), сложи `discord_partner_sdk.aar` в `balatro-mobile-maker/` и пусни
+`python build.py --launcher`. Прикачи този launcher към изданието; следващите го взимат оттам.
 
 Картинките за статуса са в [`assets/rich-presence`](assets/rich-presence/README.md). Качени са
 веднъж в приложението с горния Application ID.

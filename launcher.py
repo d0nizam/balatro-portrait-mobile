@@ -34,7 +34,6 @@ TEXT = {
     "readabletro": ("Readabletro font and textures", "Шрифт и текстури Readabletro"),
     "crt": ("CRT effect", "CRT ефект"),
     "steamodded": ("Steamodded, for mods", "Steamodded, за модове"),
-    "discord": ("Discord Rich Presence", "Discord Rich Presence"),
     "save": ("Bring a save", "Внеси запис"),
     "no_save": ("None. A Steam save folder or a Google Takeout zip.", "Няма. Папка със записи от Steam или zip от Google Takeout."),
     "folder": ("Folder…", "Папка…"),
@@ -122,20 +121,12 @@ def command(settings):
     """build.py with every question answered."""
     parts = [sys.executable, os.path.join(HOME, "build.py"), "--no-ios", "--balatro", settings["game"],
              "--readabletro" if settings["readabletro"] else "--no-readabletro",
-             "--keep-crt" if settings["crt"] else "--disable-crt",
-             "--discord-rpc" if settings.get("discord") else "--no-discord-rpc", "--force"]
+             "--keep-crt" if settings["crt"] else "--disable-crt", "--force"]
     if settings["steamodded"]:
         parts.append("--steamodded")
     if settings.get("save"):
         parts += ["--import-save", settings["save"]]
     return parts
-
-
-def discord_ready():
-    """Discord's SDK is the builder's own download: is there one?"""
-    sys.path.insert(0, os.path.join(HOME, "tools"))
-    import discord_sdk
-    return discord_sdk.ready()
 
 
 def hidden():
@@ -148,8 +139,7 @@ class Window:
         import tkinter as tk
         from tkinter import ttk
         self.tk, self.ttk, self.root = tk, ttk, root
-        self.settings = {"readabletro": True, "crt": True, "steamodded": False, "discord": discord_ready(), **load()}
-        self.settings["discord"] = self.settings["discord"] and discord_ready()
+        self.settings = {"readabletro": True, "crt": True, "steamodded": False, **load()}
         self.settings.pop("save", None)
         if not os.path.isfile(self.settings.get("game") or ""):
             self.settings["game"] = find_game()
@@ -175,7 +165,7 @@ class Window:
 
         options = self.section(page, "options")
         self.values, self.checks = {}, []
-        for row, key in enumerate(("readabletro", "crt", "steamodded") + (("discord",) if discord_ready() else ())):
+        for row, key in enumerate(("readabletro", "crt", "steamodded")):
             self.values[key] = tk.BooleanVar(value=self.settings[key])
             check = ttk.Checkbutton(options, text=t(key), variable=self.values[key])
             check.grid(row=row, column=0, sticky="w", pady=2)

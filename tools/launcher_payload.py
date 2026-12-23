@@ -87,8 +87,6 @@ def collect(steamodded=None):
         lines.append(f"{option}\t{name}\t{how}\t{number}")
     out["rules.txt"] = "\n".join(lines).encode()
 
-    out["dexer.jar"] = _read(os.path.join(ROOT, "android", "dexer.jar"))
-
     digest = hashlib.sha256()
     if steamodded:
         version, mod = steamodded
