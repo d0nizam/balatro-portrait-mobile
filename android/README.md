@@ -32,8 +32,8 @@ gate has to speak first.
 ## The launcher
 
 `python build.py --launcher` puts `tools/launcher_payload.py`'s output in the APK's
-`assets/portrait` and `launcher/conf.lua` in place of the game. On the phone the installer
-writes the whole portrait game to `files/save/portrait_launcher/game.love`; `conf.lua`
+`assets/portrait` and the two files of `launcher/` in place of the game. On the phone the
+installer writes the whole portrait game to `files/portrait_launcher/game.love`; `conf.lua`
 mounts it, and from there the game starts as in any other build. The launcher runs before
 LÖVE and Lovely are loaded, so mods it puts in place are on from the first start.
 

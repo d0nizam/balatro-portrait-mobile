@@ -508,6 +508,19 @@
 
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
 
+    :try_start_0
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->adopt(Landroid/content/Context;)V
+    :try_end_0
+    .catch Ljava/io/IOException; {:try_start_0 .. :try_end_0} :catch_0
+
+    goto :goto_0
+
+    :catch_0
+    move-exception p1
+
+    invoke-direct {p0, p1}, Lorg/love2d/android/PortraitStorageGate;->failed(Ljava/lang/Exception;)V
+
+    :goto_0
     invoke-direct {p0}, Lorg/love2d/android/PortraitStorageGate;->next()V
 
     return-void

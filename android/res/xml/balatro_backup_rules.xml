@@ -3,5 +3,5 @@
     <!-- Mods: they can be had again, and the backup only holds 25 MB. -->
     <exclude domain="file" path="save/ASET/" />
     <!-- The game the launcher put together: the player's copy, and far over that. -->
-    <exclude domain="file" path="save/portrait_launcher/" />
+    <exclude domain="file" path="portrait_launcher/" />
 </full-backup-content>

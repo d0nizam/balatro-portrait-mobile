@@ -93,6 +93,12 @@ public class AndroidTest {
         return names.toString();
     }
 
+    private static String[] sorted(String folder) {
+        String[] names = base.resolve(folder).toFile().list();
+        Arrays.sort(names);
+        return names;
+    }
+
     private static int state() { return PortraitExternalStorage.state(app); }
 
     private static void storage() throws IOException {
@@ -170,6 +176,42 @@ public class AndroidTest {
         Build.VERSION.SDK_INT = 29;
         Environment.access = false;
         check("Android 10: nothing to ask", state(), PortraitExternalStorage.READY);
+
+        // The first launchers: the game played in app_process64, and the link stayed empty.
+        String stray = "files/save/app_process64/";
+        fresh();
+        PortraitExternalStorage.move(app, true);
+        put(stray + "1/profile.jkr", "played", 5);
+        put(stray + "settings.jkr", "settings", 5);
+        put("files/save/portrait_launcher/game.love", "installed", 5);
+        PortraitExternalStorage.adopt(app);
+        check("a save under the wrong name: move", state(), PortraitExternalStorage.MOVE);
+        PortraitExternalStorage.move(app, true);
+        check("it is in Documents, whole", tree("sdcard/Documents/Balatro/game"),
+                "[sdcard/Documents/Balatro/game/save/1/profile.jkr, sdcard/Documents/Balatro/game/save/settings.jkr]");
+        check("and LOVE finds it", get("files/save/game/1/profile.jkr"), "played");
+        check("a file manager sees saves and mods, nothing else", Arrays.toString(sorted("files/save")), "[ASET, game]");
+        check("the installed game went with the launcher's folder", get("files/portrait_launcher/game.love"), "installed");
+        PortraitExternalStorage.adopt(app);
+        check("once", state(), PortraitExternalStorage.READY);
+
+        fresh();
+        PortraitExternalStorage.move(app, true);
+        put(save + "1/profile.jkr", "imported", 7);
+        put(stray + "1/profile.jkr", "played", 5);
+        PortraitExternalStorage.adopt(app);
+        check("another save in Documents: ask", state(), PortraitExternalStorage.TWO_SAVES);
+
+        for (boolean newer : new boolean[] {true, false}) {
+            fresh();
+            Environment.access = false;
+            PortraitExternalStorage.stayPrivate(app);
+            put("files/save/game/1/profile.jkr", "imported", 5);
+            put(stray + "1/profile.jkr", "played", newer ? 7 : 3);
+            PortraitExternalStorage.adopt(app);
+            check("without access: the last one played", get("files/save/game/1/profile.jkr"), newer ? "played" : "imported");
+            check("the other is in backups", Arrays.toString(sorted("files/save")) + sorted("files/save/backups").length, "[ASET, backups, game]1");
+        }
     }
 
     // ── the launcher ──
@@ -177,8 +219,8 @@ public class AndroidTest {
     private static void install(String payload, File steam, File nested, File junk) throws IOException {
         PortraitInstaller installer = payload(payload);
         fresh();
-        File target = base.resolve("files/save/portrait_launcher/game.love").toFile();
-        File inner = base.resolve("files/save/portrait_launcher/inner.love").toFile();
+        File target = base.resolve("files/portrait_launcher/game.love").toFile();
+        File inner = base.resolve("files/portrait_launcher/inner.love").toFile();
 
         PortraitInstaller.Game apk = new PortraitInstaller.Game(nested, inner);
         check("an app with a game.love inside", apk.version, "1.0.1o");
@@ -192,14 +234,14 @@ public class AndroidTest {
         }
         check("tested version", installer.isTested("1.0.1o") && !installer.isTested("1.1.0"), true);
 
-        put("files/save/portrait_launcher/game.love", "the one installed before", 1);
+        put("files/portrait_launcher/game.love", "the one installed before", 1);
         PortraitInstaller.Game game = new PortraitInstaller.Game(steam, inner);
         try {
             installer.build(game, new HashSet<String>(), target, percent -> { if (percent > 50) throw new IllegalStateException("phone died"); });
             check("cut short", "finished", "stopped");
         } catch (IllegalStateException e) {
-            check("cut short: the old install stays", get("files/save/portrait_launcher/game.love"), "the one installed before");
-            check("cut short: nothing half done left", tree("files/save/portrait_launcher"), "[files/save/portrait_launcher/game.love]");
+            check("cut short: the old install stays", get("files/portrait_launcher/game.love"), "the one installed before");
+            check("cut short: nothing half done left", tree("files/portrait_launcher"), "[files/portrait_launcher/game.love]");
         } finally {
             game.close();
         }
@@ -207,7 +249,7 @@ public class AndroidTest {
         // Steamodded
         PortraitExternalStorage.move(app, true);
         File mods = PortraitExternalStorage.modsFolder(app);
-        File temporary = base.resolve("files/save/portrait_launcher/steamodded.zip").toFile();
+        File temporary = base.resolve("files/portrait_launcher/steamodded.zip").toFile();
         String at = "sdcard/Documents/Balatro/ASET/Mods/";
         check("Steamodded goes in", installer.installSteamodded(mods, temporary), true);
         check("in the mod folder", get(at + "Steamodded/version.lua"), "return 'test'");

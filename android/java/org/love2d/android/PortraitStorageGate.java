@@ -11,6 +11,8 @@ import android.os.Looper;
 import android.text.format.DateUtils;
 import android.widget.Toast;
 
+import java.io.IOException;
+
 /**
  * What the app icon opens. It settles where saves and mods live (PortraitExternalStorage),
  * then opens the launcher, when this APK is one and has something to install, or the game.
@@ -31,6 +33,11 @@ public class PortraitStorageGate extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            PortraitExternalStorage.adopt(this);
+        } catch (IOException e) {
+            failed(e);
+        }
         next();
     }
 

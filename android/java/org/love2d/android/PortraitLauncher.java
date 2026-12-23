@@ -118,10 +118,8 @@ public class PortraitLauncher extends Activity {
 
     // ── what is installed ──
 
-    /** Its own folder beside the save folder, never shared and never in a backup. */
-    private static File home(Context context) {
-        return new File(PortraitExternalStorage.saveRoot(context), "portrait_launcher");
-    }
+    /** Its own folder, never shared and never in a backup. */
+    private static File home(Context context) { return PortraitExternalStorage.launcher(context); }
 
     private static File game(Context context) { return new File(home(context), "game.love"); }
 
@@ -146,11 +144,15 @@ public class PortraitLauncher extends Activity {
         } catch (IOException e) {
             // Nothing installed yet.
         }
+        // A file chosen by hand moved with this folder (PortraitExternalStorage.adopt).
+        settings.setProperty("source", settings.getProperty("source", "").replace("/save/portrait_launcher/", "/portrait_launcher/"));
         return settings;
     }
 
     private void store() throws IOException {
         PortraitExternalStorage.mkdirs(home(this));
+        // launcher/conf.lua goes to that folder from this one.
+        PortraitExternalStorage.mkdirs(PortraitExternalStorage.saveRoot(this));
         OutputStream out = new FileOutputStream(new File(home(this), "installed.properties"));
         try {
             settings.store(out, null);

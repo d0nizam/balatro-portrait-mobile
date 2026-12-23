@@ -1310,19 +1310,13 @@
 .end method
 
 .method private static home(Landroid/content/Context;)Ljava/io/File;
-    .locals 2
+    .locals 0
 
-    new-instance v0, Ljava/io/File;
-
-    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->launcher(Landroid/content/Context;)Ljava/io/File;
 
     move-result-object p0
 
-    const-string v1, "portrait_launcher"
-
-    invoke-direct {v0, p0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    return-object v0
+    return-object p0
 .end method
 
 .method private importSave()V
@@ -1499,7 +1493,7 @@
     :try_start_2
     invoke-virtual {v1}, Ljava/io/InputStream;->close()V
 
-    return-object v0
+    goto :goto_0
 
     :catchall_0
     move-exception p0
@@ -1511,6 +1505,25 @@
     .catch Ljava/io/IOException; {:try_start_2 .. :try_end_2} :catch_0
 
     :catch_0
+    :goto_0
+    const-string p0, ""
+
+    const-string v1, "source"
+
+    invoke-virtual {v0, v1, p0}, Ljava/util/Properties;->getProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object p0
+
+    const-string v2, "/save/portrait_launcher/"
+
+    const-string v3, "/portrait_launcher/"
+
+    invoke-virtual {p0, v2, v3}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-virtual {v0, v1, p0}, Ljava/util/Properties;->setProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
+
     return-object v0
 .end method
 
@@ -2843,6 +2856,12 @@
     .end annotation
 
     invoke-static {p0}, Lorg/love2d/android/PortraitLauncher;->home(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lorg/love2d/android/PortraitExternalStorage;->mkdirs(Ljava/io/File;)V
+
+    invoke-static {p0}, Lorg/love2d/android/PortraitExternalStorage;->saveRoot(Landroid/content/Context;)Ljava/io/File;
 
     move-result-object v0
 

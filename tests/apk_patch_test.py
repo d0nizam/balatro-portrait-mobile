@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
@@ -102,6 +103,13 @@ check("Discord gets the activity once it is made",
       hooked.index("invoke-super") < attached.index("PortraitDiscord;->attach") < attached.index("return-void"), True)
 check("attached once", build.patch_gameactivity_discord(attached), attached)
 
+with tempfile.TemporaryDirectory() as tmp:
+    build._launcher_love(os.path.join(tmp, "game.love"))
+    with zipfile.ZipFile(os.path.join(tmp, "game.love")) as z:
+        # LÖVE names the save folder after the archive that has main.lua: game. Without one it
+        # takes the program that runs it, on Android app_process64.
+        check("the launcher's game.love: saves go to the folder of the game", sorted(z.namelist()), ["conf.lua", "main.lua"])
+
 with tempfile.TemporaryDirectory() as apk:
     folder = os.path.join(apk, "smali", build.ANDROID_PACKAGE)
     os.makedirs(folder)
@@ -126,7 +134,7 @@ with tempfile.TemporaryDirectory() as apk:
     check("backup is on", application.get(ANDROID + "allowBackup"), "true")
     check("with our rules", (application.get(ANDROID + "fullBackupContent"), application.get(ANDROID + "dataExtractionRules")),
           ("@xml/balatro_backup_rules", "@xml/balatro_data_extraction_rules"))
-    left_out = {"save/ASET/", "save/portrait_launcher/"}
+    left_out = {"save/ASET/", "portrait_launcher/"}
     xml = os.path.join(apk, "res", "xml")
     old = ET.parse(os.path.join(xml, "balatro_backup_rules.xml")).getroot()
     check("Android 11 and older", {e.get("path") for e in old.findall("exclude")}, left_out)

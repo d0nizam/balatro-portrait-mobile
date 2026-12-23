@@ -1409,6 +1409,14 @@ def _patch_android_backup(apk_out):
         fh.write(manifest)
 
 
+def _launcher_love(path):
+    """The game.love of a launcher APK: it starts the one the launcher made on the phone."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android", "launcher")
+    with zipfile.ZipFile(path, "w") as z:
+        for name in sorted(os.listdir(folder)):
+            z.write(os.path.join(folder, name), name)
+
+
 def _discord_parts(sdk):
     """What goes in the APK of Discord's SDK, or None when it cannot be had."""
     r8 = os.path.join(WORKDIR, "r8.jar")
@@ -1510,9 +1518,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
         game_dst = os.path.join(apk_out, "assets", "game.love")
         os.makedirs(os.path.dirname(game_dst), exist_ok=True)
         if launcher:
-            script_dir = os.path.dirname(os.path.abspath(__file__))
-            with zipfile.ZipFile(game_dst, "w") as z:
-                z.write(os.path.join(script_dir, "android", "launcher", "conf.lua"), "conf.lua")
+            _launcher_love(game_dst)
             _load_tool("launcher_payload").write(os.path.join(apk_out, "assets", "portrait"), steamodded)
             print("  Launcher added, without any of the game's files.")
         else:

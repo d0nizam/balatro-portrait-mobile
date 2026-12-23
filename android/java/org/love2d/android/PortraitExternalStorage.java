@@ -43,7 +43,6 @@ public final class PortraitExternalStorage {
     /** The same, with a save in both places. */
     public static final int TWO_SAVES = 4;
 
-    private static final String KEPT = ".before-documents";
     private static final String DECLINED = "storage_private";
 
     private PortraitExternalStorage() {}
@@ -60,6 +59,12 @@ public final class PortraitExternalStorage {
     public static File modsFolder(Context context) { return new File(mods(context), "Mods"); }
 
     public static File savesFolder(Context context) { return saves(context); }
+
+    /** The launcher's own files. Outside files/save, which the phone's file manager shows. */
+    static File launcher(Context context) { return new File(context.getFilesDir(), "portrait_launcher"); }
+
+    /** The app's saves as they were when Documents took over, for a player who takes the access back. */
+    private static File kept(Context context) { return new File(context.getFilesDir(), "game.before-documents"); }
 
     public static File sharedRoot() {
         return new File(Environment.getExternalStorageDirectory(), "Documents/Balatro");
@@ -100,9 +105,43 @@ public final class PortraitExternalStorage {
 
     public static long lastPlayedInDocuments() { return lastPlayed(sharedSaves()); }
 
+    /**
+     * Puts right what the first launchers did. LÖVE called the save folder app_process64 there,
+     * after the program that runs every Android app, so the game played beside its own folder and
+     * Documents stayed empty. Two saves are never mixed: with one in Documents too, state() has
+     * the player choose; otherwise the one played last stays and the other goes to backups.
+     */
+    public static void adopt(Context context) throws IOException {
+        File old = new File(saveRoot(context), "portrait_launcher");
+        if (old.isDirectory()) rename(old, launcher(context));
+        File own = saves(context);
+        for (String name : new String[] {"app_process64", "app_process32"}) {
+            File stray = new File(saveRoot(context), name);
+            if (!stray.isDirectory()) continue;
+            if (isLink(own)) {
+                if (!own.delete()) throw new IOException("cannot remove " + own);
+            } else if (own.isDirectory()) {
+                File loser = lastPlayed(own) > lastPlayed(stray) ? stray : own;
+                File backup = backupIn(new File(saveRoot(context), "backups"));
+                if (lastPlayed(loser) > 0) {
+                    mkdirs(backup.getParentFile());
+                    rename(loser, backup);
+                } else {
+                    deleteTree(loser);
+                }
+            }
+            if (stray.isDirectory()) rename(stray, own);
+        }
+    }
+
+    private static void rename(File from, File to) throws IOException {
+        if (!from.renameTo(to)) throw new IOException("cannot move " + from);
+    }
+
     /** The player said no: keep to the app's own folders and do not ask again. */
     public static void stayPrivate(Context context) throws IOException {
         unlink(saves(context));
+        restore(context);
         unlink(mods(context));
         mkdirs(modsFolder(context));
         new File(context.getFilesDir(), DECLINED).createNewFile();
@@ -111,8 +150,10 @@ public final class PortraitExternalStorage {
     private static void unlink(File folder) throws IOException {
         if (!isLink(folder)) return;
         if (!folder.delete()) throw new IOException("cannot remove " + folder);
-        File kept = new File(folder.getPath() + KEPT);
-        if (kept.isDirectory() && !kept.renameTo(folder)) throw new IOException("cannot restore " + folder);
+    }
+
+    private static void restore(Context context) throws IOException {
+        if (kept(context).isDirectory() && !saves(context).exists()) rename(kept(context), saves(context));
     }
 
     /**
@@ -133,11 +174,16 @@ public final class PortraitExternalStorage {
                 } else {
                     copyTree(own, shared, false);
                 }
-                File kept = new File(own.getPath() + KEPT);
-                deleteTree(kept);
-                if (!own.renameTo(kept)) throw new IOException("cannot move " + own);
+                deleteTree(kept(context));
+                rename(own, kept(context));
             }
-            link(own, shared);
+            try {
+                link(own, shared);
+            } catch (IOException e) {
+                // The app's own copy goes back rather than start with an empty folder.
+                restore(context);
+                throw e;
+            }
         }
 
         File ownMods = mods(context);
@@ -186,9 +232,6 @@ public final class PortraitExternalStorage {
         try {
             Os.symlink(to.getPath(), from.getPath());
         } catch (Exception e) {
-            // Put the app's own copy back rather than start with an empty folder.
-            File kept = new File(from.getPath() + KEPT);
-            if (kept.isDirectory()) kept.renameTo(from);
             throw new IOException("cannot link " + from + ": " + e.getMessage());
         }
     }
