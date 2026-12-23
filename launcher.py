@@ -3,9 +3,10 @@
 
     python launcher.py
 
-It finds your Balatro, makes the portrait APK from it and shows the file. The release
-files are this script packed with PyInstaller (tools/pack_launcher.py), with no Python
-needed; they keep their working files in ~/BalatroPortrait.
+It finds your Balatro, makes the portrait game from it, an APK for Android or an IPA for an
+iPhone, and shows the file. The release files are this script packed with PyInstaller
+(tools/pack_launcher.py), with no Python needed; they keep their working files in
+~/BalatroPortrait.
 """
 
 import glob
@@ -25,30 +26,43 @@ FROZEN = getattr(sys, "frozen", False)
 SOURCE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.join(os.path.expanduser("~"), "BalatroPortrait") if FROZEN else SOURCE
 SETTINGS = os.path.join(HOME, ".launcher.json")
-BUILT = os.path.join(HOME, "balatro-mobile-maker", "balatro-aligned-debugSigned.apk")
-APK = os.path.join(HOME, "APK", "Balatro.apk")  # alone in its folder, so there is nothing to look for
 
 # The Android launcher's colors (PortraitLauncher.java).
 BACKGROUND, CARD, TEXT, MUTED = "#1b2429", "#28343b", "#f0f4f6", "#aab8bf"
 RED, BLUE, LINE = "#d6493e", "#1d7abd", "#54646d"
 
 NO_GAME = "Balatro was not found. Install it from Steam, or choose Balatro.exe or Balatro.love."
+PHONES = {
+    "android": {
+        "name": "Android", "file": "APK", "flags": [],
+        "built": os.path.join(HOME, "balatro-mobile-maker", "balatro-aligned-debugSigned.apk"),
+        "mods": "Documents/Balatro/ASET/Mods on the phone",
+        "note": "Discord status: you turn it on in the game, Options > Settings > Discord. For age 13 and up.",
+        "ready": "The APK is ready. Copy it to the phone and open it there.",
+    },
+    "iphone": {
+        "name": "iPhone", "file": "IPA", "flags": ["--ios", "--skip-apk"],
+        "built": os.path.join(HOME, "balatro-portrait.ipa"),
+        "mods": "Files > On My iPhone > Balatro > game > Mods",
+        "note": "An iPhone takes it only signed with your Apple ID. Sideloadly or AltStore does that, "
+                "again every 7 days with a free one. Not tried on a real iPhone yet.",
+        "ready": "The IPA is ready. Open it in Sideloadly or AltStore with the iPhone connected.",
+    },
+}
 OPTIONS = {
     "readabletro": ("Readabletro font and textures", "Sharper text and cards on a small screen"),
     "crt": ("CRT effect", "The old-screen look. Off saves battery"),
-    "steamodded": ("Steamodded", "Needed for mods. They go in Documents/Balatro/ASET/Mods on the phone"),
+    "steamodded": ("Steamodded", "Needed for mods. They go in {mods}"),
 }
-DISCORD = "Discord status: you turn it on in the game, Options > Settings > Discord. For age 13 and up."
 NO_SAVE = "Bring a save: Steam's Balatro folder, or a zip from Google Takeout."
-MAKING = "Making the APK... The first time takes a few minutes."
+MAKING = "Making the {file}... The first time takes a few minutes."
 FAILED = "That did not work. The last lines below say why."
-READY = "The APK is ready. Copy it to the phone and open it there."
-STOP = "The APK is not ready yet. Stop and close?"
+STOP = "The {file} is not ready yet. Stop and close?"
 
 
 def unpack():
     """A packed launcher brings the repository with it. build.py writes next to itself, so
-    it works on a copy; the downloaded tools and the APK stay from one version to the next."""
+    it works on a copy; the downloaded tools and what was made stay from one version to the next."""
     if not FROZEN:
         return
     for name in os.listdir(os.path.join(SOURCE, "repo")):
@@ -109,7 +123,7 @@ def stamp(path):
 
 
 def program():
-    """A mark of what goes in the APK besides the game. It changes with an update."""
+    """A mark of what goes in besides the game. It changes with an update."""
     mark = hashlib.sha256()
     for name in ("build.py", "src/portrait_*.lua", "src/smali/**", "patches/**", "android/**", "tools/*.py"):
         for path in sorted(glob.glob(os.path.join(HOME, *name.split("/")), recursive=True)):
@@ -121,7 +135,8 @@ def program():
 
 def command(settings):
     """build.py with every question answered."""
-    parts = [sys.executable, os.path.join(HOME, "build.py"), "--no-ios", "--balatro", settings["game"],
+    parts = [sys.executable, os.path.join(HOME, "build.py"), "--balatro", settings["game"],
+             *(PHONES[settings["phone"]]["flags"] or ["--no-ios"]),
              "--readabletro" if settings["readabletro"] else "--no-readabletro",
              "--keep-crt" if settings["crt"] else "--disable-crt", "--force"]
     if settings["steamodded"]:
@@ -159,7 +174,7 @@ class Window:
         from tkinter import ttk
         import build
         self.ttk, self.root = ttk, root
-        self.settings = {"game": "", "save": "", "readabletro": True, "crt": True, "steamodded": True, **load()}
+        self.settings = {"phone": "android", "game": "", "save": "", "readabletro": True, "crt": True, "steamodded": True, **load()}
         if not os.path.isfile(self.settings["game"]):
             self.settings["game"] = find_game()
         if not os.path.exists(self.settings["save"]):
@@ -180,21 +195,32 @@ class Window:
         ttk.Label(page, text="Balatro Launcher", style="Title.TLabel").grid(sticky="w")
         ttk.Label(page, text=build.MOD_VERSION, style="Muted.TLabel").grid(sticky="w")
 
+        self.phone = tk.StringVar(value=self.settings["phone"])
+        self.pick = []
+        phones = ttk.Frame(page)
+        phones.grid(sticky="ew", pady=(self.px(12), 0))
+        phones.columnconfigure((0, 1), weight=1, uniform="half")
+        for column, (key, phone) in enumerate(PHONES.items()):
+            self.pick.append(ttk.Radiobutton(phones, text=phone["name"], value=key, variable=self.phone, command=self.choose))
+            self.pick[-1].grid(row=0, column=column, sticky="ew")
+
         game = self.card(page, "Your Balatro")
         self.game = self.label(game, 380)
         self.game.grid(row=1, column=0, sticky="w")
-        self.pick = [self.button(game, "Choose...", self.pick_game)]
-        self.pick[0].grid(row=1, column=1, sticky="e", padx=(self.px(12), 0))
+        self.pick.append(self.button(game, "Choose...", self.pick_game))
+        self.pick[-1].grid(row=1, column=1, sticky="e", padx=(self.px(12), 0))
 
         options = self.card(page, "Options")
-        self.values = {}
-        for key, (name, info) in OPTIONS.items():
+        self.values, self.infos = {}, {}
+        for key, (name, _) in OPTIONS.items():
             self.values[key] = tk.BooleanVar(value=self.settings[key])
             check = ttk.Checkbutton(options, text=name, variable=self.values[key], command=self.choose)
             check.grid(sticky="ew")
-            ttk.Label(options, text=info, style="Info.TLabel").grid(sticky="w", pady=(0, self.px(6)))
+            self.infos[key] = ttk.Label(options, style="Info.TLabel")
+            self.infos[key].grid(sticky="w", pady=(0, self.px(6)))
             self.pick.append(check)
-        self.label(options, 560, DISCORD, "Info.TLabel").grid(sticky="w", pady=(self.px(4), 0))
+        self.note = self.label(options, 560, style="Info.TLabel")
+        self.note.grid(sticky="w", pady=(self.px(4), 0))
 
         save = self.card(page, "Your progress")
         self.save = self.label(save, 310)
@@ -206,8 +232,8 @@ class Window:
         self.message = self.label(page, 590, style="TLabel")
         self.bar = ttk.Progressbar(page, mode="indeterminate")
         self.line = self.label(page, 590, style="Muted.TLabel")
-        self.make = self.button(page, "Make the APK", self.start, "Red.TButton")
-        self.show = self.button(page, "Show the APK", lambda: show(os.path.dirname(APK)))
+        self.make = self.button(page, "", self.start, "Red.TButton")
+        self.show = self.button(page, "", lambda: show(os.path.dirname(self.ready())))
         self.log = tk.Text(page, width=1, height=7, wrap="word", state="disabled", relief="flat", font="TkFixedFont",
                            background=CARD, foreground=TEXT, padx=self.px(10), pady=self.px(8))
         self.refresh()
@@ -235,6 +261,7 @@ class Window:
                         "padding": (self.px(12), self.px(6))},
             "Red.TButton": {"background": RED, "bordercolor": RED, "lightcolor": RED, "darkcolor": RED, "focuscolor": RED,
                             "font": (family, 13, "bold"), "padding": self.px(10)},
+            "TRadiobutton": {"background": CARD, "anchor": "center", "padding": self.px(8), "relief": "flat"},
             "TProgressbar": {"background": BLUE, "troughcolor": CARD, "bordercolor": CARD, "lightcolor": BLUE, "darkcolor": BLUE},
         }.items():
             style.configure(name, **options)
@@ -243,6 +270,9 @@ class Window:
         style.layout("TCheckbutton", [("Checkbutton.padding", {"sticky": "nswe", "children": [
             ("Switch", {"side": "right"}), ("Checkbutton.label", {"side": "left"})]})])
         style.map("TCheckbutton", background=[("active", CARD)], foreground=[("disabled", LINE)])
+        style.layout("TRadiobutton", [("Button.border", {"sticky": "nswe", "children": [
+            ("Radiobutton.padding", {"sticky": "nswe", "children": [("Radiobutton.label", {"sticky": ""})]})]})])
+        style.map("TRadiobutton", background=[("selected", BLUE), ("active", LINE)], foreground=[("disabled", MUTED)])
         style.map("TButton", background=[("disabled", CARD), ("active", LINE)], foreground=[("disabled", LINE)], bordercolor=[("focus", TEXT)])
         style.map("Red.TButton", background=[("active", "#e2645a")])
 
@@ -281,14 +311,18 @@ class Window:
 
     def refresh(self):
         busy = self.process is not None
-        game = self.settings["game"]
+        phone, game = PHONES[self.settings["phone"]], self.settings["game"]
+        for key, (_, info) in OPTIONS.items():
+            self.infos[key]["text"] = info.format(**phone)
+        self.note["text"] = phone["note"]
+        self.make["text"], self.show["text"] = "Make the " + phone["file"], "Show the " + phone["file"]
         self.game["text"], usable = look_at(game) if game else (NO_GAME, False)
         self.save["text"] = self.settings["save"] or NO_SAVE
         for control in self.pick:
             control.state(["disabled" if busy else "!disabled"])
-        made = usable and self.settings.get("made") == self.wanted() and os.path.isfile(APK)
+        made = usable and self.settings.get("made " + phone["file"]) == self.wanted() and os.path.isfile(self.ready())
         if made:
-            self.message["text"] = READY
+            self.message["text"] = phone["ready"]
         self.place(self.make, usable and not made and not busy, row=13, pady=(self.px(16), 0))
         self.place(self.show, made and not busy, row=14, pady=(self.px(12), 0))
         self.place(self.message, bool(self.message["text"]), row=10, pady=(self.px(14), 0))
@@ -308,13 +342,18 @@ class Window:
 
     # -- what is chosen --
 
+    def ready(self):
+        """The finished file: alone in its folder, so there is nothing to look for."""
+        kind = PHONES[self.settings["phone"]]["file"]
+        return os.path.join(HOME, kind, "Balatro." + kind.lower())
+
     def wanted(self):
-        """What the APK is made from, to tell whether the one there still is that."""
+        """What it is made from, to tell whether the one there still is that."""
         return "|".join([self.program, stamp(self.settings["game"]), self.settings["save"],
                          *(key for key in OPTIONS if self.settings[key])])
 
     def choose(self, **chosen):
-        self.settings.update(chosen, **{key: value.get() for key, value in self.values.items()})
+        self.settings.update(chosen, phone=self.phone.get(), **{key: value.get() for key, value in self.values.items()})
         self.message["text"] = ""
         self.log.grid_remove()
         self.refresh()
@@ -340,13 +379,13 @@ class Window:
 
     def start(self):
         self.log.grid_remove()
-        wanted, game = self.wanted(), stamp(self.settings["game"])
+        phone, wanted, game = PHONES[self.settings["phone"]], self.wanted(), stamp(self.settings["game"])
         if self.settings.get("extracted") != game:
             # Another copy of the game than last time: build.py takes its files out again.
             shutil.rmtree(os.path.join(HOME, "src", "resources"), ignore_errors=True)
 
         store(self.settings)
-        self.message["text"] = MAKING
+        self.message["text"] = MAKING.format(**phone)
         self.lines = []
         self.process = subprocess.Popen(command(self.settings), cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, **hidden(),
@@ -360,12 +399,12 @@ class Window:
             if code:
                 self.failed()
                 return
-            os.makedirs(os.path.dirname(APK), exist_ok=True)
-            os.replace(BUILT, APK)
-            self.settings.update(extracted=game, made=wanted)
+            os.makedirs(os.path.dirname(self.ready()), exist_ok=True)
+            os.replace(phone["built"], self.ready())
+            self.settings.update({"extracted": game, "made " + phone["file"]: wanted})
             store(self.settings)
             self.refresh()
-            show(os.path.dirname(APK))
+            show(os.path.dirname(self.ready()))
 
         self.poll(output, finished)
 
@@ -404,7 +443,7 @@ class Window:
     def close(self):
         if self.process:
             from tkinter import messagebox
-            if not messagebox.askyesno("Balatro Launcher", STOP, parent=self.root):
+            if not messagebox.askyesno("Balatro Launcher", STOP.format(**PHONES[self.settings["phone"]]), parent=self.root):
                 return
             if self.process:
                 kill(self.process)

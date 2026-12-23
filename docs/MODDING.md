@@ -38,7 +38,7 @@ The tested release is the one the headless suite runs against
 README lists which mods were run with it.
 
 It installs itself on the first launch. Restart the game once and Steamodded is
-active. The [launcher app](../README.md#-launcher-app-on-the-phone) puts it in place
+active. The [launcher app](../README.md#android) puts it in place
 before the game starts, so there it is on right away. A Steamodded you already have in
 the mod folder is left alone.
 

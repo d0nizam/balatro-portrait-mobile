@@ -71,6 +71,8 @@ jobs:
           - {os: macos-latest, name: macos}
           - {os: ubuntu-latest, name: linux}
     runs-on: ${{ matrix.os }}
+    # GitHub is often out of Macs, and nobody has tried that one.
+    continue-on-error: ${{ matrix.name == 'macos' }}
     defaults:
       run:
         shell: bash
@@ -85,14 +87,12 @@ jobs:
         env:
           SYSTEM: ${{ matrix.name }}
         run: |
-          python -m pip install pyinstaller
+          python -m pip install pyinstaller pillow
           python tools/pack_launcher.py
           mkdir -p out
-          # From a made-up game to a whole APK.
+          # From a made-up game to a whole APK and an IPA.
           case "$SYSTEM" in
-            windows)
-              python -m pip install pillow
-              python tests/packed_launcher_test.py dist/BalatroLauncher.exe pictures ;;
+            windows) python tests/packed_launcher_test.py dist/BalatroLauncher.exe pictures ;;
             macos) python tests/packed_launcher_test.py dist/BalatroLauncher.app/Contents/MacOS/BalatroLauncher ;;
             linux) xvfb-run python tests/packed_launcher_test.py dist/BalatroLauncher ;;
           esac

@@ -32,4 +32,8 @@ SHA-256. When they cannot be had, the APK is built without Discord. `--no-discor
 Downloads, for C++), put its `discord_partner_sdk.aar` in `balatro-mobile-maker/` and run
 `python build.py --launcher`. Attach that launcher to the release; later ones take it from there.
 
-The pictures are in [`assets/rich-presence`](assets/rich-presence/README.md).
+**The pictures** are not in this repository. They are uploaded to the application the game uses
+(`1584301502133051394`) in the [Developer Portal](https://discord.com/developers/applications/1584301502133051394/rich-presence/assets),
+Rich Presence → Art Assets, under these names: `balatro_logo` (the large one), and the small ones
+`icon_joker` (a run), `icon_daily` (the daily challenge), `icon_win` and `icon_lose`. Without them
+the status has its text and no picture.

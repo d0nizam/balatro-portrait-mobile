@@ -18,7 +18,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "BalatroLauncher"
-SKIP = ("docs/", "tests/", ".github/", "tools/headless/", "android/java/")
+SKIP = ("docs/", "discord-rpc/", "tests/", ".github/", "tools/headless/", "android/java/")
 
 
 def tracked():

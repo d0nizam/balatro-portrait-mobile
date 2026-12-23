@@ -1435,13 +1435,12 @@ def build_ipa(profiler=None, lovely=True):
     p.report()
     size_mb = os.path.getsize(out_ipa) / 1_048_576
     print(f"\n{'=' * 60}")
-    print("  iOS build complete - EXPERIMENTAL (untested by maintainer)")
+    print("  iOS build complete - EXPERIMENTAL (not tried on a real iPhone)")
     print("  Mod loader: " + ("lovely (Steamodded can load)" if lovely else "none (vanilla)"))
     print(f"  IPA: {out_ipa}  ({size_mb:.2f} MB)")
     print(f"{'=' * 60}")
     print()
     print("  Sideload with Sideloadly or AltStore (signs with your Apple ID).")
-    print("  Lovely mod support is Android-only; the IPA is always vanilla.")
     print("  See docs/IOS.md for instructions - and please report results!")
 
 
@@ -1627,8 +1626,7 @@ def main():
             print()
             print("  3. iOS Build (EXPERIMENTAL)")
             print("     Also produces balatro-portrait.ipa for sideloading with")
-            print("     Sideloadly or AltStore. Untested by the maintainer -")
-            print("     feedback welcome. Lovely is not available on iOS.")
+            print("     Sideloadly or AltStore. Not tried on a real iPhone yet.")
             config["ios"] = _ask("     Build iOS .ipa?", default=DEFAULT_BUILD_CONFIG["ios"])
             print()
             with open(CONFIG_FILE, "w") as f:

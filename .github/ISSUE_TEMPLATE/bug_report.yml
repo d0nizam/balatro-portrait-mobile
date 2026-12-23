@@ -7,10 +7,10 @@ body:
     attributes:
       label: Which build?
       options:
-        - Rootless APK (build.py)
-        - Termux phone build
-        - Zygisk module
-        - iOS sideload
+        - Launcher on the phone
+        - Launcher on a computer, Android
+        - Launcher on a computer, iPhone
+        - build.py
         - Desktop (testing)
     validations:
       required: true
@@ -25,8 +25,8 @@ body:
     id: mod-version
     attributes:
       label: Mod version
-      description: Shown in Options -> Diagnostics (or the release you downloaded).
-      placeholder: e.g. 2.7.0
+      description: Shown in the launcher, under its name, and in Options -> Diagnostics.
+      placeholder: e.g. 1.0.8-d0nizam.1
     validations:
       required: true
   - type: textarea

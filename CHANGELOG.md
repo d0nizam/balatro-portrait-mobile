@@ -10,14 +10,14 @@ On top of 1.0.8 of the original project.
   Google Play on the phone, or takes a Steam copy (`Balatro.exe` or `Balatro.love`), and
   installs the portrait game with a tap, and opens it. Readabletro, the CRT effect,
   Steamodded (all on at first) and a save to bring along are chosen there. With access to
-  all files a Steam copy is found anywhere on the phone. No PC, no Termux. Built with
+  all files a Steam copy is found anywhere on the phone. No PC needed. Built with
   `python build.py --launcher`.
 - Holding the app icon opens the launcher, to change what was chosen.
 - **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page), with
-  the look and the options of the one for the phone: finds Balatro in any Steam library,
-  makes the APK and shows the file, to copy to the phone.
-- **Discord Rich Presence is part of the game**, in the launcher and in every APK built on a PC
-  or in Termux: nothing to download, no compiler, no Steamodded. It is off until it is turned
+  the look and the options of the one for the phone: finds Balatro in any Steam library
+  and makes the APK for Android, or the IPA for an iPhone.
+- **Discord Rich Presence is part of the game**, in the launcher and in every APK built on a PC:
+  nothing to download, no compiler, no Steamodded. It is off until it is turned
   on in Options → Settings → Discord. `--no-discord` leaves it out of an APK. The status no longer says Victory through all of endless, or Paused in
   the main menu, and the same status is not sent every five seconds.
 - **Portrait or landscape**: Options → Settings → Graphics → Orientation, in the APK. Landscape
@@ -48,9 +48,12 @@ On top of 1.0.8 of the original project.
 - **The game waits for the phone to turn when it starts**, instead of crashing when it was
   set to landscape and the phone was still upright. A screen that does not turn gets the
   layout for the way it is held.
+- **Taken out**: building in Termux, which the launcher app does without commands, and the
+  Zygisk module for rooted phones, which stays with the original project.
 - Android's backup leaves out mods and the launcher's game, which do not fit in its 25 MB.
 - Apktool 3.0.3 and Java 21.0.12 on a PC. A tool that is out of date in
-  `balatro-mobile-maker/` is downloaded again, Lovely's base APK too.
+  `balatro-mobile-maker/` is downloaded again, Lovely's base APK too, and a download that
+  breaks off starts again.
 
 ## [v1.0.8](https://github.com/LoreanXavier/balatro-portrait-mobile/releases/tag/v1.0.8) - 2026-11-13
 

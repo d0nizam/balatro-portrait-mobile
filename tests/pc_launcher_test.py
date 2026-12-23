@@ -30,7 +30,7 @@ def check(name, got, want):
 
 def flags(**settings):
     """What build.py makes of the launcher's command."""
-    parts = launcher.command({"game": "Balatro.exe", "readabletro": True, "crt": True, "steamodded": False, **settings})
+    parts = launcher.command({"phone": "android", "game": "Balatro.exe", "readabletro": True, "crt": True, "steamodded": False, **settings})
     sys.argv = parts[1:]
     return build._parse_args()
 
@@ -40,6 +40,9 @@ plain = flags()
 check("nothing is left to ask", [plain[key] for key in ("crt", "readabletro", "ios")], [False, True, False])
 check("Discord is in it", plain.get("discord", True), True)
 check("the game", plain["balatro_path"], "Balatro.exe")
+check("an APK for Android", plain.get("skip_apk", False), False)
+iphone = flags(phone="iphone")
+check("an IPA for an iPhone", (iphone["ios"], iphone["skip_apk"]), (True, True))
 check("no mods unless chosen", plain.get("steamodded"), None)
 other = flags(readabletro=False, crt=False, steamodded=True, save="takeout.zip")
 check("the other choices", [other[key] for key in ("crt", "readabletro", "import_save")], [True, False, "takeout.zip"])
