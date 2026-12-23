@@ -13,8 +13,10 @@ On top of 1.0.8 of the original project.
   all files a Steam copy is found anywhere on the phone. No PC, no Termux. Built with
   `python build.py --launcher`.
 - Holding the app icon opens the launcher, to change what was chosen.
-- **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page):
-  finds Balatro on Steam, makes the APK, and installs it over USB.
+- **A launcher for the PC** (`launcher.py`, and packed programs on the Releases page), with
+  the look and the options of the one for the phone: finds Balatro in any Steam library,
+  makes the APK, waits for the phone, installs it over USB and opens the game there. It
+  gets `adb` by itself. `python tools/phone.py` does the phone's part after `build.py`.
 - **Discord Rich Presence is part of the game**, in the launcher and in every APK built on a PC
   or in Termux: nothing to download, no compiler, no Steamodded. It is off until it is turned
   on in Options → Settings → Discord. `--no-discord` leaves it out of an APK. The status no longer says Victory through all of endless, or Paused in

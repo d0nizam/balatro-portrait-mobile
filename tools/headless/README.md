@@ -71,7 +71,7 @@ safe-area insets; `desktop` is landscape Windows. `--os` overrides it,
 `--out NAME` keeps a run in its own folder.
 
 Needs `src/resources` (one `python build.py` run) and a Steam copy of Balatro;
-the runner looks in the usual Steam folders, or pass `--balatro PATH`.
+the runner looks in the Steam libraries, or pass `--balatro PATH`.
 
 ## Mods
 
