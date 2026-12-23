@@ -113,10 +113,15 @@ are in both launchers and on at first. Put each mod's folder here and restart th
 [Balatro Mod Manager for Android](https://github.com/danitsdev/balatro-mod-manager-android)
 downloads and updates them for you: point it at `Documents/Balatro`.
 
-Tried with: Steamodded 26.1002.0 and 1.0.0-beta-1814a, Talisman 2.7, JokerDisplay 2.0.8,
-Amulet 3.6.1 with Cryptid 0.5.17d, Aura 0.604.2a, and Paperback, All in Jest, Pokermon, CardSleeves,
-Malverk and Handy together. Mods with gigabytes of pictures no longer run the phone out of
-memory: a picture is read when a card first shows it.
+The launchers bring Steamodded 26.1223.0. Tried with it: JokerDisplay 2.0.8, Amulet 3.6.1 with
+Cryptid 0.5.17d, Aura 0.604.2a, Pokermon 3.9.2, and All in Jest, CardSleeves, Malverk and Handy
+together. Mods with gigabytes of pictures no longer run the phone out of memory: a picture is
+read when a card first shows it.
+
+> [!WARNING]
+> **Paperback 0.9.0 closes the game with Steamodded 26.1223.0**, on a computer too, until it gets
+> an update. With Steamodded 26.1002.0 it works: put that one in the mod folder yourself and the
+> launcher leaves it alone.
 
 More: [docs/MODDING.md](docs/MODDING.md).
 
