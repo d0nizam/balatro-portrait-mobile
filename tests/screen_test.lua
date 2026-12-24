@@ -301,6 +301,20 @@ for _, sets_T in ipairs({true, false}) do
     for _, kind in ipairs({"tm", "bm", "cl"}) do bubbles("portrait", true, kind) end
 end
 
+-- A popup that is made first and told where to hang after (a mod's speech bubble).
+for _, set in ipairs({"portrait", "portrait-mobile"}) do
+    load_set(set)
+    screen(1080, 2340)
+    local chip = moveable(Moveable, {w = 2.1, h = 2.1, x = 6, y = 15})
+    local box = uibox({w = 4.3, h = 1.3})
+    box.config = {fit_to_room = true}
+    box:set_alignment({major = box, type = "tm", offset = {x = 0, y = 0}})
+    box:fit_to_room()
+    box.role.major = chip
+    frame() frame()
+    check(set .. ": a popup hangs where it was put after it was made", math.abs(box.T.x + 2.15 - 7.05) < EPS and math.abs(box.T.y + 1.3 - 15) < EPS, str(box.T))
+end
+
 ----------------------------------------------------------------------------------------------
 -- The tutorial: Jimbo, what he says, a mod's panel and the button.
 

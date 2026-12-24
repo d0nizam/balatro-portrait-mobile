@@ -2,6 +2,17 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## v1.0.8-d0nizam.2
+
+- **The sounds and music of mods play.** With Steamodded the app looked for them among the game's
+  own files, found nothing and tried again on every frame: Final Boss fell silent at a showdown
+  and took 1 GB more memory.
+- **Android's Back does what Escape does on a computer.** It no longer closes Game Over, which
+  left a table without buttons. Back on a mod's page no longer leaves the Collection empty. On
+  the title it opens Options.
+- **A speech bubble of a mod hangs where the mod puts it**, also when it gets its place only after
+  it is made: Final Boss's line after a loss sat on its chip.
+
 ## v1.0.8-d0nizam.1
 
 On top of 1.0.8 of the original project.

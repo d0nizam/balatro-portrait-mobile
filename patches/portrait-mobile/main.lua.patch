@@ -70,7 +70,7 @@
  require "functions/misc_functions"
  require "functions/test_functions"
  require "card"
-@@ -32,203 +84,365 @@
+@@ -32,203 +84,357 @@
  
  math.randomseed( G.SEED )
  
@@ -559,18 +559,10 @@
  		end
  	end
  
-+	if key == 'back' or (key == 'escape' and love.system.getOS() == 'Android') then
-+		if G.OVERLAY_MENU then
-+			G.FUNCS.exit_overlay_menu()
-+		elseif G.STAGE == G.STAGES.RUN and G.STATE ~= G.STATES.GAME_OVER then
-+			G.FUNCS.options()
-+		end
-+		return
-+	end
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -237,14 +451,6 @@
+@@ -237,14 +443,6 @@
  end
  
  function love.keyreleased(key)
@@ -585,7 +577,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadreleased(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -252,6 +458,22 @@
+@@ -252,6 +450,22 @@
  	end
  end
  
@@ -608,7 +600,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -266,9 +488,43 @@
+@@ -266,9 +480,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -653,7 +645,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -277,47 +533,149 @@
+@@ -277,47 +525,149 @@
  end
  
  
@@ -817,7 +809,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -333,7 +691,6 @@
+@@ -333,7 +683,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -825,7 +817,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -351,7 +708,7 @@
+@@ -351,7 +700,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -834,7 +826,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -370,39 +727,61 @@
+@@ -370,39 +719,61 @@
  		end
  	end
  
@@ -908,7 +900,7 @@
  	end
  
  	while true do
-@@ -411,16 +790,15 @@
+@@ -411,16 +782,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -932,7 +924,7 @@
  			end
  		end
  
-@@ -434,51 +812,162 @@
+@@ -434,51 +804,162 @@
  end
  
  function love.resize(w, h)
