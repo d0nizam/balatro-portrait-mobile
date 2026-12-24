@@ -101,4 +101,11 @@ no_newline = patches.parse_patch(rb"""@@ -1,2 +1,2 @@
 """)
 check("no newline at the end", patches.apply_hunks(b"a\nb", no_newline)[0], b"a\nB")
 
+# Steamodded puts the sounds of mods in this line of the game, so neither set may change it.
+for edition in ("portrait", "portrait-mobile"):
+    with open(os.path.join(patches.ROOT, "patches", edition, "engine", "sound_manager.lua.patch"), "rb") as f:
+        lines = f.read().split(b"\n")
+    check(f"{edition}: the line for the sounds of mods is kept",
+          [line[:1] for line in lines if b"local s = {sound = love.audio.newSource(" in line], [b" "])
+
 print("all passed")

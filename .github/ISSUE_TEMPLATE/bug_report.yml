@@ -26,7 +26,7 @@ body:
     attributes:
       label: Mod version
       description: Shown in the launcher, under its name, and in Options -> Diagnostics.
-      placeholder: e.g. 1.0.8-d0nizam.1
+      placeholder: e.g. 1.0.8-d0nizam.2
     validations:
       required: true
   - type: textarea

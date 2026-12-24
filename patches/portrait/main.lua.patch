@@ -355,7 +355,7 @@
  			local dir = love.filesystem.getSourceBaseDirectory()
  			local old_cpath = package.cpath
  			package.cpath = package.cpath .. ';' .. dir .. '/?.so'
-@@ -108,34 +364,85 @@
+@@ -108,34 +364,77 @@
  		if not (st.init and st:init()) then
  			love.event.quit()
  		end
@@ -435,18 +435,10 @@
 +		end
 +	end
 +
-+	if key == 'back' or (key == 'escape' and love.system.getOS() == 'Android') then
-+		if G.OVERLAY_MENU then
-+			G.FUNCS.exit_overlay_menu()
-+		elseif G.STAGE == G.STAGES.RUN and G.STATE ~= G.STATES.GAME_OVER then
-+			G.FUNCS.options()
-+		end
-+		return
-+	end
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -151,6 +458,22 @@
+@@ -151,6 +450,22 @@
  	end
  end
  
@@ -469,7 +461,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -165,9 +488,43 @@
+@@ -165,9 +480,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -514,7 +506,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -176,20 +533,114 @@
+@@ -176,20 +525,114 @@
  end
  
  
@@ -632,7 +624,7 @@
  		G.CONTROLLER:set_gamepad(joystick)
          G.CONTROLLER:set_HID_flags('axis')
      end
-@@ -199,13 +650,32 @@
+@@ -199,13 +642,32 @@
  	if G.F_NO_ERROR_HAND then return end
  	msg = tostring(msg)
  
@@ -667,7 +659,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -221,7 +691,6 @@
+@@ -221,7 +683,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -675,7 +667,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -239,7 +708,7 @@
+@@ -239,7 +700,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -684,7 +676,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -258,39 +727,61 @@
+@@ -258,39 +719,61 @@
  		end
  	end
  
@@ -758,7 +750,7 @@
  	end
  
  	while true do
-@@ -299,16 +790,15 @@
+@@ -299,16 +782,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -782,7 +774,7 @@
  			end
  		end
  
-@@ -322,44 +812,119 @@
+@@ -322,44 +804,119 @@
  end
  
  function love.resize(w, h)
@@ -927,7 +919,7 @@
  		h = G.TILE_H+2*G.ROOM_PADDING_H,
  		real_window_w = w,
  		real_window_h = h
-@@ -367,7 +932,7 @@
+@@ -367,7 +924,7 @@
  
  	G.CANV_SCALE = 1
  
@@ -936,7 +928,7 @@
  		local render_w, render_h = love.window.getDesktopDimensions(G.SETTINGS.WINDOW.selcted_display)
  		local unscaled_dims = love.window.getFullscreenModes(G.SETTINGS.WINDOW.selcted_display)[1]
  
-@@ -383,6 +948,26 @@
+@@ -383,6 +940,26 @@
  		end
  	end
  
