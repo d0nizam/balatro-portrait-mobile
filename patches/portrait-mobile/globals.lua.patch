@@ -31,7 +31,7 @@
      end
  
      if love.system.getOS() == 'OS X' then
-@@ -63,34 +55,24 @@
+@@ -63,34 +55,20 @@
          self.F_DISCORD = true
          self.F_ENGLISH_ONLY = false
          self.F_CRASH_REPORTS = false
@@ -69,17 +69,13 @@
 +        self.F_MOBILE_UI = true
 +        self.F_EXTERNAL_LINKS = false
 +        self.F_HAPTIC = true
-+        -- Mobile OSes own the app lifecycle; there is no user-facing "quit". The
-+        -- main-menu Quit button calls love.event.quit(), which finishes the
-+        -- activity but leaves the Android process alive, so the next launch
-+        -- re-runs love.boot against an already-initialized filesystem and dies
-+        -- with "Failed to initialize filesystem: already initialized" on every
-+        -- relaunch until app data is cleared. Hide it like we do on console.
++        -- Quit is at the bottom of Options here, where it is also in reach
++        -- during a run. Steamodded puts its Mods button in this one's place.
 +        self.F_QUIT_BUTTON = false
      end
  
      if love.system.getOS() == 'Nintendo Switch' then
-@@ -159,7 +141,6 @@
+@@ -159,7 +137,6 @@
      --||||||||||||||||||||||||||||||
      --             Time
      --||||||||||||||||||||||||||||||
@@ -87,7 +83,7 @@
      self.SEED = os.time()
      self.TIMERS = {
          TOTAL=0,
-@@ -195,11 +176,17 @@
+@@ -195,11 +172,17 @@
          language = 'en-us',
          screenshake = true,
          run_stake_stickers = false,
@@ -106,7 +102,7 @@
          SOUND = {
              volume = 50,
              music_volume = 100,
-@@ -228,7 +215,7 @@
+@@ -228,7 +211,7 @@
          GRAPHICS = {
              texture_scaling = 2,
              shadows = 'On',
@@ -115,7 +111,7 @@
              bloom = 1
          },
      }
-@@ -307,8 +294,8 @@
+@@ -307,8 +290,8 @@
      --||||||||||||||||||||||||||||||
      self.TILESIZE = 20
      self.TILESCALE = 3.65
@@ -126,7 +122,7 @@
      self.DRAW_HASH_BUFF = 2
      self.CARD_W = 2.4*35/41
      self.CARD_H = 2.4*47/41
-@@ -340,18 +327,15 @@
+@@ -340,18 +323,15 @@
          STANDARD_PACK = 17,
          BUFFOON_PACK = 18,
          NEW_ROUND = 19,
@@ -147,7 +143,7 @@
      }
      self.STAGE = self.STAGES.MAIN_MENU
      self.STATE = self.STATES.SPLASH
-@@ -387,7 +371,6 @@
+@@ -387,7 +367,6 @@
      self.DEBUG = false
      self.ANIMATION_FPS = 10
      self.VIBRATION = 0
@@ -155,7 +151,7 @@
      self.CHALLENGE_WINS = 5
  
      --||||||||||||||||||||||||||||||
-@@ -563,3 +546,146 @@
+@@ -563,3 +542,146 @@
  end
  
  G = Game()

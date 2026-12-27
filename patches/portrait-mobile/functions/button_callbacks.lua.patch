@@ -103,7 +103,7 @@
        e.parent.config.minh = 0
        e.config.scale = 0
        e.UIBox:recalculate(true)
-@@ -186,6 +164,20 @@
+@@ -186,11 +164,30 @@
    end
  end
  
@@ -124,7 +124,17 @@
  --Adds the prefix for the debuff text for the wheel blind
  --
  ---@param e {}
-@@ -226,15 +218,16 @@
+ --**e** Is the UIE that called this function
+ G.FUNCS.HUD_blind_debuff_prefix = function(e)
++  -- Steamodded has already put this number in the text: "1 in 7" would read "11 in 7".
++  if SMODS then
++    e.config.ref_table.val, e.config.scale = '', 0
++    return
++  end
+   if (G.GAME.blind and G.GAME.blind.name == 'The Wheel' and not G.GAME.blind.disabled) or
+     e.config.id == 'bl_wheel' then
+     e.config.ref_table.val = ''..G.GAME.probabilities.normal
+@@ -226,15 +223,16 @@
  G.FUNCS.can_continue = function(e)
    if e.config.func then --refers to this function, or 'can_continue', so this doesn't run repeatedly
      local _can_continue = nil
@@ -144,7 +154,7 @@
          e.config.colour = G.C.UI.BACKGROUND_INACTIVE
          e.config.button = nil
        else
-@@ -265,16 +258,14 @@
+@@ -265,16 +263,14 @@
      func = function()
        G:delete_run()
        local _name = nil
@@ -162,7 +172,7 @@
        G:init_item_prototypes()
        return true
      end
-@@ -293,11 +284,7 @@
+@@ -293,11 +289,7 @@
  end
  
  G.FUNCS.can_delete_profile = function(e)
@@ -175,7 +185,7 @@
    if (not G.CHECK_PROFILE_DATA) or e.config.disable_button then
        G.CHECK_PROFILE_DATA = false
        e.config.colour = G.C.UI.BACKGROUND_INACTIVE
-@@ -308,9 +295,9 @@
+@@ -308,9 +300,9 @@
    end
  end
  
@@ -188,7 +198,7 @@
      warning_text:juice_up()
      warning_text.config.colour = G.C.WHITE
      warning_text.config.shadow = true
-@@ -323,27 +310,20 @@
+@@ -323,27 +315,20 @@
  
      play_sound('tarot2', 1, 0.4)
    else
@@ -227,7 +237,7 @@
      end
    end
  end
-@@ -675,19 +655,25 @@
+@@ -675,19 +660,25 @@
      for i = #G.your_collection[j].cards,1, -1 do
        local c = G.your_collection[j]:remove_card(G.your_collection[j].cards[i])
        c:remove()
@@ -263,7 +273,7 @@
    INIT_COLLECTION_CARD_ALERTS()
  end
  
-@@ -871,11 +857,132 @@
+@@ -871,11 +862,132 @@
  G.FUNCS.change_play_discard_position = function(args)
    G.SETTINGS.play_button_pos = args.to_key
    if G.buttons then
@@ -401,7 +411,7 @@
    end
  end
  
-@@ -953,28 +1060,29 @@
+@@ -953,28 +1065,29 @@
      args.current_position_text = ''
    end
  
@@ -452,7 +462,7 @@
    end
  end
  
-@@ -1002,9 +1110,29 @@
+@@ -1002,9 +1115,29 @@
  G.FUNCS.select_text_input = function(e)
    G.CONTROLLER.text_input_hook = e.children[1].children[1]
  
@@ -482,7 +492,7 @@
  end
  
  --Handles all key inputs for the hooked text input.
-@@ -1052,6 +1180,23 @@
+@@ -1052,6 +1185,23 @@
    --Start by setting the cursor position to the correct location
    TRANSPOSE_TEXT_INPUT(0)
  
@@ -506,7 +516,7 @@
    if string.len(text.ref_table[text.ref_value]) > 0 and args.key == 'BACKSPACE' then --If not at start, remove preceding letter
      MODIFY_TEXT_INPUT{
        letter = '',
-@@ -1077,6 +1222,7 @@
+@@ -1077,6 +1227,7 @@
      hook_config.colour[3] = G.C.WHITE[3]
      ease_colour(hook_config.colour, temp_colour)
      G.CONTROLLER.text_input_hook = nil
@@ -514,7 +524,7 @@
    elseif args.key == 'LEFT' then --Move cursor position to the left
      TRANSPOSE_TEXT_INPUT(-1)
    elseif args.key == 'RIGHT' then --Move cursor position to the right
-@@ -1224,11 +1370,16 @@
+@@ -1224,11 +1375,16 @@
      (G.SETTINGS.QUEUED_CHANGE and G.SETTINGS.QUEUED_CHANGE.screenmode == 'Windowed') and love.graphics.getWidth()*0.8 or G.SETTINGS.WINDOW.DISPLAYS[G.SETTINGS.WINDOW.selected_display].screen_res.w,
      (G.SETTINGS.QUEUED_CHANGE and G.SETTINGS.QUEUED_CHANGE.screenmode == 'Windowed') and love.graphics.getHeight()*0.8 or G.SETTINGS.WINDOW.DISPLAYS[G.SETTINGS.WINDOW.selected_display].screen_res.h,
      {fullscreen = G.SETTINGS.WINDOW.screenmode ~= 'Windowed',
@@ -536,7 +546,7 @@
      })
    G.SETTINGS.QUEUED_CHANGE = {}
    if _initial ~= true then
-@@ -1264,7 +1415,26 @@
+@@ -1264,7 +1420,26 @@
    if G.GAME.viewed_back.name ~= e.config.id then 
      --removes the UI from the previously selected back and adds the new one
  
@@ -563,7 +573,7 @@
      e.config.object = UIBox{
        definition = G.GAME.viewed_back:generate_UI(),
        config = {offset = {x=0,y=0}, align = 'cm', parent = e}
-@@ -1360,6 +1530,7 @@
+@@ -1360,6 +1535,7 @@
        config = {offset = {x=0,y=0}, parent = tab_contents, type = 'cm'}
      }
    tab_contents.UIBox:recalculate()
@@ -571,7 +581,7 @@
  end
  
  --||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
-@@ -1400,10 +1571,9 @@
+@@ -1400,10 +1576,9 @@
  
    --Set the offset and align. The menu overlay can be initially offset in the y direction and this will ensure it slides to middle
    G.OVERLAY_MENU.alignment.offset.y = 0
@@ -583,7 +593,7 @@
  end
  
  --Removes the overlay menu if one exists, unpauses the game, and saves the settings to file
-@@ -1416,7 +1586,6 @@
+@@ -1416,7 +1591,6 @@
    G.OVERLAY_MENU = nil
    G.VIEWING_DECK = nil
    G.SETTINGS.paused = false
@@ -591,7 +601,7 @@
  
    --Save settings to file
    G:save_settings()
-@@ -1492,13 +1661,6 @@
+@@ -1492,13 +1666,6 @@
    }
  end
  
@@ -605,7 +615,7 @@
  G.FUNCS.your_collection = function(e)
    G.SETTINGS.paused = true
    G.FUNCS.overlay_menu{
-@@ -1626,22 +1788,6 @@
+@@ -1626,22 +1793,6 @@
    }
  end
  
@@ -628,7 +638,7 @@
  G.FUNCS.setup_run = function(e)
    G.SETTINGS.paused = true
    G.FUNCS.overlay_menu{
-@@ -1738,7 +1884,7 @@
+@@ -1738,7 +1889,7 @@
    G.focused_profile = G.SETTINGS.profile
  
    for i = 1, 3 do
@@ -637,7 +647,7 @@
    end
    G:load_profile(G.focused_profile)
  
-@@ -1801,10 +1947,6 @@
+@@ -1801,10 +1952,6 @@
    love.system.openURL( "https://www.playbalatro.com" )
  end
  
@@ -648,7 +658,7 @@
  G.FUNCS.go_to_discord = function(e)
    love.system.openURL( "https://discord.gg/balatro" )
  end
-@@ -1813,14 +1955,6 @@
+@@ -1813,14 +1960,6 @@
    love.system.openURL( "https://discord.com/channels/1116389027176787968/1207803392978853898" )
  end
  
@@ -663,7 +673,7 @@
  G.FUNCS.loc_survey = function(e)
    love.system.openURL( "https://forms.gle/pL5tMh1oXLmv8czz9" )
  end
-@@ -1853,22 +1987,6 @@
+@@ -1853,22 +1992,6 @@
    end
  end
  
@@ -686,7 +696,7 @@
  G.FUNCS.warn_lang = function(e)
    local _infotip_object = G.OVERLAY_MENU:get_UIE_by_ID('overlay_menu_infotip')
    if (_infotip_object.config.set ~= e.config.ref_table.label) and (not G.F_NO_ACHIEVEMENTS) then 
-@@ -1921,7 +2039,28 @@
+@@ -1921,7 +2044,24 @@
      G.CLIPBOARD = G.GAME.pseudorandom.seed
    else
      love.system.setClipboardText(G.GAME.pseudorandom.seed)
@@ -696,10 +706,6 @@
 +
 +G.FUNCS.open_portrait_diagnostics = function(e)
 +  G.FUNCS.overlay_menu{definition = G.UIDEF.portrait_diagnostics()}
-+end
-+
-+G.FUNCS.open_portrait_support = function(e)
-+  love.system.openURL("https://www.patreon.com/loreanxavier")
 +end
 +
 +G.FUNCS.copy_portrait_diagnostics = function(e)
@@ -716,7 +722,7 @@
  end
  
  G.FUNCS.start_setup_run = function(e)
-@@ -1942,7 +2081,7 @@
+@@ -1942,7 +2082,7 @@
  
    elseif G.SETTINGS.current_setup == 'Continue' then
      if G.SAVED_GAME ~= nil then
@@ -725,7 +731,7 @@
      end
    end
  end
-@@ -1957,18 +2096,32 @@
+@@ -1957,18 +2097,32 @@
      e.config.object:remove()
      e.config.object = nil
    elseif not e.config.object and G.run_setup_seed then
@@ -763,7 +769,7 @@
          }},
        }},
        config = {offset = {x=0,y=0}, parent = e, type = 'cm'}
-@@ -2126,6 +2279,12 @@
+@@ -2126,6 +2280,12 @@
        else
          _F.intensity = 0
        end
@@ -776,7 +782,7 @@
  
        _F.timer = _F.timer + G.real_dt*(1 + _F.intensity*0.2)
        if _F.intensity_vel < 0 then _F.intensity_vel = _F.intensity_vel*(1 - 10*G.real_dt) end
-@@ -2212,7 +2371,7 @@
+@@ -2212,7 +2372,7 @@
      end
    end
  
@@ -785,7 +791,7 @@
      if e.config.ref_table.ability.set ~= 'Joker' or (e.config.ref_table.edition and e.config.ref_table.edition.negative) or #G.jokers.cards < G.jokers.config.card_limit then 
          e.config.colour = G.C.GREEN
          e.config.button = 'use_card'
-@@ -2222,13 +2381,6 @@
+@@ -2222,13 +2382,6 @@
      end
    end
  
@@ -799,7 +805,7 @@
    G.FUNCS.can_sell_card = function(e)
      if e.config.ref_table:can_sell_card() then 
          e.config.colour = G.C.GREEN
-@@ -2240,7 +2392,7 @@
+@@ -2240,7 +2393,7 @@
    end
  
    G.FUNCS.can_skip_booster = function(e)
@@ -808,12 +814,7 @@
      (G.STATE == G.STATES.PLANET_PACK or G.STATE == G.STATES.STANDARD_PACK or G.STATE == G.STATES.BUFFOON_PACK or (G.hand and (G.hand.cards[1] or (G.hand.config.card_limit <= 0)))) then 
          e.config.colour = G.C.GREY
          e.config.button = 'skip_booster'
-@@ -2252,11 +2404,14 @@
- 
-   G.FUNCS.show_infotip = function(e)
-     if e.config.ref_table then 
-       e.children.info = UIBox{
-         definition = {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.02}, nodes=e.config.ref_table},
+@@ -2257,6 +2410,9 @@
          config = {offset = {x=-0.03,y=0}, align = 'cl', parent = e}
        }
        e.children.info:align_to_major()
@@ -823,7 +824,7 @@
        e.config.ref_table = nil
      end
    end
-@@ -2449,6 +2604,7 @@
+@@ -2449,6 +2605,7 @@
      G.SETTINGS.COMP.submission_name = true
      if G.MAIN_MENU_UI then G.MAIN_MENU_UI:remove() end
      if G.PROFILE_BUTTON then G.PROFILE_BUTTON:remove() end
@@ -831,7 +832,7 @@
      set_main_menu_UI()
      G:save_progress()
      G.FILE_HANDLER.force = true
-@@ -2458,6 +2614,7 @@
+@@ -2458,6 +2615,7 @@
      G.SETTINGS.COMP.name = ''
      if G.MAIN_MENU_UI then G.MAIN_MENU_UI:remove() end
      if G.PROFILE_BUTTON then G.PROFILE_BUTTON:remove() end
@@ -839,7 +840,7 @@
      set_main_menu_UI()
    end
  
-@@ -2739,10 +2896,14 @@
+@@ -2739,10 +2897,14 @@
    end
  
    G.FUNCS.blind_choice_handler = function(e)
@@ -857,7 +858,7 @@
  
            local _blind_choice = G.blind_select_opts[string.lower(e.config.id)]
            local _top_button = e.UIBox:get_UIE_by_ID('select_blind_button')
-@@ -2759,7 +2920,11 @@
+@@ -2759,7 +2921,11 @@
              _border.parent.config.outline_colour = G.C.UI.TRANSPARENT_DARK
              _border.config.outline_colour = _border.config.outline and _border.config.outline_colour or get_blind_main_colour(e.config.id)
              _border.config.outline = 1.5
@@ -870,7 +871,7 @@
              if _tag and _tag_container then 
                _tag_container.children[2].config.draw_after = false
                _tag_container.children[2].config.colour = G.C.BLACK
-@@ -2788,16 +2953,23 @@
+@@ -2788,16 +2954,23 @@
              _border.parent.config.outline_colour = nil
              _border.config.outline_colour = nil
              _border.config.outline = nil
@@ -901,7 +902,7 @@
                  _blind_choice.children.alert = UIBox{
                    definition = create_UIBox_card_alert({text_rot = -0.35, no_bg = true,text = localize('k_skipped_cap'), bump_amount = 1, scale = 0.9, maxw = 3.4}),
                    config = {
-@@ -2830,9 +3002,11 @@
+@@ -2830,9 +3003,11 @@
      if (e.states.hover.is or e.parent.states.hover.is) and (e.created_on_pause == G.SETTINGS.paused) and
        not e.parent.children.alert then
          local _sprite = e.config.ref_table:get_uibox_table()
@@ -914,7 +915,7 @@
            major = e.parent,
            instance_type = 'POPUP'},
        }
-@@ -2840,6 +3014,7 @@
+@@ -2840,6 +3015,7 @@
        play_sound('paper1', math.random()*0.1 + 0.55, 0.42)
        play_sound('tarot2', math.random()*0.1 + 0.55, 0.09)
        e.parent.children.alert.states.collide.can = false
@@ -922,7 +923,7 @@
      elseif e.parent.children.alert and
      ((not e.states.collide.is and not e.parent.states.collide.is) or (e.created_on_pause ~= G.SETTINGS.paused)) then
        e.parent.children.alert:remove()
-@@ -2917,35 +3092,65 @@
+@@ -2917,35 +3093,65 @@
          trigger = 'immediate',
          func = function()
            play_sound('other1')
@@ -995,7 +996,7 @@
          
          G.E_MANAGER:add_event(Event({blocking = false, trigger = 'after', delay = 0.5,func = function()
              G.CONTROLLER.locks.boss_reroll = nil
-@@ -3054,7 +3259,6 @@
+@@ -3054,7 +3260,6 @@
          }))
          play_sound("coin7")
          G.VIBRATION = G.VIBRATION + 1
@@ -1003,7 +1004,7 @@
        end
        ease_chips(0)
        if G.GAME.round_resets.blind_states.Boss == 'Defeated' then 
-@@ -3312,3 +3516,43 @@
+@@ -3312,3 +3517,43 @@
      end
    }))
  end

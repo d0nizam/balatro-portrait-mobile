@@ -164,7 +164,7 @@ while result == 'running' do
                 tap_ui({button = 'options'})
                 wait(1)
                 screen_check('options_in_run')
-                check_on_screen({button = 'open_portrait_support'}, 'Support button in a run')
+                check_on_screen({button = 'quit'}, 'Quit button in a run')
                 back()
                 settle()
             end)

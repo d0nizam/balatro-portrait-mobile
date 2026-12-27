@@ -69,7 +69,27 @@
  require "functions/misc_functions"
  require "functions/test_functions"
  require "card"
-@@ -33,20 +87,18 @@
+@@ -30,47 +84,78 @@
+ 
+ math.randomseed( G.SEED )
+ 
++-- LÖVE ends on Android and leaves its process behind, and the next start of the game dies in it
++-- ("Failed to initialize filesystem: already initialized"). So the process goes too, once what was
++-- waiting to be saved is written.
++function _end_process()
++	if G.FILE_HANDLER then
++		G.FILE_HANDLER.force = true
++		pcall(G.update, G, 0)
++	end
++	-- The save thread takes this last message when it is done with all before it.
++	local saves, patience = G.SAVE_MANAGER.channel, love.timer.getTime() + 3
++	saves:push('last')
++	while saves:getCount() > 0 and love.timer.getTime() < patience do love.timer.sleep(0.01) end
++	local ffi = require 'ffi'
++	ffi.cdef 'void _exit(int status);'
++	ffi.C._exit(0)
++end
++
  function love.run()
  	if love.load then love.load(love.arg.parseGameArguments(arg), arg) end
  
@@ -92,7 +112,8 @@
  			for name, a,b,c,d,e,f in love.event.poll() do
  				if name == "quit" then
  					if not love.quit or not love.quit() then
-@@ -54,23 +106,38 @@
++						if a ~= 'restart' and love.system.getOS() == 'Android' then _end_process() end
+ 						return a or 0
  					end
  				end
  				if name == 'touchpressed' then
@@ -139,7 +160,7 @@
  
  		if love.graphics and love.graphics.isActive() then
  			if love.draw then love.draw() end
-@@ -78,19 +145,208 @@
+@@ -78,19 +163,208 @@
  		end
  
  		run_time = math.min(love.timer.getTime() - run_time, 0.1)
@@ -355,7 +376,7 @@
  			local dir = love.filesystem.getSourceBaseDirectory()
  			local old_cpath = package.cpath
  			package.cpath = package.cpath .. ';' .. dir .. '/?.so'
-@@ -108,34 +364,77 @@
+@@ -108,34 +382,77 @@
  		if not (st.init and st:init()) then
  			love.event.quit()
  		end
@@ -373,8 +394,8 @@
  	if G.SOUND_MANAGER then G.SOUND_MANAGER.channel:push({type = 'stop'}) end
  	if G.STEAM then G.STEAM:shutdown() end
 +	PORTRAIT_DISCORD.quit()
- end
- 
++end
++
 +G._needs_canvas_refresh = false
 +
 +function love.visible(v)
@@ -384,8 +405,8 @@
 +    if v then
 +        G._needs_canvas_refresh = true
 +    end
-+end
-+
+ end
+ 
  function love.update( dt )
 -	--Perf monitoring checkpoint
      timer_checkpoint(nil, 'update', true)
@@ -438,7 +459,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -151,6 +450,22 @@
+@@ -151,6 +468,22 @@
  	end
  end
  
@@ -461,7 +482,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -165,9 +480,43 @@
+@@ -165,9 +498,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -506,7 +527,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -176,20 +525,114 @@
+@@ -176,20 +543,114 @@
  end
  
  
@@ -624,7 +645,7 @@
  		G.CONTROLLER:set_gamepad(joystick)
          G.CONTROLLER:set_HID_flags('axis')
      end
-@@ -199,13 +642,32 @@
+@@ -199,13 +660,32 @@
  	if G.F_NO_ERROR_HAND then return end
  	msg = tostring(msg)
  
@@ -659,7 +680,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -221,7 +683,6 @@
+@@ -221,7 +701,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -667,7 +688,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -239,7 +700,7 @@
+@@ -239,7 +718,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -676,7 +697,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -258,39 +719,61 @@
+@@ -258,39 +737,61 @@
  		end
  	end
  
@@ -750,7 +771,7 @@
  	end
  
  	while true do
-@@ -299,16 +782,15 @@
+@@ -299,16 +800,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -774,7 +795,7 @@
  			end
  		end
  
-@@ -322,44 +804,119 @@
+@@ -322,44 +822,119 @@
  end
  
  function love.resize(w, h)
@@ -919,7 +940,7 @@
  		h = G.TILE_H+2*G.ROOM_PADDING_H,
  		real_window_w = w,
  		real_window_h = h
-@@ -367,7 +924,7 @@
+@@ -367,7 +942,7 @@
  
  	G.CANV_SCALE = 1
  
@@ -928,7 +949,7 @@
  		local render_w, render_h = love.window.getDesktopDimensions(G.SETTINGS.WINDOW.selcted_display)
  		local unscaled_dims = love.window.getFullscreenModes(G.SETTINGS.WINDOW.selcted_display)[1]
  
-@@ -383,6 +940,26 @@
+@@ -383,6 +958,26 @@
  		end
  	end
  

@@ -1352,26 +1352,27 @@
        (#args.tabs > 1 and not args.no_shoulders) and {n=G.UIT.C, config={minw = 0.7,align = "cm", colour = G.C.CLEAR,func = 'set_button_pip', focus_args = {button = 'rightshoulder', type = 'none', orientation = 'cm', scale = 0.7, offset = {x = 0.1, y = 0}}}, nodes = {}} or nil,
      }},
      {n=G.UIT.R, config={align = args.tab_alignment, padding = args.padding or 0.1, no_fill = true, minh = args.tab_h, minw = args.tab_w}, nodes={
-@@ -2248,6 +2926,11 @@
+@@ -2248,20 +2926,40 @@
    local settings = UIBox_button({button = 'settings', label = {localize('b_settings')}, minw = 5, focus_args = {snap_to = true}})
    local high_scores = UIBox_button{ label = {localize('b_stats')}, button = "high_scores", minw = 5}
    local customize = UIBox_button{ label = {localize('b_customize_deck')}, button = "customize_deck", minw = 5}
 +  -- Unlocalized on purpose: the report it opens is pasted into GitHub issues,
 +  -- so the label should read the same in every user's screenshot.
 +  local diagnostics = UIBox_button{ label = {'Diagnostics'}, button = "open_portrait_diagnostics", minw = 5, id = 'diagnostics_button'}
-+  -- Unlocalized like Diagnostics: it names the site it opens.
-+  local support = UIBox_button{ label = {'Support on Patreon'}, button = "open_portrait_support", minw = 5, colour = G.C.GREEN, id = 'support_button'}
++  -- An iPhone has no such button in any app.
++  local quit = love.system.getOS() ~= 'iOS' and UIBox_button{ label = {localize('b_quit_cap')}, button = "quit", minw = 5, colour = G.C.RED, id = 'quit_button'} or nil
  
    local t = create_UIBox_generic_options({ contents = {
        settings,
-@@ -2257,11 +2940,26 @@
+       G.GAME.seeded and current_seed or nil,
+       restart,
+       main_menu,
++      quit, -- not beside Back, where a finger slips onto it
        high_scores,
        your_collection,
        customize,
--      credits
 +      diagnostics,
-+      credits,
-+      support
+       credits
      }})
    return t
  end

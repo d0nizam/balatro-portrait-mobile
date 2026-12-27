@@ -2,6 +2,18 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## v1.0.8-d0nizam.3
+
+- **The Wheel says "1 in 7" again during the round.** With Steamodded the panel read "11 in 7", in
+  every layout: the game writes the 1 beside the text and Steamodded into it.
+- **The music comes back with the game.** Android takes the audio stream away from an app in the
+  background. The game never asked for a new one, so it stayed silent until it was closed and
+  opened again.
+- **Quit, in Options**, on the title and during a run. It writes what was waiting to be saved and
+  ends the app for good. On Android the game had no such button, because leaving that way broke the
+  next start.
+- The Patreon button is gone from Options.
+
 ## v1.0.8-d0nizam.2
 
 - **The sounds and music of mods play.** With Steamodded the app looked for them among the game's
