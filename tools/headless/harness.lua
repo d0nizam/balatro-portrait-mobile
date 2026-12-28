@@ -157,6 +157,12 @@ love.window.setMode = function(_, _, flags) return real_setMode(WANT_W, WANT_H, 
 love.window.updateMode = function(_, _, flags) return real_updateMode(WANT_W, WANT_H, pinned_flags(flags)) end
 love.window.setFullscreen = function() return true end
 
+-- Another size from here on, as when a foldable is opened (api.resize).
+local function resize_window(w, h)
+    WANT_W, WANT_H = w, h
+    real_setMode(w, h, pinned_flags())
+end
+
 -- The 12 s intro (logo, card flip) is the game's own "Skip splash" setting
 -- away; only the boot scenario, which tests it, keeps it (BPM_HL_SPLASH=1).
 if os.getenv('BPM_HL_SPLASH') ~= '1' and Game and Game.splash_screen then
@@ -276,6 +282,7 @@ local api = {}
 local touch_id = 0
 
 function api.log(...) log(...) end
+api.resize = resize_window
 
 function api.wait(seconds)
     local t = game_now() + (seconds or 0)

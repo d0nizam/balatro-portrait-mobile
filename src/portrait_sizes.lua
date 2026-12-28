@@ -114,7 +114,8 @@ local function resize(node, size, words, wide, line)
   if made.text then c.scale = text_scale(made.text, c.font or (c.lang or G.LANG).font) end
   local object = c.object
   if made.moving_text then
-    portrait_rescale_text(object, text_scale(made.moving_text, object.font))
+    local scale, room = text_scale(made.moving_text, object.font), c.portrait_room
+    portrait_rescale_text(object, room and math.min(scale, room.w * size / room.widest) or scale)
   elseif made.area then
     object.T.w = made.area.w * size
     if object.portrait_grows then
@@ -444,12 +445,14 @@ end
 --The game shrinks a text that is too wide for its place, and what another language
 --needs more words for ends up too small to read. Upright there is height to spare:
 --it goes on in a second line instead, at its full size. One a little too long is
---still shrunk a little.
+--still shrunk a little. widest: the room of a row with no limit of its own, in a menu.
+--One longer than the screen made the whole menu smaller.
 local MOST_LINES = 3
-local function in_lines(row)
+local function in_lines(row, widest)
   local c, nodes = row.config, row.nodes
-  if not (c and type(c.maxw) == 'number' and nodes and nodes[1]) then return end
-  local room, w = c.maxw - 2 * (c.padding or 0), 0
+  local most = c and (type(c.maxw) == 'number' and c.maxw or widest)
+  if not (most and nodes and nodes[1]) then return end
+  local room, w = most - 2 * (c.padding or 0), 0
   for _, node in pairs(nodes) do
     local t = node.config
     if node.n ~= G.UIT.T or type(t.text) ~= 'string' or t.ref_value or t.vert then return end
@@ -493,13 +496,17 @@ local function in_lines(row)
   row.nodes = {}
   for k, pieces in ipairs(lines) do
     for _, piece in ipairs(pieces) do piece.of = nil end
-    row.nodes[k] = {n = G.UIT.R, config = {align = 'cm'}, nodes = pieces}
+    row.nodes[k] = {n = G.UIT.R, config = {align = c.align or 'cm'}, nodes = pieces}
   end
 end
 
-local function wrap_long_texts(def)
-  in_lines(def)
-  for _, node in pairs(def.nodes or {}) do wrap_long_texts(node) end
+--What a box is made from, put right for a phone before it is made. The text of Play, Discard
+--and a pack's Skip is at the top of the button, to leave room for a gamepad's sign under it.
+local function put_right(def, widest)
+  local c = def.config
+  if c and c.button and c.align == 'tm' then c.align = 'cm' end
+  in_lines(def, widest)
+  for _, node in pairs(def.nodes or {}) do put_right(node, widest) end
 end
 
 local box_init = UIBox.init
@@ -508,7 +515,8 @@ function UIBox:init(args)
   if (G.F_PORTRAIT or G.F_MOBILE_UI) and c and c.parent and c.parent.is and Card and c.parent:is(Card) and c.instance_type ~= 'POPUP' then
     let_words_be(args.definition)
   elseif (G.F_PORTRAIT or G.F_MOBILE_UI) and args.definition and G.LANG then
-    wrap_long_texts(args.definition)
+    -- G.OVERLAY_MENU is just true while a menu is being made.
+    put_right(args.definition, G.F_PORTRAIT and G.OVERLAY_MENU == true and (G.ROOM.T.w - 1.5) / portrait_size('menus') or nil)
   end
   box_init(self, args)
   if not (c and G.SETTINGS and G.ROOM and G.ROOM.T and self.UIRoot) then return end
@@ -602,10 +610,10 @@ end
 --Upright its panel has the whole width and more height than it needs.
 function portrait_eval_size() return math.min(portrait_size('table') * (G.F_PORTRAIT and 1.2 or 1), 1.5) end
 
---The score panel: One-Thumb and Focus are built to the size (portrait_layouts.lua),
---and this is for the game's own. It grows into the empty strip beside it, upright
---on both sides, lying down on the left. Its numbers keep the sizes the game gives them.
-local function size_score_panel(box, room_w, room_h, want, widen)
+--Lying down the score panel is the game's own, as high as the screen, and grows
+--into the empty strip on its left. Its numbers keep the sizes the game gives them.
+--Upright the panels are built to the size (portrait_layouts.lua).
+local function size_score_panel(box, room_w, room_h, want)
   each_node(box.UIRoot, function(node)
     local c = node.config
     if node.UIT == G.UIT.O or node.UIT == G.UIT.T and (c.func or c.ref_value) then c.portrait_own_size = true end
@@ -615,33 +623,19 @@ local function size_score_panel(box, room_w, room_h, want, widen)
     local h = b.T.h
     if b == G.HUD then h = select(2, extent(b)) end
     return math.max(b.T.w / room_w, h / room_h)
-  end, widen, lowest_line('table'))
+  end, true, lowest_line('table'))
 end
 
 function portrait_size_HUD()
-  if G.F_PORTRAIT and portrait_layout() ~= 'classic' then return end
   local hud, want = G.HUD, portrait_size('table')
-  if want == 1 and not hud.portrait_sized and not G.F_PORTRAIT then return end
+  if want == 1 and not hud.portrait_sized then return end
   hud.portrait_made_w = hud.portrait_made_w or hud.T.w
-  if G.F_PORTRAIT then
-    local _, frame_w = portrait_frame()
-    want = math.max(want, frame_w / hud.portrait_made_w)
-    size_score_panel(hud, frame_w, G.consumeables.T.y - hud.T.y - 0.2, want)
-    hud.T.x = (G.ROOM.T.w - hud.T.w) / 2
-  else
-    size_score_panel(hud, hud.portrait_made_w + math.max(0, G.ROOM.T.x - 0.9), screen_h() - 0.4, want, true)
-    hud.alignment.offset.x = -0.7 - (hud.T.w - hud.portrait_made_w)
-    hud:align_to_major()
-  end
-  local place = hud:get_UIE_by_ID('row_blind')
-  local size, words, wide = hud.portrait_sized.size, hud.portrait_sized.words, hud.portrait_sized.wide
+  size_score_panel(hud, hud.portrait_made_w + math.max(0, G.ROOM.T.x - 0.9), screen_h() - 0.4, want)
+  hud.alignment.offset.x = -0.7 - (hud.T.w - hud.portrait_made_w)
+  hud:align_to_major()
+  local sized = hud.portrait_sized
   G.HUD_blind.portrait_made_w = G.HUD_blind.portrait_made_w or G.HUD_blind.T.w
-  if G.F_PORTRAIT then
-    -- Upright the blind has a column of its own, and fills it.
-    size_score_panel(G.HUD_blind, place.T.w, place.T.h, 1.6)
-  else
-    size_score_panel(G.HUD_blind, G.HUD_blind.portrait_made_w * size * wide, place.T.h, size * words, true)
-  end
+  size_score_panel(G.HUD_blind, G.HUD_blind.portrait_made_w * sized.size * sized.wide, hud:get_UIE_by_ID('row_blind').T.h, sized.size * sized.words)
 end
 
 -- ===========================================================================
@@ -686,6 +680,26 @@ function portrait_refresh_settings()
   end}))
 end
 
+--A foldable opened or closed: what is on the screen was built for the other room, and is
+--built again once the new one has settled (the phone gets there in a few steps).
+local room_was, room_changed
+local function follow_the_room()
+  local room, now = G.ROOM and G.ROOM.T, love.timer.getTime()
+  if not (G.F_PORTRAIT and room) then room_was = nil return end
+  if room_was and math.max(math.abs(room.w - room_was.w), math.abs(room.h - room_was.h)) > 0.3 then room_changed = now end
+  if room_changed == now or not room_was then room_was = {w = room.w, h = room.h} end
+  if not room_changed or now - room_changed < 0.25 or G.screenwipe then return end
+  room_changed = nil
+  if G.STAGE == G.STAGES.RUN and G.HUD then
+    portrait_sizes_changed()
+    if G.OVERLAY_MENU then unmeasured[G.OVERLAY_MENU] = true end
+  elseif G.STAGE == G.STAGES.MAIN_MENU and G.MAIN_MENU_UI then
+    G.E_MANAGER:clear_queue()
+    G:delete_run()
+    G:main_menu()
+  end
+end
+
 --While the finger is on a slider its size goes in steps of five and only the
 --sample follows it; the rest of the game is sized once, when it is let go.
 local size_held = false
@@ -699,6 +713,7 @@ end
 local update = Game.update
 function Game:update(dt)
   update(self, dt)
+  follow_the_room()
   if size_held and not G.CONTROLLER.is_cursor_down then
     size_held = false
     portrait_sizes_changed()

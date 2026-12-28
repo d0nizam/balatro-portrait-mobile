@@ -59,7 +59,9 @@ boss, money in the billions and a naneinf score, through to the shop; with
 `drag` buys, uses and sells by dragging, `fingers` plays with a second finger
 or a palm on the screen, `readable` turns Readabletro on and off in the game and
 compares the pictures, `blind_bubble` opens the bubble of each blind in each layout, and
-`shop_cards` saves and continues in the shop.
+`shop_cards` saves and continues in the shop. `settings` presses every setting on
+its page and measures what it changes (run it with `--gamespeed 1`), and `continue_run`
+saves with New Run open and continues. `fold` opens and closes a foldable on every screen.
 
 Devices: `phone`, `narrow`, `tall`, `tablet` run the Android code paths;
 `iphone-se`, `iphone15`, `iphone-max` the iOS ones with that phone's

@@ -3,24 +3,9 @@ PORTRAIT_CONFIG = {
     -- here. Bump this and the CHANGELOG together.
     version = "1.0.8-d0nizam.3",
     scale_factor = 0.63,
-    hud_top_space = 13,
     bottom_margin = 0.35,
     splash_scale_mult = 10 / 13,
     card_scale = 0.8,
-    button = {
-        width = 4,
-        height = 2,
-        text_scale = 0.8,
-        width_landscape = 3.2,
-        height_landscape = 1.3,
-        text_scale_landscape = 0.45,
-    },
-    blind = {
-        scale = 0.34,
-        dim = 1.0,
-        scale_landscape = 0.4,
-        dim_landscape = 1.5,
-    },
     row_sizes = {3, 4, 4},
     row_sizes_landscape = {5, 6},
     tab_breakpoints = {
@@ -29,12 +14,10 @@ PORTRAIT_CONFIG = {
     },
     challenge_page_size = 5,
     challenge_page_size_landscape = 10,
-    jokers_y = 11,
     anti_jitter_threshold = 3.5,
     fps_cap = 'auto', -- 'auto' = match display refresh rate (90/120 Hz), or a number like 60
     disable_touch_tilt = true, -- kill the cursor-lean tilt on touch (root fix for sheared-card warp)
     score_text_mult = 1.3, -- portrait multiplier for floating score/attention popups
-    deck_position = 'shelf', -- 'shelf' (top row, default) or 'bottom_right' (experimental)
     gestures = {
         enabled = true,
         min_swipe = 1.4, -- min vertical travel in game units to count as a flick
@@ -48,14 +31,14 @@ PORTRAIT_CONFIG = {
         -- the boot splash, card area widths). The mode's value is the removed
         -- buttons and the lower hand. Set below 1.0 at your own risk.
         scale_mult = 1.0,
-        hand_base_offset = 2.3, -- bottom space when only the sort row remains
         hand_card_scale = 1.15, -- the hand's cards take the room the buttons left
         hand_lift = 0.22, -- the fan's outer corners stay above the swipe cue
     },
-    -- Per layout style (see portrait_layout()); Classic uses the values above.
+    -- Per layout style (see portrait_layout()).
     -- hand_base_offset: room under the hand for that style's button bar;
     -- swipe_hand_base_offset: the same in Swipe Only mode, with its thin row.
     layouts = {
+        classic = { hand_base_offset = 2.4, swipe_hand_base_offset = 1.6 },
         one_thumb = { hand_base_offset = 3.1, swipe_hand_base_offset = 1.6 },
         focus = { hand_base_offset = 2.3, swipe_hand_base_offset = 1.6 },
     },
@@ -160,55 +143,11 @@ PORTRAIT_CONFIG = {
     view_deck_scale = 0.8,
     game_over_scale = 1.2,
     game_over_scale_landscape = 1.5,
-    tag_align = {
-        first_x_left = -0.2,
-        first_x_right = 0.2,
-        width = 0.9, -- measured tag UIBox width in room tiles
-        screen_margin = 0.1,
-    },
     usable_w_factor = 0.96,
     hand_screen_padding = 0.28,
     hand_base_offset = 3.1,
     discard_x_offset = 0.3,
     mobile_ui = {
-        hud_scale_tall = 0.39,
-        hud_scale_normal = 0.42,
-        hud_scale_short = 0.46,
-        hud_panel_minw = 8.4,
-        hud_top_right_minw = 4.22,
-        hud_score_minw = 4.1,
-        hud_chip_box_minw = 2.95,
-        hud_chip_label_minw = 1.18,
-        hud_current_hand_minw = 4.1,
-        hud_hand_meter_minw = 1.88,
-        hud_money_minw = 3.05,
-        hud_spacing = 0.07,
-        hud_stat_pad = 0.035,
-        hud_stat_minw = 1.16,
-        hud_stat_label_scale = 0.68,
-        hud_stat_count_scale = 1.72,
-        hud_stats_gap = 0.1,
-        hud_blind_minw = 3.62,
-        hud_blind_minh = 3.12,
-        hud_blind_body_minh = 1.92,
-        hud_blind_dim = 0.82,
-        hud_blind_name_h = 0.46,
-        hud_blind_name_minw = 2.38,
-        hud_blind_name_scale = 1.42,
-        hud_blind_body_pad = 0.018,
-        hud_blind_body_maxw = 3.12,
-        hud_blind_lower_pad = 0.02,
-        hud_blind_score_minw = 2.15,
-        hud_blind_score_maxw = 2.05,
-        hud_blind_score_label_scale = 0.29,
-        hud_blind_reward_scale = 0.29,
-        hud_blind_dollar_scale = 0.4,
-        hud_blind_line_h = 0.24,
-        hud_blind_debuff_scale = 0.88,
-        hud_blind_chip_row_h = 0.48,
-        hud_blind_reward_h = 0.34,
-        hud_button_minw = 1.95,
-        hud_button_minh = 0.78,
         card_button_mult = 1.4, -- portrait size multiplier for Use/Sell buttons on cards
         run_setup_back_desc_scale = 0.72,
         run_setup_back_min_dims = 0.76,
@@ -902,34 +841,6 @@ function portrait_adopt_mods_button(definition)
     return definition
 end
 
--- Where the first HUD tag hangs off the joker row. That row nearly fills a
--- portrait screen, so the fixed side offset put the tag a third of its width
--- past the edge (#44). This keeps the same placement but pulls it back until it
--- sits inside the room. Returns the alignment and offset for the tag UIBox.
-function get_portrait_first_tag_align()
-    local pc = (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tag_align) or {}
-    local left_side = (G.SETTINGS.play_main_hand == 1)
-    local align = left_side and 'bl' or 'br'
-    local offset_x = left_side and (pc.first_x_left or -0.2) or (pc.first_x_right or 0.2)
-
-    -- Tag sprite plus the UIBox padding around it, in room tiles.
-    local tag_w = pc.width or 0.9
-    local margin = pc.screen_margin or 0.1
-
-    if G.jokers and G.jokers.T and G.ROOM and G.ROOM.T and G.ROOM.T.w then
-        if left_side then
-            local left_edge = G.jokers.T.x - tag_w + offset_x
-            if left_edge < margin then offset_x = offset_x + (margin - left_edge) end
-        else
-            local right_edge = G.jokers.T.x + G.jokers.T.w + offset_x + tag_w
-            local limit = G.ROOM.T.w - margin
-            if right_edge > limit then offset_x = offset_x - (right_edge - limit) end
-        end
-    end
-
-    return align, {x = offset_x, y = 0}
-end
-
 -- Some vanilla windows are laid out for a desktop-width room and run off the
 -- sides of a phone screen (#42: Credits, Language, Card Stats). Given a window's
 -- natural width in room tiles, this returns the multiplier that makes it fit the
@@ -972,9 +883,9 @@ function portrait_flatten_blind_line(line, vars)
 end
 
 --Highest a run panel (blind select, round end, shop) may put its top edge:
---just under the joker shelf. The shelf sits at a fixed jokers_y while those
---panels hang a fixed distance above the hand, so on a short room (tablets,
---16:10) they met: the shelf's card area is drawn over them and took the taps
+--just under the joker shelf. The shelf hangs under the HUD while those panels
+--hang a fixed distance above the hand, so on a short room (tablets, 16:10)
+--they met: the shelf's card area is drawn over them and took the taps
 --meant for Cash Out, Next Round, Reroll and the shop's jokers. nil outside a
 --portrait run.
 function portrait_shelf_floor()
@@ -989,9 +900,8 @@ function portrait_shelf_floor()
 end
 
 --Layout styles, picked in Options > Settings > Game > Layout and applied on
---the spot, mid-run too. Classic is the portrait layout as it has always been;
---One-Thumb and Focus have their own HUD, blind panel and button bar, built in
---portrait_layouts.lua (which describes them).
+--the spot, mid-run too. Each has its own HUD, blind panel and button bar, built
+--in portrait_layouts.lua (which describes them).
 PORTRAIT_LAYOUTS = {'classic', 'one_thumb', 'focus'}
 PORTRAIT_LAYOUT_NAMES = {'Classic', 'One-Thumb', 'Focus'}
 
@@ -1016,11 +926,8 @@ end
 --the compact sort row remains below the cards, larger for One-Thumb's two
 --rows of buttons.
 function get_hand_base_offset()
-    local layout = PORTRAIT_CONFIG.layouts and PORTRAIT_CONFIG.layouts[portrait_layout()]
-    if G and G.F_SWIPE_ONLY and PORTRAIT_CONFIG.swipe_only then
-        return (layout and layout.swipe_hand_base_offset or PORTRAIT_CONFIG.swipe_only.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset) + portrait_bar_growth()
-    end
-    return (layout and layout.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset) + portrait_bar_growth()
+    local layout = PORTRAIT_CONFIG.layouts[portrait_layout()]
+    return (G and G.F_SWIPE_ONLY and layout.swipe_hand_base_offset or layout.hand_base_offset) + portrait_bar_growth()
 end
 
 --How much larger the hand's cards are drawn: Swipe Only gives them the room
@@ -1065,7 +972,16 @@ end
 local fit_popup_width, seat_infotip
 
 function prepare_portrait_popup_fit(box)
-    if not (G and G.F_PORTRAIT and box) then return end
+    if not (G and box) then return end
+    if not G.F_PORTRAIT then
+        -- Lying down the game places it; only what comes with it has to be seated.
+        if box.portrait_infotip then
+            box.alignment.prev_type = nil
+            box:align_to_major()
+            seat_infotip(box)
+        end
+        return
+    end
 
     if box.config then
         apply_portrait_tooltip_fit(box.config)
@@ -1175,6 +1091,19 @@ end
 function portrait_text_width(text, scale, lang)
     local font = (lang or G.LANG).font
     return font.FONT:getWidth(text)*font.squish*scale*font.FONTSCALE/G.TILESIZE
+end
+
+--The names in a cycle of options share one size, at which the longest fits its button:
+--the game's have no limit, and a deck's long name lay over the arrows and widened the
+--menu until it left the screen. The button first grows by as much as a third. Returns
+--what the size engine keeps to when it makes the text larger than the button.
+function portrait_fit_options(args)
+    if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return end
+    local widest = 0.01
+    for _, option in ipairs(args.options) do widest = math.max(widest, portrait_text_width(tostring(option), 1)) end
+    args.w = math.max(args.w, math.min(widest*args.text_scale*portrait_small_letters() + 0.2, args.w*1.33))
+    args.text_scale = math.min(args.text_scale, (args.w - 0.1)/widest)
+    return {w = args.w - 0.1, widest = widest}
 end
 
 --The largest size at which each of these words fits into w.
@@ -1418,8 +1347,13 @@ end
 
 --The part of the room a popup may use. The room starts below the top of the
 --screen, so its height runs past the bottom edge: a tooltip low down was cut off
---by that much.
+--by that much. Lying down the room is narrower than the screen, and all of it may be used.
 local function popup_bounds(padding)
+    if not G.F_PORTRAIT then
+        local w, h = love.graphics.getDimensions()
+        local unit, room = G.TILESCALE * G.TILESIZE, G.ROOM.T
+        return padding - room.x, padding - room.y, w / unit - room.x - padding, h / unit - room.y - padding
+    end
     local right = math.max(padding, G.ROOM.T.w - padding)
     local bottom = math.max(padding, math.min(G.ROOM.T.h, portrait_screen_bottom()) - padding)
     return padding, padding, right, bottom
@@ -1483,6 +1417,8 @@ local function between(v, low, high) return math.max(low, math.min(v, high)) end
 
 local function place_bubbles(m, i, direction)
     local left, top, right, bottom = popup_bounds(PORTRAIT_CONFIG.tooltip_screen_padding)
+    -- Beside its card, a description stays clear of it.
+    if direction == 'cl' then right = math.min(right, m.x + m.w) elseif direction == 'cr' then left = math.max(left, m.x) end
     local above = direction == 'tm'
     if direction ~= 'tm' and direction ~= 'bm' then above = m.y - top > bottom - (m.y + m.h) end
 
@@ -1535,8 +1471,8 @@ end
 --Called with the element of a description that has just got its other bubbles.
 function portrait_add_infotip(e)
     local main, info = e.UIBox, e.children.info
-    if not (G.F_PORTRAIT and main and main.config and main.config.fit_to_room) then return end
-    fit_popup_width(info)
+    if not (main and main.config and (main.config.fit_to_room or G.F_MOBILE_UI and not G.F_PORTRAIT)) then return end
+    if G.F_PORTRAIT then fit_popup_width(info) end
     info:set_alignment({major = main, type = 'tli', bond = 'Strong', offset = {x = 0, y = 0}})
     info:align_to_major()
     main.portrait_infotip = info

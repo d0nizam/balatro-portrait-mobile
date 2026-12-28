@@ -1,5 +1,5 @@
 --The names of the portrait settings an unsure player looks for, in the languages of the
---game, and in Bulgarian for the mod that adds it. The others are in English for all.
+--game, and in Bulgarian for the mod that adds it.
 
 local TEXT = {
   ['en-us'] = {accessibility = 'Accessibility', menus = 'Menus', texts = 'Descriptions', buttons = 'Buttons', table = 'Score Panel, Shop and Blinds',
@@ -40,4 +40,28 @@ local TEXT = {
 
 function portrait_text(name)
   return (TEXT[G.SETTINGS.language] or TEXT['en-us'])[name] or TEXT['en-us'][name]
+end
+
+--The other settings, by what they are called in English. A language without them says that.
+local WORDS = {
+  bg = {
+    ['Layout'] = 'Подредба', ['Classic'] = 'Класическа', ['One-Thumb'] = 'С един палец', ['Focus'] = 'Фокус',
+    ['Left or Right Hand'] = 'Водеща ръка', ['Left Hand'] = 'Лява', ['Right Hand'] = 'Дясна',
+    ['Run Info/Options (middle)'] = 'Партия Инфо/Опции (в средата)', ['Options/Run Info (middle)'] = 'Опции/Партия Инфо (в средата)',
+    ['Run Info/Options (left)'] = 'Партия Инфо/Опции (вляво)', ['Options/Run Info (left)'] = 'Опции/Партия Инфо (вляво)',
+    ['Run Info/Options (right)'] = 'Партия Инфо/Опции (вдясно)', ['Options/Run Info (right)'] = 'Опции/Партия Инфо (вдясно)',
+    ['Swipe Only Mode (no Play/Discard buttons)'] = 'Само с плъзгане (без бутони Изиграй/Изхвърли)',
+    ['Haptic Feedback'] = 'Вибрация', ['Off'] = 'Изкл.', ['Light'] = 'Слаба', ['Medium'] = 'Средна', ['Strong'] = 'Силна',
+    ['Orientation'] = 'Ориентация', ['Portrait'] = 'Портретна', ['Landscape'] = 'Пейзажна',
+    ['Frame Rate'] = 'Кадри в секунда', ['Screen'] = 'Като екрана',
+  },
+}
+
+--One of them, or a list's options.
+function portrait_say(words)
+  local own = WORDS[G.SETTINGS.language] or {}
+  if type(words) ~= 'table' then return own[words] or words end
+  local said = {}
+  for k, word in ipairs(words) do said[k] = own[word] or word end
+  return said
 end

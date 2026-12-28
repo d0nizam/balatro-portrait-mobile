@@ -149,7 +149,7 @@
      self.CHALLENGE_WINS = 5
  
      --||||||||||||||||||||||||||||||
-@@ -563,3 +540,151 @@
+@@ -563,3 +540,152 @@
  end
  
  G = Game()
@@ -166,6 +166,7 @@
 +-- portrait_keeps_description); off, a description is only for a held finger.
 +PORTRAIT_TAP_DESCRIPTIONS_LABELS = {
 +    ['en-us'] = 'Tap for Descriptions',
++    ['bg'] = 'Описание при докосване',
 +    ['de'] = 'Beschreibung per Tippen',
 +    ['es_419'] = 'Descripción al tocar',
 +    ['es_ES'] = 'Descripción al tocar',

@@ -17,10 +17,12 @@
 +
    if G.GAME.blind and G.GAME.blind.loc_debuff_text and G.GAME.blind.loc_debuff_text ~= '' then
 -    if e.parent.config.minh == 0 or e.config.prev_loc ~= G.GAME.blind.loc_debuff_text then  
-+    if e.parent.config.minh == 0 or e.config.prev_loc ~= G.GAME.blind.loc_debuff_text then
-       e.parent.config.minh = 0.35
-       e.config.scale = 0.36
+-      e.parent.config.minh = 0.35
+-      e.config.scale = 0.36
 -      if G.GAME.blind.loc_debuff_lines[e.config.ref_value] == '' then e.config.scale = 0.0; e.parent.config.minh = 0.001 end
++    if e.parent.config.minh == 0 or e.config.prev_loc ~= G.GAME.blind.loc_debuff_text then
++      e.config.scale = e.config.full_scale or 0.36
++      e.parent.config.minh = e.config.scale
 +      if line_text == '' then e.config.scale = 0.0; e.parent.config.minh = 0.001 end
        e.config.prev_loc = G.GAME.blind.loc_debuff_text
        e.UIBox:recalculate(true)
@@ -107,7 +109,7 @@
    INIT_COLLECTION_CARD_ALERTS()
  end
  
-@@ -826,11 +862,134 @@
+@@ -826,14 +862,77 @@
  G.FUNCS.change_play_discard_position = function(args)
    G.SETTINGS.play_button_pos = args.to_key
    if G.buttons then
@@ -117,9 +119,9 @@
 -          config = {align="bm", offset = {x=0,y=0.3},major = G.hand, bond = 'Weak'}
 -      }
 +    rebuild_buttons_uibox()
-+  end
-+end
-+
+   end
+ end
+ 
 +--Portrait layout style (Classic / One-Thumb / Focus, see portrait_layout).
 +--Applied on the spot: the HUD, blind panel, button bar and card areas are
 +--rebuilt in the new style (portrait_rebuild_HUD), mid-run too.
@@ -166,45 +168,15 @@
 +  PORTRAIT_SORT_STATE.label = PORTRAIT_SORT_STATE.next == 'suit' and localize('k_suit') or localize('k_rank')
 +end
 +
-+--Updates play areas position (Left/Right Hand mode)
++--Left or Right Hand: the shelves, the tags and One-Thumb's Play change sides.
 +--
 +---@param args {cycle_config: table, to_key: value}
 +--**cycle_config** Is the config table from the original option cycle UIE
 +--**to_key** The new screenmode setting key
 +G.FUNCS.change_play_main_hand = function(args)
 +  G.SETTINGS.play_main_hand = args.to_key
-+  -- One-Thumb puts Play on the side of the hand the phone is held in.
-+  if G.buttons and portrait_layout() == 'one_thumb' then rebuild_buttons_uibox() end
-+  
-+  -- 1. Updates card areas physical coordinates
++  if G.buttons then rebuild_buttons_uibox() end
 +  set_screen_positions()
-+
-+  -- 2. Update the LIVE alignment properties of the first tag
-+  if G.HUD_tags and G.HUD_tags[1] and G.F_PORTRAIT then
-+    -- Modify the actual active alignment type ('bl' or 'br')
-+    G.HUD_tags[1].alignment.type = (G.SETTINGS.play_main_hand == 1) and 'bl' or 'br'
-+    G.HUD_tags[1].alignment.offset.x = (G.SETTINGS.play_main_hand == 1) and -0.2  or 0.2
-+  end
-+
-+  -- 3. Recalculate specific UI elements safely
-+  if G.STAGE == G.STAGES.RUN then
-+    if G.HUD then G.HUD:recalculate() end
-+    if G.buttons then G.buttons:recalculate() end
-+    
-+    -- Target ONLY Deck and Consumables UI boxes to prevent ghost menus
-+    for _, uibox in pairs(G.I.UIBOX or {}) do
-+      if uibox.config and (uibox.config.major == G.deck or uibox.config.major == G.consumeables) then
-+        uibox:recalculate()
-+      end
-+    end
-+    
-+    -- Force tags to update their visual coordinates immediately
-+    if G.HUD_tags then
-+      for i = 1, #G.HUD_tags do
-+        G.HUD_tags[i]:recalculate()
-+      end
-+    end
-+  end
 +end
 +
 +--Changes the position and order of Run Info / Options buttons
@@ -214,40 +186,13 @@
 +--**to_key** The new position key
 +G.FUNCS.change_runinfo_options_position = function(args)
 +  G.SETTINGS.runinfo_options_button_pos = args.to_key
-+  local pos = args.to_key
++  portrait_rebuild_HUD()
++end
 +
-+  -- 1. Only proceed if the main HUD exists (i.e. we are in a run)
-+  if G.HUD then
-+    local button_area = G.HUD:get_UIE_by_ID('button_area')
-+    local run_info = G.HUD:get_UIE_by_ID('run_info_container')
-+    local options = G.HUD:get_UIE_by_ID('options_container')
-+
-+    if button_area and run_info and options then
-+      
-+      -- 2. Update the horizontal alignment of the entire button area
-+      local new_align = "bm"
-+      if pos >= 3 and pos <= 4 then new_align = "bl" end
-+      if pos >= 5 then new_align = "br" end
-+      button_area.config.align = new_align
-+
-+      -- 3. Reorder the children nodes based on the setting (Odd = Run Info first, Even = Options first)
-+      if pos % 2 == 0 then
-+        -- Options first
-+        button_area.children[1] = options
-+        button_area.children[2] = run_info
-+      else
-+        -- Run Info first
-+        button_area.children[1] = run_info
-+        button_area.children[2] = options
-+      end
-+
-+      -- 4. Tell the main HUD to update the layout of its newly ordered children
-+      G.HUD:recalculate()
-+    end
-   end
- end
- 
-@@ -910,7 +1069,12 @@
+ --Changes the Shadow setting
+ --
+ ---@param args {cycle_config: table, to_val: value}
+@@ -910,7 +1009,12 @@
  
    local OSkeyboard_e = e.parent.parent.parent
    if G.CONTROLLER.text_input_hook == e and G.CONTROLLER.HID.controller then
@@ -261,7 +206,7 @@
        OSkeyboard_e.children.controller_keyboard = UIBox{
          definition = create_keyboard_input{backspace_key = true, return_key = true, space_key = false},
          config = {
-@@ -953,9 +1117,29 @@
+@@ -953,9 +1057,29 @@
  G.FUNCS.select_text_input = function(e)
    G.CONTROLLER.text_input_hook = e.children[1].children[1]
  
@@ -291,7 +236,7 @@
  end
  
  --Handles all key inputs for the hooked text input.
-@@ -1003,6 +1187,23 @@
+@@ -1003,6 +1127,23 @@
    --Start by setting the cursor position to the correct location
    TRANSPOSE_TEXT_INPUT(0)
  
@@ -315,7 +260,7 @@
    if string.len(text.ref_table[text.ref_value]) > 0 and args.key == 'BACKSPACE' then --If not at start, remove preceding letter
      MODIFY_TEXT_INPUT{
        letter = '',
-@@ -1028,6 +1229,7 @@
+@@ -1028,6 +1169,7 @@
      hook_config.colour[3] = G.C.WHITE[3]
      ease_colour(hook_config.colour, temp_colour)
      G.CONTROLLER.text_input_hook = nil
@@ -323,7 +268,7 @@
    elseif args.key == 'LEFT' then --Move cursor position to the left
      TRANSPOSE_TEXT_INPUT(-1)
    elseif args.key == 'RIGHT' then --Move cursor position to the right
-@@ -1179,7 +1381,12 @@
+@@ -1179,7 +1321,12 @@
      vsync = G.SETTINGS.WINDOW.vsync,
      resizable = true,
      display = G.SETTINGS.WINDOW.selected_display,
@@ -337,7 +282,7 @@
      })
    G.SETTINGS.QUEUED_CHANGE = {}
    if _initial ~= true then
-@@ -1215,7 +1422,26 @@
+@@ -1215,7 +1362,26 @@
    if G.GAME.viewed_back.name ~= e.config.id then 
      --removes the UI from the previously selected back and adds the new one
  
@@ -364,7 +309,7 @@
      e.config.object = UIBox{
        definition = G.GAME.viewed_back:generate_UI(),
        config = {offset = {x=0,y=0}, align = 'cm', parent = e}
-@@ -1311,6 +1537,7 @@
+@@ -1311,6 +1477,7 @@
        config = {offset = {x=0,y=0}, parent = tab_contents, type = 'cm'}
      }
    tab_contents.UIBox:recalculate()
@@ -372,7 +317,7 @@
  end
  
  --||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
-@@ -1351,6 +1578,8 @@
+@@ -1351,6 +1518,8 @@
  
    --Set the offset and align. The menu overlay can be initially offset in the y direction and this will ensure it slides to middle
    G.OVERLAY_MENU.alignment.offset.y = 0
@@ -381,7 +326,7 @@
    G.ROOM.jiggle = G.ROOM.jiggle + 1
    G.OVERLAY_MENU:align_to_major()
  end
-@@ -1421,7 +1650,7 @@
+@@ -1421,7 +1590,7 @@
  G.FUNCS.settings = function(e, instant)
    G.SETTINGS.paused = true
    G.FUNCS.overlay_menu{
@@ -390,7 +335,22 @@
    config = {offset = {x=0,y=instant and 0 or 10}}
  }
  end
-@@ -1818,7 +2047,24 @@
+@@ -1759,6 +1928,14 @@
+   G.C.SUITS.Diamonds = new_colour_proto.Diamonds
+   G.C.SUITS.Spades = new_colour_proto.Spades
+   G.C.SUITS.Clubs = new_colour_proto.Clubs
++  -- Steamodded has the cards' colours suit by suit instead (Customize Deck).
++  for suit, palette in pairs(SMODS and G.SETTINGS.colour_palettes or {}) do
++    local key = G.SETTINGS.CUSTOM_DECK.Collabs[suit]
++    local skin = SMODS.DeckSkins[key]
++    palette = palette:gsub('[hl]c$', G.SETTINGS.colourblind_option and 'hc' or 'lc')
++    if skin and (skin.outdated or skin.palette_map and skin.palette_map[palette]) then G.SETTINGS.colour_palettes[suit] = palette end
++    G.FUNCS.update_suit_colours(suit, key)
++  end
+   for k, v in pairs(G.I.CARD) do
+     if v.config and v.config.card and v.children.front and v.ability.effect ~= 'Stone Card' then 
+       v:set_sprites(nil, v.config.card)
+@@ -1818,7 +1995,24 @@
      G.CLIPBOARD = G.GAME.pseudorandom.seed
    else
      love.system.setClipboardText(G.GAME.pseudorandom.seed)
@@ -416,7 +376,7 @@
  end
  
  G.FUNCS.start_setup_run = function(e)
-@@ -1854,18 +2100,32 @@
+@@ -1854,18 +2048,32 @@
      e.config.object:remove()
      e.config.object = nil
    elseif not e.config.object and G.run_setup_seed then
@@ -454,7 +414,7 @@
          }},
        }},
        config = {offset = {x=0,y=0}, parent = e, type = 'cm'}
-@@ -2023,6 +2283,12 @@
+@@ -2023,6 +2231,12 @@
        else
          _F.intensity = 0
        end
@@ -467,7 +427,7 @@
  
        _F.timer = _F.timer + G.real_dt*(1 + _F.intensity*0.2)
        if _F.intensity_vel < 0 then _F.intensity_vel = _F.intensity_vel*(1 - 10*G.real_dt) end
-@@ -2036,10 +2302,11 @@
+@@ -2036,10 +2250,11 @@
  G.FUNCS.hand_text_UI_set = function(e)
    if G.GAME.current_round.current_hand.handname ~= G.GAME.current_round.current_hand.handname_text then 
      G.GAME.current_round.current_hand.handname_text = G.GAME.current_round.current_hand.handname
@@ -482,7 +442,7 @@
      end
      e.config.object:update_text()
    end
-@@ -2147,6 +2414,9 @@
+@@ -2147,6 +2362,9 @@
          config = {offset = {x=-0.03,y=0}, align = 'cl', parent = e}
        }
        e.children.info:align_to_major()
@@ -492,7 +452,7 @@
        e.config.ref_table = nil
      end
    end
-@@ -2339,6 +2609,7 @@
+@@ -2339,6 +2557,7 @@
      G.SETTINGS.COMP.submission_name = true
      if G.MAIN_MENU_UI then G.MAIN_MENU_UI:remove() end
      if G.PROFILE_BUTTON then G.PROFILE_BUTTON:remove() end
@@ -500,7 +460,7 @@
      set_main_menu_UI()
      G:save_progress()
      G.FILE_HANDLER.force = true
-@@ -2348,6 +2619,7 @@
+@@ -2348,6 +2567,7 @@
      G.SETTINGS.COMP.name = ''
      if G.MAIN_MENU_UI then G.MAIN_MENU_UI:remove() end
      if G.PROFILE_BUTTON then G.PROFILE_BUTTON:remove() end
@@ -508,7 +468,7 @@
      set_main_menu_UI()
    end
  
-@@ -2629,10 +2901,14 @@
+@@ -2629,10 +2849,14 @@
    end
  
    G.FUNCS.blind_choice_handler = function(e)
@@ -526,7 +486,7 @@
  
            local _blind_choice = G.blind_select_opts[string.lower(e.config.id)]
            local _top_button = e.UIBox:get_UIE_by_ID('select_blind_button')
-@@ -2649,7 +2925,11 @@
+@@ -2649,7 +2873,11 @@
              _border.parent.config.outline_colour = G.C.UI.TRANSPARENT_DARK
              _border.config.outline_colour = _border.config.outline and _border.config.outline_colour or get_blind_main_colour(e.config.id)
              _border.config.outline = 1.5
@@ -539,7 +499,7 @@
              if _tag and _tag_container then 
                _tag_container.children[2].config.draw_after = false
                _tag_container.children[2].config.colour = G.C.BLACK
-@@ -2678,16 +2958,23 @@
+@@ -2678,16 +2906,23 @@
              _border.parent.config.outline_colour = nil
              _border.config.outline_colour = nil
              _border.config.outline = nil
@@ -570,7 +530,7 @@
                  _blind_choice.children.alert = UIBox{
                    definition = create_UIBox_card_alert({text_rot = -0.35, no_bg = true,text = localize('k_skipped_cap'), bump_amount = 1, scale = 0.9, maxw = 3.4}),
                    config = {
-@@ -2720,9 +3007,11 @@
+@@ -2720,9 +2955,11 @@
      if (e.states.hover.is or e.parent.states.hover.is) and (e.created_on_pause == G.SETTINGS.paused) and
        not e.parent.children.alert then
          local _sprite = e.config.ref_table:get_uibox_table()
@@ -583,7 +543,7 @@
            major = e.parent,
            instance_type = 'POPUP'},
        }
-@@ -2730,6 +3019,7 @@
+@@ -2730,6 +2967,7 @@
        play_sound('paper1', math.random()*0.1 + 0.55, 0.42)
        play_sound('tarot2', math.random()*0.1 + 0.55, 0.09)
        e.parent.children.alert.states.collide.can = false
@@ -591,7 +551,7 @@
      elseif e.parent.children.alert and
      ((not e.states.collide.is and not e.parent.states.collide.is) or (e.created_on_pause ~= G.SETTINGS.paused)) then
        e.parent.children.alert:remove()
-@@ -2807,35 +3097,65 @@
+@@ -2807,35 +3045,65 @@
          trigger = 'immediate',
          func = function()
            play_sound('other1')
@@ -664,7 +624,7 @@
          
          G.E_MANAGER:add_event(Event({blocking = false, trigger = 'after', delay = 0.5,func = function()
              G.CONTROLLER.locks.boss_reroll = nil
-@@ -3201,3 +3521,43 @@
+@@ -3201,3 +3469,43 @@
      end
    }))
  end

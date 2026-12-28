@@ -31,6 +31,29 @@ All notable changes to Balatro Portrait Mobile.
   first one's card.
 - **Cards go back into the deck at their own size.** In Swipe Only the last ones of a hand
   stayed 15% larger and stuck out of it.
+- **Classic is as wide as the screen and as even as the other two layouts.** Its score panel left a
+  strip on both sides and had boxes of every size, and Run Info and Options touched the deck. Now
+  the blind and the round's score share its width, the counts have a row of their own, and the
+  two buttons one below it, in any of the six places the setting offers.
+- **Continue no longer crashes** after New Run was opened during a run, with Steamodded: the game
+  saved the deck that was being looked at with the run. Runs saved that way open again.
+- **A foldable can be opened and closed at any time.** The table, the shop, the blinds and an open menu
+  are built again for the other screen. Until now an open menu went away with the game still
+  paused, and the score panel kept the width of the screen it was made on.
+- **Each layout grows only as far as its screen has height**: on a tablet One-Thumb's score line lay over
+  the jokers at the sizes a phone starts with.
+- **High contrast works with Steamodded**, which has the cards' colours suit by suit and paid no
+  attention to the setting. Every setting is now pressed by a test that looks at what changes.
+- **The words of Play, Discard and a pack's Skip are in the middle of the button**, in landscape and
+  in every language. The game keeps room under them for a gamepad's sign.
+- **What a description explains stays on the screen in landscape**: under it, where there is no
+  room beside it.
+- All of the app's own settings have Bulgarian names, which the Bulgarian mod carried until now. A long
+  word is cut where a syllable begins.
+- The vibration is set in landscape too.
+- Long names of card designs fit their button in Customize Deck, long lines of mods' pages go on
+  in a second one, the rows of Game Over are even and Jimbo's bubble is beside him, tags are
+  larger, and with Pokermon the opening has one card in the middle, not two.
 - Settings show only what works: the place of Run Info and Options in Classic, the one of Play
   and Discard where there is one, no mipmaps on a phone.
 - **The Wheel says "1 in 7" again during the round.** With Steamodded the panel read "11 in 7", in
@@ -42,6 +65,10 @@ All notable changes to Balatro Portrait Mobile.
   app for good. On Android the game had no such button, because leaving that way broke the
   next start.
 - The Patreon button is gone from Options.
+- **The app has a package name of its own**, `com.d0nizam.balatro`, no longer the one of the project
+  this is a fork of. To Android that is another app: it installs beside the one you have, and with
+  access to all files finds the saves and mods in `Documents/Balatro` by itself.
+  [Coming from an older version](docs/SAVE_TRANSFER.md#from-version-108-d0nizam2-or-older).
 
 ## v1.0.8-d0nizam.2
 

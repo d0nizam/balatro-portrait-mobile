@@ -1,7 +1,7 @@
---Layout styles beyond Classic (Options > Settings > Game > Layout, see
---portrait_layout in portrait_config.lua), applied on the spot, mid-run too.
+--The layout styles (Options > Settings > Game > Layout, see portrait_layout in
+--portrait_config.lua), applied on the spot, mid-run too.
 --
---Both styles follow the same rules, which is what keeps them tidy:
+--All of them follow the same rules, which is what keeps them tidy:
 --  * One column. The HUD, both card shelves, the hand, the score line and the
 --    buttons share one width W and one left edge (portrait_frame).
 --  * Three text sizes: labels (L), values (V), and the large numbers the game
@@ -10,6 +10,10 @@
 --  * The space a tall phone leaves over is shared out evenly between the card
 --    shelves and the stage (portrait_place_areas), never left in one hole.
 --
+--  Classic    The game's own order. The blind on the left, the round score and
+--             the hand on the right, what a run counts in a row under them,
+--             and Run Info and Options below the panel, where the player puts
+--             them. Play, Sort and Discard under the hand.
 --  One-Thumb  A short HUD (blind, round score, ante, round, money). Above the
 --             hand, a score line: hands left, the hand you are playing with
 --             its chips x mult, discards left. Under the hand, Discard and
@@ -32,6 +36,7 @@ local EN_K = 1 -- see fit_label_scale
 local T, B = 1, L_BASE
 local DOCK_H = 1.46 -- the hand's name over its chips x mult
 local DOCK_COMPACT_H = 1.2 -- the same, no taller than the tiles (a short room)
+local PREVIEW_H = 0.75 -- Classic's hand preview
 local DOCK_GAP = 0.95 -- room for a selected card's lift between hand and score line
 
 --Labels are sized for the English font. A language whose font draws a
@@ -46,14 +51,16 @@ local DOCK_GAP = 0.95 -- room for a selected card's lift between hand and score 
 PORTRAIT_PIXEL_LINE = 1.0 * 0.83 -- m6x11: height per point x its TEXT_HEIGHT_SCALE
 
 --A short room (a tablet, an opened foldable) has the width for larger text but
---not the height: there the panels and the bar stop growing earlier.
+--not the height: there the panels and the bar stop growing earlier. From the height
+--where a layout fits only as it is, to the one where it can grow whole.
+local GROWS_FROM, GROWS_WHOLE = {classic = 20, one_thumb = 22.3, focus = 20.8}, 26
 local function room_for(size, most)
-  local h = G.ROOM and G.ROOM.T and G.ROOM.T.h or 27
-  return math.min(size, 1 + (most - 1) * math.max(0, math.min(1, (h - 20) / 6)))
+  local h, least = G.ROOM and G.ROOM.T and G.ROOM.T.h or 27, GROWS_FROM[portrait_layout()]
+  return math.min(size, 1 + (most - 1) * math.max(0, math.min(1, (h - least) / (GROWS_WHOLE - least))))
 end
 
 --Play and Discard of each bar, with the row under them in One-Thumb.
-local BAR_H = {classic = 2, one_thumb = 1.7 + 0.72, focus = 1.55}
+local BAR_H = {classic = 2.2, one_thumb = 1.7 + 0.72, focus = 1.55}
 function portrait_button_size()
   return room_for(portrait_size('buttons'), 1.6)
 end
@@ -195,6 +202,20 @@ end
 
 portrait_text_w = text_w
 
+--Where a word is cut in two: near its middle, before a consonant and the vowel after it, as
+--syllables begin ("Изхвър-ляния").
+local VOWEL = {}
+for c in ('aeiouyäöüáéíóúàèùâêîôûãõąęаеиоуъюяыэёіАЕИОУЪЮЯ'):gmatch('[%z\1-\127\194-\244][\128-\191]*') do VOWEL[c] = true end
+local function cut_at(chars)
+  local half = math.floor(#chars / 2)
+  for off = 0, 3 do
+    for _, k in ipairs({half + off, half - off}) do
+      if not VOWEL[chars[k + 1]] and VOWEL[chars[k + 2]] then return k end
+    end
+  end
+  return half
+end
+
 --A label wider than w goes on two lines rather than shrinking to nothing:
 --split at the space nearest its middle ("Mise initiale", "Сортировать
 --руку"), or, for one long word ("Weggooimogelijkheden"), hyphenated near its
@@ -213,8 +234,8 @@ function portrait_label_lines(str, w, scale)
   local chars = {}
   for _, c in utf8.chars(str) do chars[#chars + 1] = c end
   if #chars < 8 then return {str} end
-  local half = math.floor(#chars / 2)
-  return {table.concat(chars, '', 1, half) .. '-', table.concat(chars, '', half + 1)}
+  local k = cut_at(chars)
+  return {table.concat(chars, '', 1, k) .. '-', table.concat(chars, '', k + 1)}
 end
 
 --A plain line broken at its spaces to fit room: some tooltips are one long line.
@@ -479,10 +500,10 @@ local function debuff_rows(maxw)
   return {n=G.UIT.R, config={align = "cm", id = 'HUD_blind_debuff'}, nodes={
     {n=G.UIT.R, config={align = "cm", minh = 0.3 * T, maxw = maxw}, nodes={
       {n=G.UIT.T, config={ref_table = {val = ''}, ref_value = 'val', scale = 0.36 * T, colour = light(), func = 'HUD_blind_debuff_prefix'}},
-      {n=G.UIT.T, config={ref_table = mirror, ref_value = 1, scale = 0.36 * T, colour = light(), id = 'HUD_blind_debuff_1'}},
+      {n=G.UIT.T, config={ref_table = mirror, ref_value = 1, scale = 0.36 * T, full_scale = 0.36 * T, colour = light(), id = 'HUD_blind_debuff_1'}},
     }},
     {n=G.UIT.R, config={align = "cm", minh = 0.3 * T, maxw = maxw}, nodes={
-      {n=G.UIT.T, config={ref_table = mirror, ref_value = 2, scale = 0.36 * T, colour = light(), id = 'HUD_blind_debuff_2'}},
+      {n=G.UIT.T, config={ref_table = mirror, ref_value = 2, scale = 0.36 * T, full_scale = 0.36 * T, colour = light(), id = 'HUD_blind_debuff_2'}},
     }},
   }}
 end
@@ -541,6 +562,57 @@ local function options_button(w, h)
   }}
 end
 
+--Hands, discards, money, ante and round. Four counter tiles, and money gets the
+--rest; a tile whose label needs more ("Weggooimog-/elijkheden") takes it from money.
+local function stats_row(inner)
+  local tw = (inner - 4 * 0.08) / 5.4
+  local labels = {localize('k_hud_hands'), localize('k_hud_discards'), localize('k_ante'), localize('k_round')}
+  local ws = {}
+  for k, label in ipairs(labels) do ws[k] = math.max(tw, math.min(tw * 1.25, label_need(label, tw))) end
+  local money_w = inner - 4 * 0.08 - ws[1] - ws[2] - ws[3] - ws[4]
+  local h = tiles_h({{labels[1], ws[1]}, {labels[2], ws[2]}, {labels[3], ws[3]}, {labels[4], ws[4]}})
+  return {n=G.UIT.R, config={align = "cm"}, nodes={
+    tile('hud_hands', labels[1], {count_text(G.GAME.current_round, 'hands_left', G.C.BLUE, V, 'hand_UI_count')}, ws[1], h), hgap(0.08),
+    tile('hud_discards', labels[2], {count_text(G.GAME.current_round, 'discards_left', G.C.RED, V, 'discard_UI_count')}, ws[2], h), hgap(0.08),
+    tile(nil, nil, {money_text(V, money_w - 0.2)}, money_w, h), hgap(0.08),
+    tile('hud_ante', labels[3], ante_nodes(), ws[3], h), hgap(0.08),
+    tile('hud_round', labels[4], {count_text(G.GAME, 'round', G.C.IMPORTANT, V, 'round_UI_count')}, ws[4], h, 'row_round_text'),
+  }}
+end
+
+--Classic's and One-Thumb's blind: its name, the chip beside its target, and under
+--them the boss's debuff, the panel's full width ("Toutes les cartes perdent leurs
+--bonus" beside the chip was 6 px).
+local BLIND_H = 2.95 -- x T; room for a boss's two debuff lines
+
+local function blind_slot(w)
+  local h = BLIND_H * T + portrait_badge_room()
+  return {n=G.UIT.C, config={align = "cm", id = 'row_blind', minw = w, minh = h}, nodes={
+    {n=G.UIT.B, config={w = 0, h = h, id = 'row_blind_bottom'}, nodes={}}
+  }}
+end
+
+local function blind_panel(w)
+  G.GAME.blind:change_dim(1.3, 1.3)
+  return {n=G.UIT.ROOT, config={align = "cm", minw = w, minh = BLIND_H * T, r = 0.1, colour = G.C.CLEAR, padding = 0, func = 'HUD_blind_visible', id = 'HUD_blind'}, nodes={
+    {n=G.UIT.R, config={align = "cm", minw = w, minh = 0.6 * T, r = 0.1, emboss = 0.05, colour = G.C.DYN_UI.MAIN}, nodes={
+      blind_name(w - 0.3, V),
+    }},
+    vgap(0.08),
+    {n=G.UIT.R, config={align = "cm", minw = w, minh = BLIND_H * T - 0.6 * T - 0.08, r = 0.1, colour = G.C.DYN_UI.DARK, padding = 0.05}, nodes={
+      {n=G.UIT.C, config={align = "cm"}, nodes={
+        {n=G.UIT.R, config={align = "cm"}, nodes={
+          {n=G.UIT.C, config={align = "cm"}, nodes={{n=G.UIT.O, config={object = G.GAME.blind, draw_layer = 1}}}},
+          hgap(0.08),
+          {n=G.UIT.C, config={align = "cm"}, nodes={blind_target(w - 1.6)}},
+        }},
+        debuff_rows(w - 0.3),
+      }},
+    }},
+    portrait_blind_badge_row(),
+  }}
+end
+
 --The HUD's outer panel: exactly W wide, so its edges are the frame's.
 local function hud_panel(W, nodes)
   return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
@@ -549,15 +621,65 @@ local function hud_panel(W, nodes)
 end
 
 -- ===========================================================================
+-- Classic
+-- ===========================================================================
+
+local SCORE_H = 1 -- x T; the round score over the hand, together as high as the blind
+
+local function classic_blind_w()
+  local _, W = portrait_frame()
+  return math.floor((W - 0.2) * 0.49 * 100) / 100
+end
+
+local function create_UIBox_HUD_classic()
+  local _, W = portrait_frame()
+  local inner = W - 0.2
+  local right_w = inner - classic_blind_w() - 0.1
+  portrait_remove_dock()
+
+  -- Run Info and Options, in the order and at the side the setting asks for.
+  local place = G.SETTINGS.runinfo_options_button_pos or 1
+  local button_w = math.max(2.6, math.min(3.4, math.max(label_need(localize('b_options'), 3.4), label_need(localize('b_run_info_1')..' '..localize('b_run_info_2'), 3.4))))
+  local buttons = {
+    {n=G.UIT.C, config={align = "cm"}, nodes={run_info_button(button_w, 0.95 * T)}},
+    hgap(0.1),
+    {n=G.UIT.C, config={align = "cm"}, nodes={options_button(button_w, 0.95 * T)}},
+  }
+  if place % 2 == 0 then buttons[1], buttons[3] = buttons[3], buttons[1] end
+
+  local hud = hud_panel(W, {
+    {n=G.UIT.R, config={align = "cm"}, nodes={
+      blind_slot(classic_blind_w()),
+      hgap(0.1),
+      {n=G.UIT.C, config={align = "cm"}, nodes={
+        {n=G.UIT.R, config={align = "cm", minw = right_w, minh = SCORE_H * T, r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={round_score(right_w - 0.12)}},
+        vgap(0.08),
+        {n=G.UIT.R, config={id = 'hand_text_area', align = "cm", minw = right_w, minh = (BLIND_H - SCORE_H) * T - 0.08 + portrait_badge_room(), r = 0.1, colour = darken(G.C.BLACK, 0.1)}, nodes={
+          hand_row((right_w - 0.12 - 0.12 - 0.1 - text_w('X', 0.8 * EN_K * T)) / 2, right_w - 0.12, true),
+        }},
+      }},
+    }},
+    vgap(0.08),
+    stats_row(inner),
+  })
+  hud.nodes[2] = vgap(0.1)
+  hud.nodes[3] = {n=G.UIT.R, config={id = 'button_area', align = place <= 2 and "cm" or place <= 4 and "cl" or "cr", minw = W}, nodes=buttons}
+  return hud
+end
+
+-- ===========================================================================
 -- One-Thumb
 -- ===========================================================================
 
-local THUMB_HUD_H = 2.95 -- x T; room for a boss's two debuff lines
+local function thumb_blind_w()
+  local _, W = portrait_frame()
+  return math.floor((W - 0.2) * 0.55 * 100) / 100
+end
 
-function create_UIBox_HUD_thumb()
+local function create_UIBox_HUD_thumb()
   local _, W = portrait_frame()
   local inner = W - 0.2
-  local blind_w = math.floor(inner * 0.55 * 100) / 100
+  local blind_w = thumb_blind_w()
   local right_w = inner - blind_w - 0.1
   -- The stats get a full-width row of their own, so labels as long as
   -- "Mise initiale" or "Apuesta inicial" have room. Money is the widest
@@ -572,11 +694,9 @@ function create_UIBox_HUD_thumb()
 
   return hud_panel(W, {
     {n=G.UIT.R, config={align = "cm"}, nodes={
-      {n=G.UIT.C, config={align = "cm", id = 'row_blind', minw = blind_w, minh = THUMB_HUD_H * T + portrait_badge_room()}, nodes={
-        {n=G.UIT.B, config={w = 0, h = THUMB_HUD_H * T + portrait_badge_room(), id = 'row_blind_bottom'}, nodes={}}
-      }},
+      blind_slot(blind_w),
       hgap(0.1),
-      {n=G.UIT.C, config={align = "cm", minw = right_w, minh = THUMB_HUD_H * T + portrait_badge_room(), r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={
+      {n=G.UIT.C, config={align = "cm", minw = right_w, minh = BLIND_H * T + portrait_badge_room(), r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={
         {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(localize('k_round')..' '..localize('k_lower_score'), right_w - 0.2, L)}}},
         {n=G.UIT.R, config={id = 'row_dollars_chips', align = "cm", minh = 0.9}, nodes={
           stake_icon(0.55),
@@ -595,29 +715,8 @@ function create_UIBox_HUD_thumb()
   })
 end
 
-function create_UIBox_HUD_blind_thumb()
-  local _, W = portrait_frame()
-  local w = math.floor((W - 0.2) * 0.55 * 100) / 100
-  G.GAME.blind:change_dim(1.3, 1.3)
-  return {n=G.UIT.ROOT, config={align = "cm", minw = w, minh = THUMB_HUD_H * T, r = 0.1, colour = G.C.CLEAR, padding = 0, func = 'HUD_blind_visible', id = 'HUD_blind'}, nodes={
-    {n=G.UIT.R, config={align = "cm", minw = w, minh = 0.6 * T, r = 0.1, emboss = 0.05, colour = G.C.DYN_UI.MAIN}, nodes={
-      blind_name(w - 0.3, V),
-    }},
-    vgap(0.08),
-    -- The boss's debuff under the chip and target, the panel's full width
-    -- ("Toutes les cartes perdent leurs bonus" beside the chip was 6 px).
-    {n=G.UIT.R, config={align = "cm", minw = w, minh = THUMB_HUD_H * T - 0.6 * T - 0.08, r = 0.1, colour = G.C.DYN_UI.DARK, padding = 0.05}, nodes={
-      {n=G.UIT.C, config={align = "cm"}, nodes={
-        {n=G.UIT.R, config={align = "cm"}, nodes={
-          {n=G.UIT.C, config={align = "cm"}, nodes={{n=G.UIT.O, config={object = G.GAME.blind, draw_layer = 1}}}},
-          hgap(0.08),
-          {n=G.UIT.C, config={align = "cm"}, nodes={blind_target(w - 1.6)}},
-        }},
-        debuff_rows(w - 0.3),
-      }},
-    }},
-    portrait_blind_badge_row(),
-  }}
+local function create_UIBox_HUD_blind_thumb()
+  return blind_panel(thumb_blind_w())
 end
 
 --Takes the score line down. Anything still bound to the box afterwards
@@ -707,17 +806,9 @@ local function focus_side_w()
 end
 local function focus_blind_w(W) return W - 0.2 - focus_side_w() - 0.1 end
 
-function create_UIBox_HUD_focus()
+local function create_UIBox_HUD_focus()
   local _, W = portrait_frame()
   local inner = W - 0.2
-  -- Four counter tiles and money, which gets the rest; a tile whose label
-  -- needs more ("Weggooimog-/elijkheden") takes it from money.
-  local tw = (inner - 4 * 0.08) / 5.4
-  local labels = {localize('k_hud_hands'), localize('k_hud_discards'), localize('k_ante'), localize('k_round')}
-  local ws = {}
-  for k, label in ipairs(labels) do ws[k] = math.max(tw, math.min(tw * 1.25, label_need(label, tw))) end
-  local money_w = inner - 4 * 0.08 - ws[1] - ws[2] - ws[3] - ws[4]
-  local stats_h = tiles_h({{labels[1], ws[1]}, {labels[2], ws[2]}, {labels[3], ws[3]}, {labels[4], ws[4]}})
   portrait_remove_dock()
 
   return hud_panel(W, {
@@ -744,17 +835,11 @@ function create_UIBox_HUD_focus()
       hand_row(2.3, inner - 2 * 2.3 - 0.7),
     }},
     vgap(0.1),
-    {n=G.UIT.R, config={align = "cm"}, nodes={
-      tile('hud_hands', labels[1], {count_text(G.GAME.current_round, 'hands_left', G.C.BLUE, V, 'hand_UI_count')}, ws[1], stats_h), hgap(0.08),
-      tile('hud_discards', labels[2], {count_text(G.GAME.current_round, 'discards_left', G.C.RED, V, 'discard_UI_count')}, ws[2], stats_h), hgap(0.08),
-      tile(nil, nil, {money_text(V, money_w - 0.2)}, money_w, stats_h), hgap(0.08),
-      tile('hud_ante', labels[3], ante_nodes(), ws[3], stats_h), hgap(0.08),
-      tile('hud_round', labels[4], {count_text(G.GAME, 'round', G.C.IMPORTANT, V, 'round_UI_count')}, ws[4], stats_h, 'row_round_text'),
-    }},
+    stats_row(inner),
   })
 end
 
-function create_UIBox_HUD_blind_focus()
+local function create_UIBox_HUD_blind_focus()
   local _, W = portrait_frame()
   local w = focus_blind_w(W)
   -- Wider for a long "Récompense :", so it and the reward both keep their size.
@@ -776,6 +861,11 @@ function create_UIBox_HUD_blind_focus()
     portrait_blind_badge_row(),
   }}
 end
+
+local HUDS = {classic = create_UIBox_HUD_classic, one_thumb = create_UIBox_HUD_thumb, focus = create_UIBox_HUD_focus}
+local BLINDS = {classic = function() return blind_panel(classic_blind_w()) end, one_thumb = create_UIBox_HUD_blind_thumb, focus = create_UIBox_HUD_blind_focus}
+function create_UIBox_HUD_vertical() return HUDS[portrait_layout()]() end
+function create_UIBox_HUD_blind_vertical() return BLINDS[portrait_layout()]() end
 
 --The bar under Focus's round score fills towards the blind's target.
 G.FUNCS.portrait_progress = function(e)
@@ -800,10 +890,24 @@ end
 --Steamodded's "Limit: 7" under Play / Discard when a mod changes how many
 --cards they take. Its own patch looks for the vanilla button rows, which the
 --portrait bars do not have, so every bar adds the row itself. nil without it.
+--Until then the row has no height, for the button's name to stay in its middle.
+local function hand_limit_scale(which, scale)
+  return tostring(SMODS.hand_limit_strings[which] or '') ~= '' and scale or 0
+end
+
+G.FUNCS.portrait_hand_limit = function(e)
+  local text = e.children[1].config
+  local scale = hand_limit_scale(text.ref_value, e.config.text_scale)
+  if text.scale ~= scale then
+    text.scale = scale
+    portrait_relayout(e)
+  end
+end
+
 function portrait_hand_limit_row(which, scale)
   if not (SMODS and SMODS.hand_limit_strings) then return nil end
-  return {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
-    {n=G.UIT.T, config={ref_table = SMODS.hand_limit_strings, ref_value = which, scale = scale, colour = G.C.UI.TEXT_LIGHT, shadow = true}}
+  return {n=G.UIT.R, config={align = "cm", padding = 0, func = 'portrait_hand_limit', text_scale = scale}, nodes={
+    {n=G.UIT.T, config={ref_table = SMODS.hand_limit_strings, ref_value = which, scale = hand_limit_scale(which, scale), colour = G.C.UI.TEXT_LIGHT, shadow = true}}
   }}
 end
 
@@ -816,8 +920,8 @@ local function action(id, button, func, colour, w, h, label, label_scale, pip, l
   }}
 end
 
-local function pill(id, label, button, w, colour)
-  return {n=G.UIT.C, config={id = id, align = "cm", minh = 0.72 * portrait_button_size(), minw = w, maxw = w, padding = 0.06, r = 0.14, hover = true, colour = colour, button = button, shadow = true}, nodes={
+local function pill(id, label, button, w, colour, h)
+  return {n=G.UIT.C, config={id = id, align = "cm", minh = (h or 0.72) * portrait_button_size(), minw = w, maxw = w, padding = 0.06, r = 0.14, hover = true, colour = colour, button = button, shadow = true}, nodes={
     {n=G.UIT.T, config={text = label, scale = B, maxw = w - 0.2, colour = light(), shadow = true}}
   }}
 end
@@ -917,6 +1021,38 @@ function create_UIBox_buttons_layout(layout, swipe)
     }}
   end
 
+  if layout == 'classic' then
+    -- Discard | Sort, with Rank over Suit | Play, one row, one height.
+    local label = localize('b_sort_hand')
+    local pills = {pill(nil, localize('k_rank'), 'sort_hand_value', 2.4, G.C.ORANGE), pill(nil, localize('k_suit'), 'sort_hand_suit', 2.4, G.C.ORANGE)}
+    if swipe then
+      local label_w = math.min(text_w(label, B), inner - 5.1)
+      return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
+        portrait_swipe_hint_row(inner, G.SETTINGS.play_button_pos == 1),
+        {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes={
+          {n=G.UIT.C, config={align = "cm"}, nodes=label_rows(label, label_w, B)},
+          hgap(0.15), pills[1], hgap(0.1), pills[2],
+        }},
+      }}
+    end
+    local h = BAR_H.classic * K
+    local sort_w = math.max(2.5, math.min(3.2, math.max(text_w(localize('k_rank'), B), text_w(localize('k_suit'), B)) + 0.5))
+    local side_w = (inner - sort_w - 0.2) / 2
+    local play = action('play_button', 'play_cards_from_highlighted', 'can_play', G.C.BLUE, side_w, h, localize('b_play_hand'), 0.7 * K, 'x', 'play')
+    local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, side_w, h, localize('b_discard'), 0.7 * K, 'y', 'discard')
+    local sort = {n=G.UIT.C, config={align = "cm", minw = sort_w, maxw = sort_w, minh = h, r = 0.14, colour = G.C.DYN_UI.BOSS_DARK, emboss = 0.05}, nodes={
+      {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(label, sort_w - 0.2, B * 0.85)}}},
+      vgap(0.05 * K),
+      {n=G.UIT.R, config={align = "cm"}, nodes={pill(nil, localize('k_rank'), 'sort_hand_value', sort_w - 0.2, G.C.ORANGE, 0.6)}},
+      vgap(0.08 * K),
+      {n=G.UIT.R, config={align = "cm"}, nodes={pill(nil, localize('k_suit'), 'sort_hand_suit', sort_w - 0.2, G.C.ORANGE, 0.6)}},
+    }}
+    return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
+      {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes=
+        G.SETTINGS.play_button_pos == 1 and {discard, hgap(0.1), sort, hgap(0.1), play} or {play, hgap(0.1), sort, hgap(0.1), discard}},
+    }}
+  end
+
   -- Focus: Discard | sort toggle | Play, one row, one height.
   PORTRAIT_SORT_STATE.label = PORTRAIT_SORT_STATE.next == 'suit' and localize('k_suit') or localize('k_rank')
   if swipe then
@@ -943,7 +1079,6 @@ function create_UIBox_buttons_layout(layout, swipe)
       {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = V, colour = G.C.ORANGE, shadow = true}}
     }},
   }}
-  -- Same order rule as the classic bar (Play/Discard Button Position).
   local row = G.SETTINGS.play_button_pos == 1 and {discard, hgap(0.1), sort, hgap(0.1), play} or {play, hgap(0.1), sort, hgap(0.1), discard}
   return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
     {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes=row},
@@ -997,20 +1132,11 @@ end
 
 --Card areas in the frame: consumables and deck on one shelf, jokers on the
 --next, the stage for played cards, then the hand with what hangs off it. The
---spare height is shared evenly between the gaps. Returns false for Classic,
---which keeps its own placement in set_screen_positions.
+--spare height is shared evenly between the gaps.
 function portrait_place_areas()
   local pc = PORTRAIT_CONFIG
   local layout = portrait_layout()
-  local lc = pc.layouts and pc.layouts[layout]
-  for _, area in ipairs({G.jokers, G.hand, G.play}) do
-    area.portrait_base_w = area.portrait_base_w or area.T.w
-  end
-  if not lc then
-    for _, area in ipairs({G.jokers, G.hand, G.play}) do area.T.w = area.portrait_base_w end
-    realign_area_boxes()
-    return false
-  end
+  G.play.portrait_base_w = G.play.portrait_base_w or G.play.T.w
 
   local x0, W = portrait_frame()
   local room_h = G.ROOM.T.h
@@ -1021,8 +1147,9 @@ function portrait_place_areas()
   G.hand.T.x = x0
   G.hand.T.y = room_h - G.hand.T.h - pc.bottom_margin - get_hand_base_offset()
 
-  -- Above the hand: a selected card's lift, and One-Thumb's score line.
-  local above_hand = DOCK_GAP
+  -- Above the hand: a selected card's lift, and Classic's hand preview or
+  -- One-Thumb's score line.
+  local above_hand = layout == 'classic' and DOCK_GAP + PREVIEW_H or DOCK_GAP
   if layout == 'one_thumb' then
     above_hand = DOCK_GAP + ((G.HUD_dock and not G.HUD_dock.REMOVED and G.HUD_dock.T.h) or DOCK_H)
   end
@@ -1061,7 +1188,6 @@ function portrait_place_areas()
   G.discard.T.y = G.play.T.y
   realign_area_boxes()
   portrait_arrange_tags()
-  return true
 end
 
 -- ===========================================================================
@@ -1120,7 +1246,6 @@ function portrait_rebuild_HUD()
     blind_spacer = G.HUD:get_UIE_by_ID('blind_spacer'),
   }
   G.FUNCS.blind_chip_UI_scale(G.hand_text_area.blind_chips)
-  portrait_size_HUD()
   G.HUD:recalculate()
   G.HUD_blind:recalculate()
 
@@ -1145,17 +1270,6 @@ function portrait_rebuild_HUD()
       table.insert(G.I.UIBOX, box)
     end
   end
-end
-
---Where Classic's joker shelf sits: its tuned jokers_y on phones. On a short
---room (tablets, 16:10) that left the shop no room under the shelf and pushed
---its bottom row off screen, so there the shelves start under the HUD.
-function portrait_jokers_y()
-  local pc = PORTRAIT_CONFIG
-  local short_room = G.ROOM and G.ROOM.T and G.ROOM.T.h < (pc.short_room_h or 24)
-  if not (short_room and G.HUD and not G.HUD.REMOVED and G.HUD.T and G.jokers) then return pc.jokers_y end
-  local shelf_top = G.HUD.T.y + G.HUD.T.h + 0.45
-  return math.min(pc.jokers_y, shelf_top + G.jokers.T.h + 0.6)
 end
 
 --The round's end, blind select and shop panels hang off the hand. A style
@@ -1186,19 +1300,15 @@ function portrait_shop_offset()
   return y
 end
 
---Blind select's place: bottom-aligned in the hand, its top kept under the
---joker shelf so Select stays tappable, and, like the shop, its bottom on the
---screen (Japanese text, taller, took it 12 px past a tablet's edge).
+--Blind select's place: its top a little under the joker shelf, so Select stays
+--tappable, and, like the shop, its bottom on the screen (Japanese text, taller,
+--took it 12 px past a tablet's edge). It is bottom-aligned in the hand.
 function portrait_blind_select_offset()
   local box = G.blind_select
-  local y = 0.8 - (G.hand.T.y - PORTRAIT_CONFIG.jokers_y) + box.T.h
-  local floor_y = portrait_shelf_floor()
-  if floor_y then
-    y = math.max(y, floor_y - (G.hand.T.y + G.hand.T.h) + box.T.h)
-    local fits = portrait_screen_bottom() - (G.hand.T.y + G.hand.T.h)
-    y = math.min(y, math.max(fits, floor_y - 0.25 - (G.hand.T.y + G.hand.T.h) + box.T.h))
-  end
-  return y
+  local hand_bottom = G.hand.T.y + G.hand.T.h
+  local under_shelf = portrait_shelf_floor() - hand_bottom + box.T.h
+  local fits = portrait_screen_bottom() - hand_bottom
+  return math.min(under_shelf + 0.3, math.max(fits, under_shelf - 0.25))
 end
 
 --How tall a blind's column may be. Its background runs down off the bottom of the
@@ -1245,20 +1355,28 @@ function portrait_reflow_panels()
   end
 end
 
---Tags stack up from the corner under the joker shelf. Past the room left
---under the HUD (a short tablet room fits about seven) the rest go down from
---the first tag instead, so no tag ever sits on the HUD. Re-run whenever a tag
---comes or goes and when the shelves move.
+--A tag of the round, larger than the game's own 0.8 on a phone held upright.
+function portrait_tag_size()
+  return G.F_PORTRAIT and 1.05 or 0.8
+end
+
+--Tags stack up from the corner under the joker shelf, on the side of the hand the phone
+--is held in. Past the room left under the HUD (a short tablet room fits about seven) the
+--rest go down from the first tag instead, so no tag ever sits on the HUD. Re-run whenever
+--a tag comes or goes and when the shelves move.
 function portrait_arrange_tags()
   if not (G.F_PORTRAIT and G.HUD_tags and G.HUD_tags[1] and G.jokers and G.jokers.T) then return end
-  local align, offset = get_portrait_first_tag_align()
+  local left = G.SETTINGS.play_main_hand == 1
+  local x0, W = portrait_frame()
   local tag_h = G.HUD_tags[1].T.h > 0 and G.HUD_tags[1].T.h or 0.9
   local first_top = G.jokers.T.y + G.jokers.T.h
   local limit = (G.HUD and not G.HUD.REMOVED and G.HUD.T) and (G.HUD.T.y + G.HUD.T.h + 0.1) or 0
   local up = math.max(1, math.floor((first_top + tag_h - limit) / tag_h))
   for k, box in ipairs(G.HUD_tags) do
     if k == 1 then
-      box:set_alignment({type = align, offset = {x = offset.x, y = offset.y}, major = G.jokers, xy_bond = 'Weak'})
+      -- Outside the shelf's corner, as far as the edge of the screen.
+      local out = left and G.jokers.T.x - x0 or x0 + W - G.jokers.T.x - G.jokers.T.w
+      box:set_alignment({type = left and 'bl' or 'br', offset = {x = (left and 1 or -1) * (box.T.w - out), y = 0}, major = G.jokers, xy_bond = 'Weak'})
     elseif k <= up then
       box:set_alignment({type = 'tm', offset = {x = 0, y = 0}, major = G.HUD_tags[k - 1], xy_bond = 'Weak'})
     else

@@ -1,0 +1,28 @@
+-- A run goes on from its save, also when New Run was opened in it: the deck looked at there was
+-- saved as a word, and with Steamodded Continue closed the game.
+wait_title()
+unlock_all()
+G.FUNCS.start_run(nil, { stake = 1, seed = 'BPMTEST1' })
+select_blind()
+wait(2)
+local hand = #G.hand.cards
+G.FUNCS.options()
+settle_ui()
+G.FUNCS.setup_run({ config = {} })
+settle_ui()
+G.FUNCS.exit_overlay_menu()
+settle_ui()
+check(G.GAME.viewed_back ~= nil, 'New Run leaves the deck it showed behind')
+save_run()
+G.FILE_HANDLER.force = true
+wait(2)
+G.FUNCS.go_to_menu()
+wait_title()
+wait(1)
+local saved = get_compressed(G.SETTINGS.profile .. '/save.jkr')
+G.FUNCS.start_run(nil, { savetext = STR_UNPACK(saved) })
+wait_state('SELECTING_HAND', 40)
+wait(2)
+check(#G.hand.cards == hand, 'the run goes on with its ' .. hand .. ' cards in hand: ' .. #G.hand.cards)
+screen_check('continued')
+done()
