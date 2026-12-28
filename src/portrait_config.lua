@@ -204,8 +204,9 @@ function get_portrait_scale(w, h)
         s = 0.70
     else
         -- A foldable opened is nearly square: at a tablet's size the room came out
-        -- too short, and the blinds and the shop ran off the bottom.
-        s = math.max(0.80, 1.15/aspect)
+        -- too short, and the blinds and the shop ran off the bottom. This makes it 24.5
+        -- tiles high, whatever its shape; the sides have width to spare.
+        s = 1.225/aspect
     end
     -- Swipe Only mode: no Play/Discard buttons, so scale the whole UI up to
     -- fill the freed space (smaller divisor = bigger UI). Reads the session-
