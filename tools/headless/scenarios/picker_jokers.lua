@@ -1,7 +1,7 @@
 -- The same buttons for a row of many jokers, which Cryptid and negative ones make: a tap somewhere on
 -- it, then the arrows to the joker wanted, moved along the row, put back and sold, in a round and in
 -- the shop, in every layout.
-wait_title()
+wait_title(180) -- Cryptid is long about its start
 unlock_all()
 G.SETTINGS.portrait_layout = 1
 G.SETTINGS.portrait_picker = true
@@ -64,7 +64,7 @@ local beside = not G.F_PORTRAIT and love.graphics.getWidth() / love.graphics.get
 check(find({ id = 'portrait_pick' }).UIBox.config.major ~= G.jokers, 'four jokers need no buttons')
 G.jokers:unhighlight_all()
 add(5, COUNT, true)
-wait(2)
+wait(5)
 
 local function row(where)
     touch(G.jokers.cards[8])

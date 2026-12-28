@@ -36,7 +36,6 @@ local EN_K = 1 -- see fit_label_scale
 local T, B = 1, L_BASE
 local DOCK_H = 1.46 -- the hand's name over its chips x mult
 local DOCK_COMPACT_H = 1.2 -- the same, no taller than the tiles (a short room)
-local PREVIEW_H = 0.87 -- x T; Classic's hand preview
 local DOCK_GAP = 0.95 -- room for a selected card's lift between hand and score line
 
 --Labels are sized for the English font. A language whose font draws a
@@ -1201,13 +1200,11 @@ function portrait_place_areas()
   G.hand.T.x = x0
   G.hand.T.y = room_h - G.hand.T.h - pc.bottom_margin - get_hand_base_offset()
 
-  -- Above the hand: a selected card's lift, and Classic's hand preview or
-  -- One-Thumb's score line.
-  local layout, above_hand = portrait_layout(), DOCK_GAP
-  if layout == 'classic' then
-    above_hand = PREVIEW_H * T - pc.hand_preview.y_offset
-  elseif layout == 'one_thumb' then
-    above_hand = DOCK_GAP + ((G.HUD_dock and not G.HUD_dock.REMOVED and G.HUD_dock.T.h) or DOCK_H)
+  -- Above the hand: a selected card's lift, and One-Thumb's score line. Classic's hand
+  -- preview is gone once cards are played, and they may take its place.
+  local above_hand = DOCK_GAP
+  if portrait_layout() == 'one_thumb' then
+    above_hand = above_hand + ((G.HUD_dock and not G.HUD_dock.REMOVED and G.HUD_dock.T.h) or DOCK_H)
   end
   local stage_bottom = G.hand.T.y - above_hand - 0.15
   local hud_bottom = (G.HUD and not G.HUD.REMOVED and G.HUD.T) and (G.HUD.T.y + G.HUD.T.h) or 4

@@ -724,7 +724,8 @@ function api.card_buttons_check(tag)
                     if kind ~= 'use_button' and not for_sale then issue_once(what .. ' is left from the shop') end
                     if kind == 'use_button' and not card.highlighted then issue_once(what .. ' is left from being chosen') end
                     local r = {x = box.T.x, y = box.T.y, w = box.T.w, h = box.T.h}
-                    if card.highlighted and kind ~= 'price' and area.states.visible ~= false and math.abs(card.VT.y - card.T.y) < 0.05 then
+                    -- Dragged, it has the strips instead of them.
+                    if card.highlighted and kind ~= 'price' and not card.states.drag.is and math.abs(card.VT.y - card.T.y) < 0.05 then
                         local x, y = r.x + G.ROOM.T.x, r.y + G.ROOM.T.y
                         if x < -0.02 or y < -0.02 or x + r.w > w + 0.02 or y + r.h > h + 0.02 then issue_once(what .. ' runs off the screen') end
                         for other, q in pairs(up) do
