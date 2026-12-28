@@ -736,7 +736,8 @@ function api.text_audit(tag)
         local label = audit_cut(t.s)
         local off = math.max(screen.x - r.x, r.x + r.w - screen.x - screen.w, screen.y - r.y, r.y + r.h - screen.y - screen.h)
         local parked = depth_x(r, screen) <= 0 or depth_y(r, screen) <= 0
-        if off > 0.02 and not parked then
+        -- A box can wait outside the screen for its turn, a bubble never does.
+        if off > 0.02 and (not parked or t.kind == 'POPUP') then
             audit_note('offscreen', tag, label, string.format('%.0fpx', off * s))
         end
         if r.h * s < UI_TEXT_MIN_PX then

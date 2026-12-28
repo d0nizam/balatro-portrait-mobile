@@ -1,7 +1,8 @@
---Readabletro by bladeSk, a clearer font and sharper pictures, turned on and off
---in the game (Settings > Accessibility). portrait_readable.zip holds its files
---under the names of those they stand in for. While it is on, the zip lies in
---front of the game's own files: whatever loads one, a mod too, gets the clear one.
+--Readabletro by bladeSk, a smooth font and smooth pictures (jokers, cards, blinds,
+--tags, chips), turned on and off in the game (Settings > Accessibility).
+--portrait_readable.zip holds its files under the names of those they stand in for.
+--While it is on, the zip lies in front of the game's own files, which stay as they
+--are: whatever loads one, a mod too, gets the smooth one.
 
 local PACK = 'portrait_readable.zip'
 local mounted = false
@@ -72,9 +73,29 @@ function Game:main_menu(...)
   return main_menu(self, ...)
 end
 
+--The game's own sheets, then those of mods, which lie over them. Both are asked for:
+--Malverk takes the first out of the second. The old ones leave the memory at once.
+local function reload_pictures()
+  G:set_render_settings()
+  if SMODS then SMODS.injectObjects(SMODS.Atlas) end
+  collectgarbage()
+end
+
+--Its pictures are 2x, and with Pixel Art Smoothing off the game reads its 1x: only the
+--font would change. So it turns that on, and off again with itself.
+local function smoothing_for(on)
+  local S, graphics = G.SETTINGS, G.SETTINGS.GRAPHICS
+  if on and graphics.texture_scaling == 1 then
+    graphics.texture_scaling, S.readabletro_smoothed = 2, true
+  elseif not on and S.readabletro_smoothed then
+    graphics.texture_scaling, S.readabletro_smoothed = 1, nil
+  end
+end
+
 --Everything on the screen was drawn with the old font and pictures.
 G.FUNCS.portrait_readable_changed = function(on)
   mount(on)
+  smoothing_for(on)
   for _, font in ipairs(G.FONTS) do
     if font.file == 'resources/fonts/m6x11plus.ttf' then font.FONT = love.graphics.newFont(font.file, font.render_scale) end
   end
@@ -82,7 +103,7 @@ G.FUNCS.portrait_readable_changed = function(on)
   for _, name in ipairs({'background', 'splash'}) do
     G.SHADERS[name] = love.graphics.newShader('resources/shaders/' .. name .. '.fs')
   end
-  G:set_render_settings()
+  reload_pictures()
   for _, node in pairs(G.MOVEABLES) do
     if node.is and node:is(DynaText) then
       portrait_rescale_text(node, node.scale)

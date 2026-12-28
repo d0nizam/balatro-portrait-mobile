@@ -57,7 +57,8 @@ each through a hand, Cash Out and the shop, then switched live), `stress`
 boss, money in the billions and a naneinf score, through to the shop; with
 `--lang` it covers the longest labels and other fonts).
 `drag` buys, uses and sells by dragging, `fingers` plays with a second finger
-or a palm on the screen, `readable` turns Readabletro on and off in the game, and
+or a palm on the screen, `readable` turns Readabletro on and off in the game and
+compares the pictures, `blind_bubble` opens the bubble of each blind in each layout, and
 `shop_cards` saves and continues in the shop.
 
 Devices: `phone`, `narrow`, `tall`, `tablet` run the Android code paths;

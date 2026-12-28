@@ -17,7 +17,8 @@ All notable changes to Balatro Portrait Mobile.
   Settings → Game → Buy, Use and Sell. The strips are read off the buttons a card has, so those of
   mods have one too.
 - **Readabletro is a switch in the game** (Accessibility). The launchers' option says how the game
-  starts. Its font now has the size of the game's own: it left a third more room over the letters,
+  starts. On, it brings its smooth jokers, cards, packs, blinds, tags and chips along with its font;
+  off, all of them are the game's own again. The pictures of mods stay over both. Its font now has the size of the game's own: it left a third more room over the letters,
   and everything was shrunk to make up for it. The CRT effect's option works the same way with
   the slider in Graphics, and now also with Steamodded.
 - **The shop is as large as the screen allows**, its sign too, and in Focus it has the words

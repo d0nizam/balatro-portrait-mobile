@@ -1,13 +1,51 @@
--- Readabletro switched on and off in Settings > Accessibility, on the title and in a run.
+-- Readabletro switched on and off in Settings > Accessibility, on the title and in a run:
+-- its font, its pictures (which mods can draw over) and the game's own after it.
 wait_title()
 unlock_all()
 G.SETTINGS.portrait_layout = tonumber(os.getenv('BPM_HL_LAYOUT') or 2)
 local function font_line()
     return G.LANGUAGES['en-us'].font.FONT:getHeight()
 end
+-- What a sheet looks like, in one number.
+local function sheet(atlas)
+    local image = atlas.image
+    local w, h = image:getPixelDimensions()
+    local canvas = love.graphics.newCanvas(w, h, { dpiscale = 1 })
+    love.graphics.push('all')
+    love.graphics.reset()
+    love.graphics.setCanvas(canvas)
+    love.graphics.draw(image, 0, 0, 0, w / image:getWidth(), h / image:getHeight())
+    love.graphics.pop()
+    local sum = love.data.hash('md5', canvas:newImageData():getString())
+    canvas:release()
+    return sum
+end
+local function sheets()
+    local out = {}
+    for _, name in ipairs({ 'Joker', 'Tarot', 'Voucher', 'Booster', 'centers', 'cards_1', 'tags', 'chips' }) do
+        out[name] = sheet(G.ASSET_ATLAS[name])
+    end
+    out.blind_chips = sheet(G.ANIMATION_ATLAS.blind_chips)
+    return out
+end
+local function check_sheets(before, same, when)
+    for name, now in pairs(sheets()) do
+        check((now == before[name]) == same, name .. (same and ' is as before ' or ' is another one ') .. when)
+    end
+    local old = 0
+    for _, sprite in pairs(G.I.SPRITE) do
+        local atlases = sprite:is(AnimatedSprite) and G.ANIMATION_ATLAS or G.ASSET_ATLAS
+        local atlas = atlases[sprite.atlas.name]
+        if atlas and atlas.image ~= sprite.atlas.image then
+            old = old + 1
+        end
+    end
+    check(old == 0, 'no picture on the screen is from an old sheet ' .. when .. ': ' .. old)
+    check(not SMODS or G.ASSET_ATLAS.mod_tags ~= nil, "mods' sheets are there " .. when)
+end
 check(love.filesystem.getInfo('portrait_readable.zip') ~= nil, 'the zip is there')
 check(not G.SETTINGS.readabletro, 'off to start with')
-local pixel = font_line()
+local pixel, pictures = font_line(), sheets()
 G.FUNCS.settings()
 settle_ui()
 local _, tabs = find({ button = 'change_tab' })
@@ -41,6 +79,7 @@ wait(1)
 settle_ui()
 check(G.SETTINGS.readabletro == true, 'a tap turns it on')
 check(font_line() ~= pixel, 'the font changed: ' .. pixel .. ' -> ' .. font_line())
+check_sheets(pictures, false, 'with Readabletro')
 screen_check('access_clear')
 G.FUNCS.exit_overlay_menu()
 settle_ui()
@@ -73,6 +112,7 @@ tap_node(toggle())
 wait(1)
 settle_ui()
 check(not G.SETTINGS.readabletro and font_line() == pixel, 'off again in a run, with the pixel font back')
+check_sheets(pictures, true, 'after it')
 G.FUNCS.exit_overlay_menu()
 settle_ui()
 wait(1)
