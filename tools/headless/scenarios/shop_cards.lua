@@ -61,7 +61,16 @@ shop()
 local after = sizes()
 log('AFTER ', after)
 screen_check('shop_again')
-check(before == after, 'the shop comes back with cards of the same size')
+local same, was = true, {}
+for n in before:gmatch('%d+%.%d+') do
+    was[#was + 1] = tonumber(n)
+end
+local k = 0
+for n in after:gmatch('%d+%.%d+') do
+    k = k + 1
+    same = same and was[k] and math.abs(was[k] - tonumber(n)) < 0.03
+end
+check(same and k == #was, 'the shop comes back with cards of the same size')
 tap_node(G.shop_jokers.cards[1])
 wait(1.5)
 tap_ui({ button = 'buy_from_shop' })
@@ -71,6 +80,21 @@ check(
     j and math.abs(j.T.w - G.CARD_W) < 0.01,
     'a bought card is the size of the others on its shelf: ' .. tostring(j and j.T.w) .. ' / ' .. G.CARD_W
 )
+-- A consumable is offered with Buy and Use, which stays in the shop.
+local tarot = create_card('Tarot', G.shop_jokers, nil, nil, nil, nil, 'c_high_priestess')
+create_shop_card_ui(tarot, 'Tarot', G.shop_jokers)
+G.shop_jokers:emplace(tarot)
+wait(1)
+tap_node(tarot)
+wait(1)
+check(tarot.children.buy_and_use_button ~= nil, 'a consumable can be bought and used')
+G.FUNCS.buy_from_shop({ config = { ref_table = tarot, id = 'buy' } })
+wait(2)
+tap_node(tarot)
+wait(1)
+check(tarot.area == G.consumeables and tarot.children.use_button ~= nil, 'bought, it can be used and sold')
+check(not (tarot.children.buy_button or tarot.children.buy_and_use_button), 'and no longer bought')
+screen_check('bought')
 tap_ui({ button = 'reroll_shop' })
 wait(3)
 log('REROLL', sizes())

@@ -293,7 +293,15 @@
      if G.CONTROLLER.GAMEPAD.object and G.F_RUMBLE then G.CONTROLLER.GAMEPAD.object:setVibration(G.CURR_VIBRATION*0.4*G.F_RUMBLE, G.CURR_VIBRATION*0.4*G.F_RUMBLE) end
  end
  
-@@ -2201,7 +2311,23 @@
+@@ -1784,6 +1894,7 @@
+             definition = create_UIBox_notify_alert(_achievement, _type),
+             config = {align='cr', offset = {x=20,y=0},major = G.ROOM_ATTACH, bond = 'Weak'}
+         }
++        portrait_size_notice(G.achievement_notification)
+         return true
+       end
+     }), 'achievement')
+@@ -2201,7 +2312,23 @@
      local row_dollars_chips = G.HUD:get_UIE_by_ID('row_dollars_chips')
      local align = args.align or "tm"
      local step = args.step or 1
@@ -318,7 +326,7 @@
      local pos = args.pos or {x=attach.major.T.x + attach.major.T.w/2, y=attach.major.T.y + attach.major.T.h/2}
      local button = args.button or {button = localize('b_next'), func = 'tut_next'}
      args.highlight = args.highlight or {}
-@@ -2233,7 +2359,16 @@
+@@ -2233,7 +2360,16 @@
                      args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.content
                  end
                  if args.button_listen then G.OVERLAY_TUTORIAL.button_listen = args.button_listen end

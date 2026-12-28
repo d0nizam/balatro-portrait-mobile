@@ -13,9 +13,23 @@ All notable changes to Balatro Portrait Mobile.
   as its page has room. A text too long for its place goes on in a second line instead of being
   shrunk into it. Languages whose letters are smaller than the English ones (Bulgarian, Russian)
   get them as large, and the name of a poker hand is no longer half as large in them.
+  What the game shrinks into a narrow place after that is no exception: the place gets as wide as its
+  words, as far as its page has room. A boss's rule goes on in up to three lines and its name in
+  two, and the two lines of a button have one size.
+- **The blinds grow in landscape too.** Their columns run on under the screen, so there never seemed
+  to be room, and "Score at least" was a millimetre high.
 - **Buy, use and sell by dragging** a card to a strip, beside the buttons or instead of them:
   Settings → Game → Buy, Use and Sell. The strips are read off the buttons a card has, so those of
   mods have one too.
+- **Card Buttons** (Accessibility, off at first): a card to the left, a card to the right, choose it
+  or put it back, and move it, when the arrows carry it along. Upright they are at the bottom of the
+  screen, under the thumb, and in landscape in the empty strip to the right of the table. An arrow
+  held goes on by itself. With a large hand a card shows only a strip of its edge, too narrow for a
+  finger; the one the buttons are on is whole, over the others, in a frame. With many jokers or
+  consumables a tap somewhere on the row brings them for it, in the shop too.
+- **Steamodded's New Run is made for a finger.** Its stakes were chips a fingertip wide, eight in a
+  row across a box for thirty-two: now they are as large as their number allows. Its buttons are as
+  wide as their words, and the two lines of a name or a button have one size.
 - **Readabletro is a switch in the game** (Accessibility). The launchers' option says how the game
   starts. On, it brings its smooth jokers, cards, packs, blinds, tags and chips along with its font;
   off, all of them are the game's own again. The pictures of mods stay over both. Its font now has the size of the game's own: it left a third more room over the letters,
@@ -34,7 +48,10 @@ All notable changes to Balatro Portrait Mobile.
 - **Classic is as wide as the screen and as even as the other two layouts.** Its score panel left a
   strip on both sides and had boxes of every size, and Run Info and Options touched the deck. Now
   the blind and the round's score share its width, the counts have a row of their own, and the
-  two buttons one below it, in any of the six places the setting offers.
+  two buttons one below it, in any of the six places the setting offers. The poker hand has a line of
+  its own, with its level under it, and what is written over the cards grows with the panel's size.
+- **Hands, Discards and the other counts are as wide as their word**, on one line where it fits, and
+  their numbers stay level where one of them needs two. In landscape Discards takes from Hands.
 - **Continue no longer crashes** after New Run was opened during a run, with Steamodded: the game
   saved the deck that was being looked at with the run. Runs saved that way open again.
 - **A foldable can be opened and closed at any time.** The table, the shop, the blinds and an open menu
@@ -65,6 +82,11 @@ All notable changes to Balatro Portrait Mobile.
   app for good. On Android the game had no such button, because leaving that way broke the
   next start.
 - The Patreon button is gone from Options.
+- The Continue page says the round, the ante, the money and the best hand twice as large, and its deck
+  comes in with the page, not ahead of it.
+- A consumable bought in the shop no longer keeps "Buy and Use" over its Sell and Use.
+- The shop's sign is made again when the layout is changed in the shop. Focus's wide one stayed
+  in the narrower place of the other two, and in Bulgarian it ran off the screen.
 - **The app has a package name of its own**, `com.d0nizam.balatro`, no longer the one of the project
   this is a fork of. To Android that is another app: it installs beside the one you have, and with
   access to all files finds the saves and mods in `Documents/Balatro` by itself.

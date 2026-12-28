@@ -43,6 +43,15 @@
          GAMESPEED = 1,
          paused = false,
          SOUND = {
+@@ -270,7 +290,7 @@
+     self.TILESCALE = 3.65
+     self.TILE_W = 20
+     self.TILE_H = 11.5
+-    self.DRAW_HASH_BUFF = 2
++    self.DRAW_HASH_BUFF = self.F_MOBILE_UI and 8 or 2 -- how far beside the table a touch is seen: to the edge of a phone
+     self.CARD_W = 2.4*35/41
+     self.CARD_H = 2.4*47/41
+     self.HIGHLIGHT_H = 0.2*self.CARD_H
 @@ -520,3 +540,152 @@
  end
  

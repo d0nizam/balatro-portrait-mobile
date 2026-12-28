@@ -629,6 +629,9 @@ end
 report.audit = {}
 local audit_seen = {}
 local UI_TEXT_MIN_PX = 5.5
+-- A line lower than this, of the short side of the screen, is under a millimetre and a half on a
+-- phone. As it is drawn: the game shrinks what does not fit its place after the size is set.
+local SMALL = 0.0205
 
 -- A cut that keeps the report valid UTF-8.
 local function audit_cut(s)
@@ -664,7 +667,8 @@ local function audit_collect(box, kind, out, nested)
         if node.UIT == G.UIT.T then
             local s = c.text or (c.ref_table and c.ref_value and tostring(c.ref_table[c.ref_value] or '')) or ''
             if type(s) == 'string' and s:find('%S') and r.w > 0.01 then
-                out.texts[#out.texts + 1] = {r = r, s = s, chain = chain, box = box, kind = kind}
+                out.texts[#out.texts + 1] = {r = r, s = s, chain = chain, box = box, kind = kind,
+                    lines = select(2, s:gsub('\n', '')) + 1, vert = c.vert}
             end
         elseif node.UIT == G.UIT.O and c.object then
             local o = c.object
@@ -693,8 +697,64 @@ local function audit_collect(box, kind, out, nested)
     walk(box.UIRoot, {})
 end
 
+-- The buttons a card has are those of the place it is in, the ones that show lie on the screen
+-- and none over another.
+local BUTTONS = {'buy_button', 'buy_and_use_button', 'use_button', 'price'}
+local function issue_once(msg)
+    if issue_seen[msg] then return end
+    issue_seen[msg] = true
+    report.issues[#report.issues + 1] = msg
+    log('issue -', msg)
+end
+function api.card_buttons_check(tag)
+    if G.STAGE ~= G.STAGES.RUN then return end
+    local s = unit_px()
+    local w, h = love.graphics.getWidth() / s, love.graphics.getHeight() / s
+    for _, name in ipairs({'jokers', 'consumeables', 'hand', 'deck', 'shop_jokers', 'shop_vouchers', 'shop_booster', 'pack_cards'}) do
+        local area = G[name]
+        -- The shop waits under the screen while a pack is open.
+        local there = area and not area.REMOVED and area.T and area.T.y + G.ROOM.T.y < h - 0.5
+        for _, card in ipairs(there and area.cards or {}) do
+            local for_sale = area.config.type == 'shop'
+            local up = {}
+            for _, kind in ipairs(BUTTONS) do
+                local box = card.children[kind]
+                if box and not box.REMOVED then
+                    local what = string.format('%s: %s of %s in %s', tag or '?', kind, tostring(card.config.center and card.config.center.key), name)
+                    if kind ~= 'use_button' and not for_sale then issue_once(what .. ' is left from the shop') end
+                    if kind == 'use_button' and not card.highlighted then issue_once(what .. ' is left from being chosen') end
+                    local r = {x = box.T.x, y = box.T.y, w = box.T.w, h = box.T.h}
+                    if card.highlighted and kind ~= 'price' and area.states.visible ~= false and math.abs(card.VT.y - card.T.y) < 0.05 then
+                        local x, y = r.x + G.ROOM.T.x, r.y + G.ROOM.T.y
+                        if x < -0.02 or y < -0.02 or x + r.w > w + 0.02 or y + r.h > h + 0.02 then issue_once(what .. ' runs off the screen') end
+                        for other, q in pairs(up) do
+                            if depth_x(r, q) > 0.1 and depth_y(r, q) > 0.1 then issue_once(what .. ' lies over ' .. other) end
+                        end
+                        up[kind] = r
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- For the end of a scenario that goes through everything: nothing too small to read on a phone,
+-- but for the Credits, the version in the corner, the dollars of a long row, and the longest name of
+-- a boss in Focus's one line, which was large on the page before.
+function api.small_text_check()
+    local small = {}
+    for _, note in ipairs(report.audit) do
+        if note.kind == 'small' and not (note.tag:find('credits') or note.text:find('%-FULL') or note.text:find('Steamodded') or note.text:find('^%$+$')
+            or note.tag:find('^focus_hud_bl_final')) then
+            small[#small + 1] = string.format('%s "%s" %s', note.tag, note.text:gsub('\n', ' '), note.detail)
+        end
+    end
+    api.check(#small == 0, #small .. ' texts too small to read' .. (small[1] and ': ' .. table.concat(small, ', ', 1, math.min(#small, 12)) or ''))
+end
+
 function api.text_audit(tag)
     if not (G and G.I and G.ROOM and G.ROOM.T) then return end
+    api.card_buttons_check(tag)
     local s = unit_px()
     local screen = {x = -G.ROOM.T.x, y = -G.ROOM.T.y, w = love.graphics.getWidth() / s, h = love.graphics.getHeight() / s}
     local out, nested = {texts = {}, panels = {}}, {}
@@ -749,6 +809,10 @@ function api.text_audit(tag)
         end
         if r.h * s < UI_TEXT_MIN_PX then
             audit_note('tiny', tag, label, string.format('%.1fpx', r.h * s))
+        end
+        local line = r.h * s / (t.lines or 1) / math.min(love.graphics.getDimensions())
+        if G.F_MOBILE_UI and not (t.vert or parked) and r.h * s >= UI_TEXT_MIN_PX and line < SMALL then
+            audit_note('small', tag, label, string.format('%.1f%%', line * 100))
         end
         local own = t.chain[#t.chain]
         if own and not parked then

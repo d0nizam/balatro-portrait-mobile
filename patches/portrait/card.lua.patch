@@ -19,7 +19,7 @@
      end
  end
  
-@@ -4277,30 +4285,86 @@
+@@ -4277,30 +4285,88 @@
          local popup_direction = (self.children.buy_button or (self.area and self.area.config.view_deck) or (self.area and self.area.config.type == 'shop')) and 'cl' or 
                                  (self.T.y < G.CARD_H*0.8) and 'bm' or
                                  'tm'
@@ -105,42 +105,28 @@
 +
 +--Steamodded puts its own Card:align_h_popup in place of the game's and hangs the
 +--description beside the card, over the button on that side. Upright the place stays
-+--above or below it, with what mods loaded after Steamodded make of that.
++--above or below it, with what mods loaded after Steamodded make of that. One below
++--its joker starts under the buttons that choose cards.
 +local above_or_below = Card.align_h_popup
 +function portrait_keep_descriptions()
 +  local theirs = Card.align_h_popup
-+  if theirs == above_or_below then return end
 +  function Card:align_h_popup()
-+    return (G.F_PORTRAIT and above_or_below or theirs)(self)
++    local place = (G.F_PORTRAIT and above_or_below or theirs)(self)
++    if place.type == 'bm' then place.offset.y = math.max(place.offset.y, portrait_picker_clear(self)) end
++    return place
 +  end
  end
  
  function Card:hover()
-@@ -4382,6 +4446,23 @@
+@@ -4382,6 +4448,7 @@
              self.tilt_var.my = ((0.5 + 0.5*self.ambient_tilt*math.sin(tilt_angle))*self.VT.h+self.VT.y+G.ROOM.T.y)*G.TILESIZE*G.TILESCALE
              self.tilt_var.amt = self.ambient_tilt*(0.5+math.cos(tilt_angle))*tilt_factor
          end
 +
-+        -- Portrait/touch fix: clamp the virtual cursor that drives the 3D tilt
-+        -- shader to within one card extent of the card's own centre. On desktop the
-+        -- cursor already sits on the hovered card so this is a no-op, but on touch the
-+        -- stale/far cursor_position (or a TILESCALE change during a canvas refresh)
-+        -- could push the tilt distance huge and shear the card into a warped
-+        -- parallelogram. Bounding the distance keeps the tilt subtle and warp-proof.
-+        if G.TILESCALE and G.TILESIZE and G.ROOM and self.VT then
-+            local px = G.TILESIZE*G.TILESCALE
-+            local center_x = (self.VT.x + 0.5*self.VT.w + G.ROOM.T.x)*px
-+            local center_y = (self.VT.y + 0.5*self.VT.h + G.ROOM.T.y)*px
-+            local max_dx = math.max(self.VT.w, 0.1)*px
-+            local max_dy = math.max(self.VT.h, 0.1)*px
-+            self.tilt_var.mx = math.max(center_x - max_dx, math.min(center_x + max_dx, self.tilt_var.mx))
-+            self.tilt_var.my = math.max(center_y - max_dy, math.min(center_y + max_dy, self.tilt_var.my))
-+        end
-+
          --Any particles
          if self.children.particles then self.children.particles:draw() end
  
-@@ -4398,7 +4479,12 @@
+@@ -4398,7 +4465,12 @@
                  self.children.buy_button.states.visible = false
              end
          end
@@ -154,7 +140,7 @@
  
          if self.vortex then
              if self.facing == 'back' then 
-@@ -4564,10 +4650,17 @@
+@@ -4564,10 +4636,17 @@
              if k ~= 'focused_ui' and k ~= "front" and k ~= "back" and k ~= "soul_parts" and k ~= "center" and k ~= 'floating_sprite' and k~= "shadow" and k~= "use_button" and k ~= 'buy_button' and k ~= 'buy_and_use_button' and k~= "debuff" and k ~= 'price' and k~= 'particles' and k ~= 'h_popup' then v:draw() end
          end
  
@@ -173,7 +159,7 @@
          add_to_drawhash(self)
          self:draw_boundingrect()
      end
-@@ -4581,19 +4674,36 @@
+@@ -4581,19 +4660,36 @@
  
  function Card:highlight(is_higlighted)
      self.highlighted = is_higlighted

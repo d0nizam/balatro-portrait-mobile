@@ -468,7 +468,16 @@
      set_main_menu_UI()
    end
  
-@@ -2629,10 +2849,14 @@
+@@ -2420,6 +2640,8 @@
+           c1.children.price = nil
+           if c1.children.buy_button then c1.children.buy_button:remove() end
+           c1.children.buy_button = nil
++          if c1.children.buy_and_use_button then c1.children.buy_and_use_button:remove() end
++          c1.children.buy_and_use_button = nil
+           remove_nils(c1.children)
+           if c1.ability.set == 'Default' or c1.ability.set == 'Enhanced' then
+             inc_career_stat('c_playing_cards_bought', 1)
+@@ -2629,10 +2851,14 @@
    end
  
    G.FUNCS.blind_choice_handler = function(e)
@@ -486,7 +495,7 @@
  
            local _blind_choice = G.blind_select_opts[string.lower(e.config.id)]
            local _top_button = e.UIBox:get_UIE_by_ID('select_blind_button')
-@@ -2649,7 +2873,11 @@
+@@ -2649,7 +2875,11 @@
              _border.parent.config.outline_colour = G.C.UI.TRANSPARENT_DARK
              _border.config.outline_colour = _border.config.outline and _border.config.outline_colour or get_blind_main_colour(e.config.id)
              _border.config.outline = 1.5
@@ -499,7 +508,7 @@
              if _tag and _tag_container then 
                _tag_container.children[2].config.draw_after = false
                _tag_container.children[2].config.colour = G.C.BLACK
-@@ -2678,16 +2906,23 @@
+@@ -2678,16 +2908,23 @@
              _border.parent.config.outline_colour = nil
              _border.config.outline_colour = nil
              _border.config.outline = nil
@@ -530,7 +539,7 @@
                  _blind_choice.children.alert = UIBox{
                    definition = create_UIBox_card_alert({text_rot = -0.35, no_bg = true,text = localize('k_skipped_cap'), bump_amount = 1, scale = 0.9, maxw = 3.4}),
                    config = {
-@@ -2720,9 +2955,11 @@
+@@ -2720,9 +2957,11 @@
      if (e.states.hover.is or e.parent.states.hover.is) and (e.created_on_pause == G.SETTINGS.paused) and
        not e.parent.children.alert then
          local _sprite = e.config.ref_table:get_uibox_table()
@@ -543,7 +552,7 @@
            major = e.parent,
            instance_type = 'POPUP'},
        }
-@@ -2730,6 +2967,7 @@
+@@ -2730,6 +2969,7 @@
        play_sound('paper1', math.random()*0.1 + 0.55, 0.42)
        play_sound('tarot2', math.random()*0.1 + 0.55, 0.09)
        e.parent.children.alert.states.collide.can = false
@@ -551,7 +560,7 @@
      elseif e.parent.children.alert and
      ((not e.states.collide.is and not e.parent.states.collide.is) or (e.created_on_pause ~= G.SETTINGS.paused)) then
        e.parent.children.alert:remove()
-@@ -2807,35 +3045,65 @@
+@@ -2807,35 +3047,67 @@
          trigger = 'immediate',
          func = function()
            play_sound('other1')
@@ -616,6 +625,8 @@
          par.config.object:recalculate()
          G.blind_select_opts.boss.parent = par
          G.blind_select_opts.boss.alignment.offset.y = 0
++        portrait_size_panel(G.blind_select) -- its words can need more room, or less
++        portrait_reflow_panels()
 +        if G.F_PORTRAIT then
 +            -- Force-snap to the row slot so it doesn't render at its initial T.
 +            G.blind_select_opts.boss:align_to_major()
@@ -624,7 +635,7 @@
          
          G.E_MANAGER:add_event(Event({blocking = false, trigger = 'after', delay = 0.5,func = function()
              G.CONTROLLER.locks.boss_reroll = nil
-@@ -3201,3 +3469,43 @@
+@@ -3201,3 +3473,43 @@
      end
    }))
  end

@@ -182,7 +182,7 @@
        {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
          {n=G.UIT.T, config={text = button, scale = 0.55, colour = G.C.UI.TEXT_LIGHT, focus_args = {button = 'x', orientation = 'bm'}, func = 'set_button_pip'}}
        }}
-@@ -664,51 +640,69 @@
+@@ -664,51 +640,70 @@
  end
    
  function G.UIDEF.shop()
@@ -225,6 +225,7 @@
 +    end
  
 -    local shop_sign = AnimatedSprite(0,0, 4.4, 2.2, G.ANIMATION_ATLAS['shop_sign'])
++    portrait_make_shop_sign = function() -- again when the layout or its size changes in the shop
 +    local shop_sign_w, shop_sign_h, shop_sign_panel_w, shop_sign_panel_h, shop_sign_text_scale = 4.4, 2.2, 4.72, 3.1, 0.5
 +    local words_beside, shop_sign_words, shop_sign_text_w = false, {localize('ph_improve_run')}
 +    if G.F_PORTRAIT then
@@ -271,7 +272,7 @@
            }},
          }},
        config = {
-@@ -725,66 +719,98 @@
+@@ -725,66 +720,100 @@
            return true
        end)
      }))
@@ -289,6 +290,8 @@
 -                              {n=G.UIT.T, config={text = localize('b_next_round_2'), scale = 0.4, colour = G.C.WHITE, shadow = true}}
 -                            }}   
 -                          }},              
++    end
++    portrait_make_shop_sign()
 +
 +    -- Upright the words have the whole width of the button, and one size.
 +    local function portrait_text_w(w) return G.F_PORTRAIT and 2.6 or w end
@@ -423,7 +426,7 @@
      return t
  end
    
-@@ -862,25 +888,31 @@
+@@ -862,25 +891,31 @@
                      {n=G.UIT.O, config={object = DynaText({string = {{prefix = localize('$'), ref_table = card, ref_value = 'cost'}}, colours = {G.C.MONEY},shadow = true, silent = true, bump = true, pop_in = 0, scale = 0.5})}},
                    }}
                }}
@@ -463,7 +466,7 @@
                  }},
                }} 
              }}
-@@ -928,66 +960,19 @@
+@@ -928,66 +963,19 @@
        }))
    end
  
@@ -538,7 +541,7 @@
      args.colour = copy_table(args.colour or G.C.WHITE)
      args.hold = (args.hold or 0) + 0.1*(G.SPEEDFACTOR)
      args.pos = args.pos or {x = 0, y = 0}
-@@ -1025,6 +1010,10 @@
+@@ -1025,6 +1013,10 @@
              config = args.uibox_config
            }
            args.AT.attention_text = true
@@ -549,7 +552,7 @@
  
            args.text = args.AT.UIRoot.children[1].config.object
            args.text:pulse(0.5)
-@@ -1087,22 +1076,29 @@
+@@ -1087,22 +1079,29 @@
        }))
    end
  
@@ -593,7 +596,7 @@
        n=G.UIT.ROOT, config = {align = "cm", minw = 1, minh = 0.3,padding = 0.15, r = 0.1, colour = G.C.CLEAR}, nodes={
            G.SETTINGS.play_button_pos == 1 and discard_button or play_button,
  
-@@ -1112,10 +1108,10 @@
+@@ -1112,10 +1111,10 @@
                  {n=G.UIT.T, config={text = localize('b_sort_hand'), scale = text_scale*0.8, colour = G.C.UI.TEXT_LIGHT}}
                }},
                {n=G.UIT.R, config={align = "cm", padding = 0.1}, nodes={
@@ -606,7 +609,7 @@
                    {n=G.UIT.T, config={text = localize('k_suit'), scale = text_scale*0.7, colour = G.C.UI.TEXT_LIGHT}}
                  }}
                }}
-@@ -1125,8 +1121,8 @@
+@@ -1125,8 +1124,8 @@
            G.SETTINGS.play_button_pos == 1 and play_button or discard_button,
          }
        }
@@ -617,7 +620,7 @@
  
    function desc_from_rows(desc_nodes, empty, maxw)
      local t = {}
-@@ -1165,7 +1161,9 @@
+@@ -1165,7 +1164,9 @@
          {n=G.UIT.T, config={text = v,colour = G.C.UI.TEXT_LIGHT, scale = 0.45, juice = true, shadow = true, lang = text_rows.lang}}
        }}
      end
@@ -628,7 +631,7 @@
    end
  
    function name_from_rows(name_nodes, background_colour)
-@@ -1297,9 +1295,11 @@
+@@ -1297,9 +1298,11 @@
            {n=G.UIT.T, config={ref_table = text[i].ref_table, ref_value = text[i].ref_value,colour = G.C.UI.TEXT_DARK, scale = 0.4}}}}
          table.insert(rows, r)
        else
@@ -643,7 +646,7 @@
        end
      end
      if tooltip.filler then 
-@@ -1312,24 +1312,51 @@
+@@ -1312,24 +1315,52 @@
    end
  
  function create_UIBox_HUD_blind()
@@ -651,6 +654,7 @@
 +    return create_UIBox_HUD_blind_vertical()
 +  end
    local scale = 0.4
++  local rule_scale = scale * (G.F_MOBILE_UI and 1.35 or 1) -- the boss's, a millimetre and a half high on a phone
    local stake_sprite = get_stake_sprite(G.GAME.stake or 1, 0.5)
 +  -- Plain-text mirror of G.GAME.blind.loc_debuff_lines. The two debuff rows are
 +  -- text nodes, and under Steamodded those lines are parsed tables rather than
@@ -672,6 +676,9 @@
        }},
        {n=G.UIT.R, config={align = "cm", minh = 2.74, r = 0.1,colour = G.C.DYN_UI.DARK}, nodes={
 -        {n=G.UIT.R, config={align = "cm", padding = 0.05}, nodes={
+-          {n=G.UIT.R, config={align = "cm", minh = 0.3, maxw = 4.2}, nodes={
+-            {n=G.UIT.T, config={ref_table = {val = ''}, ref_value = 'val', scale = scale*0.9, colour = G.C.UI.TEXT_LIGHT, func = 'HUD_blind_debuff_prefix'}},
+-            {n=G.UIT.T, config={ref_table = G.GAME.blind.loc_debuff_lines, ref_value = 1, scale = scale*0.9, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_1', func = 'HUD_blind_debuff'}}
 +        -- id = 'HUD_blind_debuff' so SMODS.juice_up_blind (utils.lua:256) can
 +        -- find this wrapper. SMODS's blind_ui.toml regex patch was supposed
 +        -- to add it but only matches the vanilla landscape structure (specific
@@ -680,9 +687,7 @@
 +        -- debuffed card scored. Adding the id here is a no-op for vanilla
 +        -- (nothing else queries this ID) and unblocks SMODS's juice path.
 +        {n=G.UIT.R, config={align = "cm", padding = 0.05, id = 'HUD_blind_debuff'}, nodes={
-           {n=G.UIT.R, config={align = "cm", minh = 0.3, maxw = 4.2}, nodes={
--            {n=G.UIT.T, config={ref_table = {val = ''}, ref_value = 'val', scale = scale*0.9, colour = G.C.UI.TEXT_LIGHT, func = 'HUD_blind_debuff_prefix'}},
--            {n=G.UIT.T, config={ref_table = G.GAME.blind.loc_debuff_lines, ref_value = 1, scale = scale*0.9, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_1', func = 'HUD_blind_debuff'}}
++          {n=G.UIT.R, config={align = "cm", minh = 0.3, maxw = G.F_MOBILE_UI and 4.5 or 4.2}, nodes={
 +            {n=G.UIT.T, config={ref_table = {val = ''}, ref_value = 'val', scale = scale, colour = G.C.UI.TEXT_LIGHT, func = 'HUD_blind_debuff_prefix'}},
 +            -- Note: func='HUD_blind_debuff' is intentionally NOT set here. It is
 +            -- attached after the UIBox is constructed (see game.lua start_run).
@@ -692,15 +697,16 @@
 +            -- G.HUD_blind == e.UIBox) crashes when run during init. Deferring
 +            -- the func attachment to post-construction sidesteps this for
 +            -- both vanilla and SMODS-modded runs.
-+            {n=G.UIT.T, config={ref_table = debuff_text, ref_value = 1, scale = scale, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_1'}}
++            {n=G.UIT.T, config={ref_table = debuff_text, ref_value = 1, scale = rule_scale, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_1'}}
            }},
-           {n=G.UIT.R, config={align = "cm", minh = 0.3, maxw = 4.2}, nodes={
+-          {n=G.UIT.R, config={align = "cm", minh = 0.3, maxw = 4.2}, nodes={
 -            {n=G.UIT.T, config={ref_table = G.GAME.blind.loc_debuff_lines, ref_value = 2, scale = scale*0.9, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_2', func = 'HUD_blind_debuff'}}
-+            {n=G.UIT.T, config={ref_table = debuff_text, ref_value = 2, scale = scale, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_2'}}
++          {n=G.UIT.R, config={align = "cm", minh = 0.3, maxw = G.F_MOBILE_UI and 4.5 or 4.2}, nodes={
++            {n=G.UIT.T, config={ref_table = debuff_text, ref_value = 2, scale = rule_scale, colour = G.C.UI.TEXT_LIGHT, id = 'HUD_blind_debuff_2'}}
            }},
          }},
          {n=G.UIT.R, config={align = "cm",padding = 0.15}, nodes={
-@@ -1341,11 +1368,11 @@
+@@ -1341,11 +1372,11 @@
              {n=G.UIT.R, config={align = "cm", minh = 0.6}, nodes={
                {n=G.UIT.O, config={w=0.5,h=0.5, colour = G.C.BLUE, object = stake_sprite, hover = true, can_collide = false}},
                {n=G.UIT.B, config={h=0.1,w=0.1}},
@@ -715,7 +721,7 @@
              }},
            }},
          }},
-@@ -1355,7 +1382,7 @@
+@@ -1355,7 +1386,7 @@
  
  function add_tag(_tag)
    G.HUD_tags = G.HUD_tags or {}
@@ -724,7 +730,7 @@
    G.HUD_tags[#G.HUD_tags+1] = UIBox{
        definition = {n=G.UIT.ROOT, config={align = "cm",padding = 0.05, colour = G.C.CLEAR}, nodes={
          tag_sprite_ui
-@@ -1365,6 +1392,7 @@
+@@ -1365,6 +1396,7 @@
          offset = G.HUD_tags[1] and {x=0,y=0} or {x=0.7,y=0},
          major = G.HUD_tags[1] and G.HUD_tags[#G.HUD_tags] or G.ROOM_ATTACH}
    }
@@ -732,7 +738,7 @@
    discover_card(G.P_TAGS[_tag.key])
  
    for i = 1, #G.GAME.tags do
-@@ -1425,11 +1453,8 @@
+@@ -1425,11 +1457,8 @@
                  {n=G.UIT.R, config={align = "cm", r = 0.1, minw = 1.2, colour = temp_col2}, nodes={
                    {n=G.UIT.O, config={object = DynaText({string = {{ref_table = G.GAME.round_resets, ref_value = 'ante'}}, colours = {G.C.IMPORTANT},shadow = true, font = G.LANGUAGES['en-us'].font, scale = 2*scale}),id = 'ante_UI_count'}},
                    {n=G.UIT.T, config={text = " ", scale = 0.3*scale}},
@@ -746,7 +752,7 @@
                  }},
                }},
                {n=G.UIT.C, config={minw = spacing},nodes={}},
-@@ -1438,7 +1463,7 @@
+@@ -1438,7 +1467,7 @@
                    {n=G.UIT.T, config={text = localize('k_round'), minh = 0.33, scale = 0.85*scale, colour = G.C.UI.TEXT_LIGHT, shadow = true}},
                  }},
                  {n=G.UIT.R, config={align = "cm", r = 0.1, minw = 1.2, colour = temp_col2, id = 'row_round_text'}, nodes={
@@ -755,7 +761,7 @@
                  }},
                }},
              }},            
-@@ -1449,12 +1474,12 @@
+@@ -1449,12 +1478,12 @@
              {n=G.UIT.C, config={align = "cm"}, nodes={
                {n=G.UIT.R, config={align = "cm", minh = 1.1}, nodes={
                  {n=G.UIT.O, config={id = 'hand_name', func = 'hand_text_UI_set',object = DynaText({string = {{ref_table = G.GAME.current_round.current_hand, ref_value = "handname_text"}}, colours = {G.C.UI.TEXT_LIGHT}, shadow = true, float = true, scale = scale*1.4})}},
@@ -770,7 +776,7 @@
                      {n=G.UIT.O, config={id = 'hand_chips', func = 'hand_chip_UI_set',object = DynaText({string = {{ref_table = G.GAME.current_round.current_hand, ref_value = "chip_text"}}, colours = {G.C.UI.TEXT_LIGHT}, font = G.LANGUAGES['en-us'].font, shadow = true, float = true, scale = scale*2.3})}},
                      {n=G.UIT.B, config={w=0.1,h=0.1}},
                  }},
-@@ -1462,7 +1487,7 @@
+@@ -1462,7 +1491,7 @@
                    {n=G.UIT.T, config={text = "X", lang = G.LANGUAGES['en-us'], scale = scale*2, colour = G.C.UI_MULT, shadow = true}},
                  }},
                  {n=G.UIT.C, config={align = "cl", minw = 2, minh=1, r = 0.1,colour = G.C.UI_MULT, id = 'hand_mult_area', emboss = 0.05}, nodes={
@@ -779,7 +785,7 @@
                    {n=G.UIT.B, config={w=0.1,h=0.1}},
                    {n=G.UIT.O, config={id = 'hand_mult', func = 'hand_mult_UI_set',object = DynaText({string = {{ref_table = G.GAME.current_round.current_hand, ref_value = "mult_text"}}, colours = {G.C.UI.TEXT_LIGHT}, font = G.LANGUAGES['en-us'].font, shadow = true, float = true, scale = scale*2.3})}},
                  }}
-@@ -1504,7 +1529,6 @@
+@@ -1504,7 +1533,6 @@
            }}
          }}
      }
@@ -787,34 +793,9 @@
      return {n=G.UIT.ROOT, config = {align = "cm", padding = 0.03, colour = G.C.UI.TRANSPARENT_DARK}, nodes={
        {n=G.UIT.R, config = {align = "cm", padding= 0.05, colour = G.C.DYN_UI.MAIN, r=0.1}, nodes={
          {n=G.UIT.R, config={align = "cm", colour = G.C.DYN_UI.BOSS_DARK, r=0.1, minh = 30, padding = 0.08}, nodes={
-@@ -1521,15 +1545,49 @@
-     }}
+@@ -1522,14 +1550,24 @@
  end
  
-+-- Portrait: small floating chip above the hand showing the currently selected
-+-- poker hand (name, level, chips X mult) so the eye stays in the thumb zone
-+-- instead of travelling to the HUD at the top of the screen on every tap.
-+function create_UIBox_hand_preview()
-+  local hp = PORTRAIT_CONFIG.hand_preview or {}
-+  local s = hp.scale or 0.55
-+  local ch = G.GAME.current_round.current_hand
-+  return {n=G.UIT.ROOT, config={align='cm', padding=0.02, colour=G.C.CLEAR, func='hand_preview_visibility', id='hand_preview_root'}, nodes={
-+    {n=G.UIT.R, config={id='hand_preview_pill', align='cm', padding=0.09, r=0.12, colour=darken(G.C.BLACK, 0.1), emboss=0.05, outline=1.2, outline_colour=adjust_alpha(G.C.WHITE, 0.12)}, nodes={
-+      {n=G.UIT.O, config={id='hand_preview_name', object=DynaText({string={{ref_table=ch, ref_value='handname_text'}}, colours={G.C.UI.TEXT_LIGHT}, shadow=true, float=true, scale=s*1.15})}},
-+      {n=G.UIT.B, config={w=0.1, h=0.1}},
-+      {n=G.UIT.T, config={ref_table=ch, ref_value='hand_level', scale=s*0.75, colour=G.C.UI.TEXT_LIGHT, shadow=true}},
-+      {n=G.UIT.B, config={w=0.18, h=0.1}},
-+      {n=G.UIT.C, config={align='cm', r=0.1, padding=0.05, minw=0.95, colour=G.C.UI_CHIPS, emboss=0.05}, nodes={
-+        {n=G.UIT.O, config={id='hand_preview_chips', object=DynaText({string={{ref_table=ch, ref_value='chip_text'}}, colours={G.C.UI.TEXT_LIGHT}, font=G.LANGUAGES['en-us'].font, shadow=true, float=true, scale=s})}}
-+      }},
-+      {n=G.UIT.T, config={text=' X ', lang=G.LANGUAGES['en-us'], scale=s, colour=G.C.UI_MULT, shadow=true}},
-+      {n=G.UIT.C, config={align='cm', r=0.1, padding=0.05, minw=0.95, colour=G.C.UI_MULT, emboss=0.05}, nodes={
-+        {n=G.UIT.O, config={id='hand_preview_mult', object=DynaText({string={{ref_table=ch, ref_value='mult_text'}}, colours={G.C.UI.TEXT_LIGHT}, font=G.LANGUAGES['en-us'].font, shadow=true, float=true, scale=s})}}
-+      }}
-+    }}
-+  }}
-+end
-+
  function create_UIBox_blind_select()
 +  local mobile_blind = (PORTRAIT_CONFIG.mobile_ui and PORTRAIT_CONFIG.mobile_ui.blind_choice) or {}
 +  local prompt_pad = G.F_PORTRAIT and (mobile_blind.prompt_pad or 0.05) or 0.2
@@ -840,7 +821,7 @@
          }},
          (G.GAME.used_vouchers["v_retcon"] or G.GAME.used_vouchers["v_directors_cut"]) and
          UIBox_button({label = {localize('b_reroll_boss'), localize('$')..'10'}, button = "reroll_boss", func = 'reroll_boss_button'}) or nil
-@@ -1551,12 +1609,26 @@
+@@ -1551,12 +1589,26 @@
      'Boss'
    
    G.blind_select_opts = {}
@@ -871,15 +852,18 @@
        G.GAME.round_resets.blind_states['Small'] ~= 'Hide' and {n=G.UIT.O, config={align = "cm", object = G.blind_select_opts.small}} or nil,
        G.GAME.round_resets.blind_states['Big'] ~= 'Hide' and {n=G.UIT.O, config={align = "cm", object = G.blind_select_opts.big}} or nil,
        G.GAME.round_resets.blind_states['Boss'] ~= 'Hide' and {n=G.UIT.O, config={align = "cm", object = G.blind_select_opts.boss}} or nil,
-@@ -1568,27 +1640,37 @@
+@@ -1566,30 +1618,42 @@
+ end
+ 
  function create_UIBox_blind_tag(blind_choice, run_info)
++  local large = G.F_PORTRAIT or G.F_MOBILE_UI -- the words of a phone, in landscape too
    G.GAME.round_resets.blind_tags = G.GAME.round_resets.blind_tags or {}
    if not G.GAME.round_resets.blind_tags[blind_choice] then return nil end
 +  local mobile_blind = (PORTRAIT_CONFIG.mobile_ui and PORTRAIT_CONFIG.mobile_ui.blind_choice) or {}
-+  local tag_pad = G.F_PORTRAIT and (mobile_blind.tag_pad or 0.012) or 0.1
-+  local tag_button_pad = G.F_PORTRAIT and (mobile_blind.tag_button_pad or 0.018) or 0.07
-+  local skip_scale = G.F_PORTRAIT and (mobile_blind.tag_skip_scale or 0.6) or 0.4
-+  local reward_scale = G.F_PORTRAIT and (mobile_blind.tag_reward_scale or 0.5) or 0.35
++  local tag_pad = large and (mobile_blind.tag_pad or 0.012) or 0.1
++  local tag_button_pad = large and (mobile_blind.tag_button_pad or 0.018) or 0.07
++  local skip_scale = large and (mobile_blind.tag_skip_scale or 0.6) or 0.4
++  local reward_scale = large and (mobile_blind.tag_reward_scale or 0.5) or 0.35
    local _tag = Tag(G.GAME.round_resets.blind_tags[blind_choice], nil, blind_choice)
    local _tag_ui, _tag_sprite = _tag:generate_UI()
 -  _tag_sprite.states.collide.can = false
@@ -898,7 +882,7 @@
 -          {n=G.UIT.T, config={text = localize('b_skip_blind'), scale = 0.4, colour = G.C.UI.TEXT_INACTIVE}}
 -        }} or {n=G.UIT.C, config={align = "cm", padding = 0.1, emboss = 0.05, colour = mix_colours(G.C.BLUE, G.C.BLACK, 0.4), r = 0.1, maxw = 2, hover = true, func = 'hover_tag_proxy', ref_table = _tag}, nodes={
 -          {n=G.UIT.T, config={text = localize('b_skip_reward'), scale = 0.35, colour = G.C.WHITE}},
-+        not run_info and {n=G.UIT.C, config={align = "cm", colour = G.C.UI.BACKGROUND_INACTIVE, minh = G.F_PORTRAIT and 0.62 or 0.6, minw = G.F_PORTRAIT and 2.1 or 2, maxw = G.F_PORTRAIT and 2.1 or 2, padding = tag_button_pad, r = 0.1, shadow = true, hover = true, one_press = true, button = 'skip_blind', func = 'hover_tag_proxy', ref_table = _tag}, nodes={
++        not run_info and {n=G.UIT.C, config={align = "cm", colour = G.C.UI.BACKGROUND_INACTIVE, minh = large and 0.62 or 0.6, minw = large and 2.1 or 2, maxw = large and 2.1 or 2, padding = tag_button_pad, r = 0.1, shadow = true, hover = true, one_press = true, button = 'skip_blind', func = 'hover_tag_proxy', ref_table = _tag}, nodes={
 +          {n=G.UIT.T, config={text = localize('b_skip_blind'), scale = skip_scale, colour = G.C.UI.TEXT_INACTIVE}}
 +        }} or {n=G.UIT.C, config={align = "cm", padding = tag_pad, emboss = 0.05, colour = mix_colours(G.C.BLUE, G.C.BLACK, 0.4), r = 0.1, maxw = 2}, nodes={
 +          {n=G.UIT.T, config={text = localize('b_skip_reward'), scale = reward_scale, colour = G.C.WHITE}},
@@ -913,31 +897,33 @@
 +-- closures can still type-check parsed SMODS localization tables.
 +local lua_type = type
  function create_UIBox_blind_choice(type, run_info)
++  local large = G.F_PORTRAIT or G.F_MOBILE_UI -- the words of a phone, in landscape too
    if not G.GAME.blind_on_deck then
      G.GAME.blind_on_deck = 'Small'
-@@ -1597,16 +1679,56 @@
+   end
+@@ -1597,16 +1661,56 @@
  
    local disabled = false
    type = type or 'Small'
 +  local mobile_blind = (PORTRAIT_CONFIG.mobile_ui and PORTRAIT_CONFIG.mobile_ui.blind_choice) or {}
-+  local choice_minh = G.F_PORTRAIT and portrait_blind_choice_minh() or 10
-+  local panel_pad = G.F_PORTRAIT and (mobile_blind.panel_pad or 0.018) or 0.05
-+  local inner_pad = G.F_PORTRAIT and (mobile_blind.inner_pad or 0.026) or 0.2
-+  local button_pad = G.F_PORTRAIT and (mobile_blind.button_pad or 0.018) or 0.07
-+  local button_scale = G.F_PORTRAIT and (mobile_blind.button_scale or 0.62) or 0.45
-+  local name_scale = G.F_PORTRAIT and (mobile_blind.name_scale or 0.62) or 0.45
-+  local desc_scale = G.F_PORTRAIT and (mobile_blind.desc_scale or 0.46) or 0.32
-+  local score_label_scale = G.F_PORTRAIT and (mobile_blind.score_label_scale or 0.42) or 0.3
-+  local reward_scale = G.F_PORTRAIT and (mobile_blind.reward_scale or 0.46) or 0.35
-+  local blind_text_maxw = G.F_PORTRAIT and (mobile_blind.text_maxw or 2.75) or 2.8
-+  local score_minw = G.F_PORTRAIT and (mobile_blind.score_minw or 2.95) or 3.1
++  local choice_minh = G.F_PORTRAIT and portrait_blind_choice_minh() or large and 12 or 10
++  local panel_pad = large and (mobile_blind.panel_pad or 0.018) or 0.05
++  local inner_pad = large and (mobile_blind.inner_pad or 0.026) or 0.2
++  local button_pad = large and (mobile_blind.button_pad or 0.018) or 0.07
++  local button_scale = large and (mobile_blind.button_scale or 0.62) or 0.45
++  local name_scale = large and (mobile_blind.name_scale or 0.62) or 0.45
++  local desc_scale = large and (mobile_blind.desc_scale or 0.46) or 0.32
++  local score_label_scale = large and (mobile_blind.score_label_scale or 0.42) or 0.3
++  local reward_scale = large and (mobile_blind.reward_scale or 0.46) or 0.35
++  local blind_text_maxw = G.F_PORTRAIT and (mobile_blind.text_maxw or 2.75) or large and 3.45 or 2.8
++  local score_minw = large and (mobile_blind.score_minw or 2.95) or 3.1
  
    local blind_choice = {
      config = G.P_BLINDS[G.GAME.round_resets.blind_choices[type]],
    }
  
 -  blind_choice.animation = AnimatedSprite(0,0, 1.4, 1.4, G.ANIMATION_ATLAS['blind_chips'],  blind_choice.config.pos)
-+  local blind_chip_size = G.F_PORTRAIT and (mobile_blind.chip_size or 1.6) or 1.4
++  local blind_chip_size = large and (mobile_blind.chip_size or 1.6) or 1.4
 +  blind_choice.animation = AnimatedSprite(0,0, blind_chip_size, blind_chip_size, G.ANIMATION_ATLAS['blind_chips'],  blind_choice.config.pos)
    blind_choice.animation:define_draw_steps({
      {shader = 'dissolve', shadow_height = 0.05},
@@ -946,7 +932,7 @@
 +  -- Portrait: tapping the blind token pops up the same info card the
 +  -- Collections Blinds page uses, so the rules are readable at full size
 +  -- without growing the panel text (#40).
-+  if G.F_PORTRAIT then
++  if large then
 +    local token = blind_choice.animation
 +    token.float = true
 +    token.states.hover.can = true
@@ -973,7 +959,7 @@
    local extras = nil
    local stake_sprite = get_stake_sprite(G.GAME.stake or 1, 0.5)
  
-@@ -1629,21 +1751,17 @@
+@@ -1629,21 +1733,17 @@
    elseif type == 'Big' then
      extras = create_UIBox_blind_tag(type, run_info)
    elseif not run_info then
@@ -981,9 +967,9 @@
 -    local dt2 = DynaText({string = {{string = localize('ph_up_ante_2'), colour = G.C.WHITE}},colours = {G.C.CHANCE}, scale = 0.35, silent = true, pop_delay = 4.5, shadow = true, maxw = 3})
 -    local dt3 = DynaText({string = {{string = localize('ph_up_ante_3'), colour = G.C.WHITE}},colours = {G.C.CHANCE}, scale = 0.35, silent = true, pop_delay = 4.5, shadow = true, maxw = 3})
 +    local function line(key, colour, scale, flat)
-+      if not G.F_PORTRAIT then return {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.O, config={object = flat()}}}} end
++      if not large then return {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.O, config={object = flat()}}}} end
 +      -- Plain text, which goes on in a second line instead of getting smaller.
-+      return {n=G.UIT.R, config={align = "cm", maxw = 2.9}, nodes={{n=G.UIT.T, config={text = localize(key), scale = scale, colour = colour, shadow = true}}}}
++      return {n=G.UIT.R, config={align = "cm", maxw = G.F_PORTRAIT and 2.9 or 3.45}, nodes={{n=G.UIT.T, config={text = localize(key), scale = scale, colour = colour, shadow = true}}}}
 +    end
      extras = 
      {n=G.UIT.R, config={align = "cm"}, nodes={
@@ -1003,7 +989,7 @@
          }},
        }}
    end
-@@ -1651,6 +1769,42 @@
+@@ -1651,6 +1751,42 @@
    local loc_target = localize{type = 'raw_descriptions', key = blind_choice.config.key, set = 'Blind', vars = {localize(G.GAME.current_round.most_played_poker_hand, 'poker_hands')}}
    local loc_name = localize{type = 'name_text', key = blind_choice.config.key, set = 'Blind'}
    local text_table = loc_target
@@ -1046,9 +1032,20 @@
    local blind_col = get_blind_main_colour(type)
    local blind_amt = get_blind_amount(G.GAME.round_resets.blind_ante)*blind_choice.config.mult*G.GAME.starting_params.ante_scaling
  
-@@ -1660,55 +1814,47 @@
+@@ -1659,56 +1795,58 @@
+   if G.GAME.modifiers.no_blind_reward and G.GAME.modifiers.no_blind_reward[type] then _reward = nil end
    if blind_state == 'Select' then blind_state = 'Current' end
    local run_info_colour = run_info and (blind_state == 'Defeated' and G.C.GREY or blind_state == 'Skipped' and G.C.BLUE or blind_state == 'Upcoming' and G.C.ORANGE or blind_state == 'Current' and G.C.RED or G.C.GOLD)
++  -- A long name goes on in a second line: a boss's was a millimetre high.
++  local blind_name_nodes
++  if large and portrait_text_width(loc_name, name_scale) > 1.35*blind_text_maxw then
++    blind_name_nodes = {}
++    for k, words in ipairs(portrait_label_lines(loc_name, blind_text_maxw, name_scale)) do
++      blind_name_nodes[k] = {n=G.UIT.R, config={align = "cm"}, nodes={
++        {n=G.UIT.O, config={object = DynaText({string = words, colours = {disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE}, shadow = not disabled, float = not disabled, y_offset = -4, scale = 0.8*name_scale, maxw = blind_text_maxw})}},
++      }}
++    end
++  end
    local t = 
 -  {n=G.UIT.R, config={id = type, align = "tm", func = 'blind_choice_handler', minh = not run_info and 10 or nil, ref_table = {deck = nil, run_info = run_info}, r = 0.1, padding = 0.05}, nodes={
 +  {n=G.UIT.R, config={id = type, align = "tm", func = 'blind_choice_handler', minh = not run_info and choice_minh or nil, ref_table = {deck = nil, run_info = run_info}, r = 0.1, padding = panel_pad}, nodes={
@@ -1057,30 +1054,30 @@
 -          not run_info and {n=G.UIT.R, config={id = 'select_blind_button', align = "cm", ref_table = blind_choice.config, colour = disabled and G.C.UI.BACKGROUND_INACTIVE or G.C.ORANGE, minh = G.F_MOBILE and 1.2 or 0.6, minw = 2.7, maxw = 2.7, padding = 0.07, r = 0.1, shadow = true, hover = true, one_press = true, button = 'select_blind'}, nodes={
 -            {n=G.UIT.T, config={ref_table = G.GAME.round_resets.loc_blind_states, ref_value = type, scale = G.F_MOBILE and 0.65 or 0.45, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.UI.TEXT_LIGHT, shadow = not disabled}}
 +      {n=G.UIT.R, config={align = "cm", padding = inner_pad}, nodes={
-+          not run_info and {n=G.UIT.R, config={id = 'select_blind_button', align = "cm", ref_table = blind_choice.config, colour = disabled and G.C.UI.BACKGROUND_INACTIVE or G.C.ORANGE, minh = 0.6, minw = 2.7, maxw = G.F_PORTRAIT and blind_text_maxw or nil, padding = button_pad, r = 0.1, shadow = true, hover = true, one_press = true, button = 'select_blind'}, nodes={
++          not run_info and {n=G.UIT.R, config={id = 'select_blind_button', align = "cm", ref_table = blind_choice.config, colour = disabled and G.C.UI.BACKGROUND_INACTIVE or G.C.ORANGE, minh = large and 0.7 or 0.6, minw = 2.7, maxw = large and blind_text_maxw or nil, padding = button_pad, r = 0.1, shadow = true, hover = true, one_press = true, button = 'select_blind'}, nodes={
 +            {n=G.UIT.T, config={ref_table = G.GAME.round_resets.loc_blind_states, ref_value = type, scale = button_scale, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.UI.TEXT_LIGHT, shadow = not disabled}}
            }} or 
 -          {n=G.UIT.R, config={id = 'select_blind_button', align = "cm", ref_table = blind_choice.config, colour = run_info_colour, minh = 0.6, minw = 2.7, padding = 0.07, r = 0.1, emboss = 0.08}, nodes={
 -            {n=G.UIT.T, config={text = localize(blind_state, 'blind_states'), scale = 0.45, colour = G.C.UI.TEXT_LIGHT, shadow = true}}
-+          {n=G.UIT.R, config={id = 'select_blind_button', align = "cm", ref_table = blind_choice.config, colour = run_info_colour, minh = 0.6, minw = 2.7, maxw = G.F_PORTRAIT and blind_text_maxw or nil, padding = button_pad, r = 0.1, emboss = 0.08}, nodes={
++          {n=G.UIT.R, config={id = 'select_blind_button', align = "cm", ref_table = blind_choice.config, colour = run_info_colour, minh = large and 0.7 or 0.6, minw = 2.7, maxw = large and blind_text_maxw or nil, padding = button_pad, r = 0.1, emboss = 0.08}, nodes={
 +            {n=G.UIT.T, config={text = localize(blind_state, 'blind_states'), scale = button_scale, colour = G.C.UI.TEXT_LIGHT, shadow = true}}
            }}
          }},
 -        {n=G.UIT.R, config={id = 'blind_name',align = "cm", padding = 0.07}, nodes={
 -          {n=G.UIT.R, config={align = "cm", r = 0.1, outline = 1, outline_colour = blind_col, colour = darken(blind_col, 0.3), minw = 2.9, emboss = 0.1, padding = 0.07, line_emboss = 1}, nodes={
 -            {n=G.UIT.O, config={object = DynaText({string = loc_name, colours = {disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE}, shadow = not disabled, float = not disabled, y_offset = 0, scale = 0.45, maxw =2.8})}},
-+        {n=G.UIT.R, config={id = 'blind_name',align = "cm", padding = G.F_PORTRAIT and 0.04 or 0.07}, nodes={
-+          {n=G.UIT.R, config={align = "cm", r = 0.1, outline = 1, outline_colour = blind_col, colour = darken(blind_col, 0.3), minw = 2.9, emboss = 0.1, padding = G.F_PORTRAIT and 0.035 or 0.07, line_emboss = 1}, nodes={
++        {n=G.UIT.R, config={id = 'blind_name',align = "cm", padding = large and 0.04 or 0.07}, nodes={
++          {n=G.UIT.R, config={align = "cm", r = 0.1, outline = 1, outline_colour = blind_col, colour = darken(blind_col, 0.3), minw = 2.9, emboss = 0.1, padding = large and 0.035 or 0.07, line_emboss = 1}, nodes=blind_name_nodes or {
 +            {n=G.UIT.O, config={object = DynaText({string = loc_name, colours = {disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE}, shadow = not disabled, float = not disabled, y_offset = -4, scale = name_scale, maxw = blind_text_maxw})}},
            }},
          }},
 -        {n=G.UIT.R, config={align = "cm", padding = 0.05}, nodes={
 -          {n=G.UIT.R, config={id = 'blind_desc', align = "cm", padding = 0.05}, nodes={
-+        {n=G.UIT.R, config={align = "cm", padding = G.F_PORTRAIT and 0.025 or 0.05}, nodes={
-+          {n=G.UIT.R, config={id = 'blind_desc', align = "cm", padding = G.F_PORTRAIT and 0.025 or 0.05}, nodes={
++        {n=G.UIT.R, config={align = "cm", padding = large and 0.025 or 0.05}, nodes={
++          {n=G.UIT.R, config={id = 'blind_desc', align = "cm", padding = large and 0.025 or 0.05}, nodes={
              {n=G.UIT.R, config={align = "cm"}, nodes={
 -              {n=G.UIT.R, config={align = "cm", minh = 1.5}, nodes={
-+              {n=G.UIT.R, config={align = "cm", minh = G.F_PORTRAIT and 1.28 or 1.5}, nodes={
++              {n=G.UIT.R, config={align = "cm", minh = large and 1.28 or 1.5}, nodes={
                  {n=G.UIT.O, config={object = blind_choice.animation}},
                }},
 -              text_table[1] and {n=G.UIT.R, config={align = "cm", minh = 0.7, padding = 0.05, minw = 2.9}, nodes={
@@ -1092,12 +1089,12 @@
 -                  {n=G.UIT.T, config={text = text_table[2] or '-', scale = 0.32, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE, shadow = not disabled}}
 -                }} or nil,
 -              }} or nil,
-+              portrait_blind_desc_nodes[1] and {n=G.UIT.R, config={align = "cm", minh = G.F_PORTRAIT and 0.55 or 0.7, padding = G.F_PORTRAIT and 0.018 or 0.05, minw = 2.9}, nodes=portrait_blind_desc_nodes} or nil,
++              portrait_blind_desc_nodes[1] and {n=G.UIT.R, config={align = "cm", minh = large and 0.55 or 0.7, padding = large and 0.018 or 0.05, minw = 2.9}, nodes=portrait_blind_desc_nodes} or nil,
              }},
 -            {n=G.UIT.R, config={align = "cm",r = 0.1, padding = 0.05, minw = 3.1, colour = G.C.BLACK, emboss = 0.05}, nodes={
 -              {n=G.UIT.R, config={align = "cm", maxw = 3}, nodes={
 -                {n=G.UIT.T, config={text = localize('ph_blind_score_at_least'), scale = 0.3, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE, shadow = not disabled}}
-+            {n=G.UIT.R, config={align = "cm",r = 0.1, padding = G.F_PORTRAIT and 0.022 or 0.05, minw = score_minw, colour = G.C.BLACK, emboss = 0.05}, nodes={
++            {n=G.UIT.R, config={align = "cm",r = 0.1, padding = large and 0.022 or 0.05, minw = score_minw, colour = G.C.BLACK, emboss = 0.05}, nodes={
 +              {n=G.UIT.R, config={align = "cm", maxw = blind_text_maxw}, nodes={
 +                {n=G.UIT.T, config={text = localize('ph_blind_score_at_least'), scale = score_label_scale, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE, shadow = not disabled}}
                }},
@@ -1105,12 +1102,12 @@
                  {n=G.UIT.O, config={w=0.5,h=0.5, colour = G.C.BLUE, object = stake_sprite, hover = true, can_collide = false}},
                  {n=G.UIT.B, config={h=0.1,w=0.1}},
 -                {n=G.UIT.T, config={text = number_format(blind_amt), scale = score_number_scale(0.9, blind_amt), lang = G.LANGUAGES['en-us'], colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.RED, shadow =  not disabled}}
-+                {n=G.UIT.T, config={text = number_format(blind_amt), scale = score_number_scale(G.F_PORTRAIT and 1.0 or 0.9, blind_amt), colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.RED, shadow =  not disabled}}
++                {n=G.UIT.T, config={text = number_format(blind_amt), scale = score_number_scale(large and 1.0 or 0.9, blind_amt), colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.RED, shadow =  not disabled}}
                }},
 -              _reward and {n=G.UIT.R, config={align = "cm"}, nodes={
 -                {n=G.UIT.T, config={text = localize('ph_blind_reward'), scale = 0.35, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE, shadow = not disabled}},
 -                {n=G.UIT.T, config={text = string.rep(localize("$"), blind_choice.config.dollars)..'+', lang = G.LANGUAGES['en-us'], scale = 0.35, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.MONEY, shadow = not disabled}}
-+              _reward and {n=G.UIT.R, config={align = "cm", maxw = G.F_PORTRAIT and blind_text_maxw or nil}, nodes={
++              _reward and {n=G.UIT.R, config={align = "cm", maxw = large and blind_text_maxw or nil}, nodes={
 +                {n=G.UIT.T, config={text = localize('ph_blind_reward'), scale = reward_scale, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.WHITE, shadow = not disabled}},
 +                {n=G.UIT.T, config={text = string.rep(localize("$"), blind_choice.config.dollars)..'+', scale = reward_scale, colour = disabled and G.C.UI.TEXT_INACTIVE or G.C.MONEY, shadow = not disabled}}
                }} or nil,
@@ -1119,11 +1116,11 @@
          }},
        }},
 -        {n=G.UIT.R, config={id = 'blind_extras', align = "cm"}, nodes={
-+        {n=G.UIT.R, config={id = 'blind_extras', align = "cm", padding = G.F_PORTRAIT and 0.02 or 0}, nodes={
++        {n=G.UIT.R, config={id = 'blind_extras', align = "cm", padding = large and 0.02 or 0}, nodes={
            extras,
          }}
  
-@@ -1717,12 +1863,34 @@
+@@ -1717,12 +1855,34 @@
  end
    
  function create_UIBox_round_evaluation()
@@ -1161,7 +1158,7 @@
            {n=G.UIT.R, config={align = "cm", minw = width, id = 'base_round_eval'}, nodes={}},
            {n=G.UIT.R, config={align = "cm", minw = width, id = 'bonus_round_eval'}, nodes={}}
          }},
-@@ -1978,7 +2146,7 @@
+@@ -1978,7 +2138,7 @@
    args.w = args.w or 1
    args.h = args.h or 0.5
    args.label_scale = args.label_scale or 0.5
@@ -1170,7 +1167,7 @@
    args.min = args.min or 0
    args.max = args.max or 1
    args.decimal_places = args.decimal_places or 0
-@@ -2034,10 +2202,26 @@
+@@ -2034,10 +2194,26 @@
      info =  {n=G.UIT.R, config={align = "cm", minh = 0.05}, nodes=info}
    end
  
@@ -1198,7 +1195,7 @@
              {n=G.UIT.B, config={w = 0.1, h = 0.1}},
            }},
            {n=G.UIT.C, config={align = "cl", minw = 0.3*args.w}, nodes={
-@@ -2061,6 +2245,9 @@
+@@ -2061,6 +2237,9 @@
  
  function create_option_cycle(args)
    args = args or {}
@@ -1208,7 +1205,7 @@
    args.colour = args.colour or G.C.RED
    args.options = args.options or {
      'Option 1',
-@@ -2075,6 +2262,7 @@
+@@ -2075,6 +2254,7 @@
    args.w = (args.w or 2.5)*args.scale
    args.h = (args.h or 0.8)*args.scale
    args.text_scale = (args.text_scale or 0.5)*args.scale
@@ -1216,7 +1213,7 @@
    args.l = '<'
    args.r = '>'
    args.focus_args = args.focus_args or {}
-@@ -2101,7 +2289,7 @@
+@@ -2101,7 +2281,7 @@
  
    local t = 
          {n=G.UIT.C, config={align = "cm", padding = 0.1, r = 0.1, colour = G.C.CLEAR, id = args.id and (not args.label and args.id or nil) or nil, focus_args = args.focus_args}, nodes={
@@ -1225,7 +1222,7 @@
              {n=G.UIT.T, config={ref_table = args, ref_value = 'l', scale = args.text_scale, colour = not disabled and G.C.UI.TEXT_LIGHT or G.C.UI.TEXT_INACTIVE}}
            }},
            args.mid and
-@@ -2114,14 +2302,14 @@
+@@ -2114,14 +2294,14 @@
            or {n=G.UIT.C, config={id = 'cycle_main', align = "cm", minw = args.w, minh = args.h, r = 0.1, padding = 0.05, colour = args.colour,emboss = 0.1, hover = true, can_collide = true, on_demand_tooltip = args.on_demand_tooltip}, nodes={
              {n=G.UIT.R, config={align = "cm"}, nodes={
                {n=G.UIT.R, config={align = "cm"}, nodes={
@@ -1242,7 +1239,7 @@
              {n=G.UIT.T, config={ref_table = args, ref_value = 'r', scale = args.text_scale, colour = not disabled and G.C.UI.TEXT_LIGHT or G.C.UI.TEXT_INACTIVE}}
            }},
          }}
-@@ -2186,17 +2374,61 @@
+@@ -2186,17 +2366,61 @@
    }
  
    local tab_buttons = {}
@@ -1306,7 +1303,7 @@
        (#args.tabs > 1 and not args.no_shoulders) and {n=G.UIT.C, config={minw = 0.7,align = "cm", colour = G.C.CLEAR,func = 'set_button_pip', focus_args = {button = 'rightshoulder', type = 'none', orientation = 'cm', scale = 0.7, offset = {x = 0.1, y = 0}}}, nodes = {}} or nil,
      }},
      {n=G.UIT.R, config={align = args.tab_alignment, padding = args.padding or 0.1, no_fill = true, minh = args.tab_h, minw = args.tab_w}, nodes={
-@@ -2246,7 +2478,6 @@
+@@ -2246,7 +2470,6 @@
  end
  
  function create_keyboard_input(args)
@@ -1314,7 +1311,7 @@
    local keyboard_rows = {
      '1234567890',
      'QWERTYUIOP',
-@@ -2287,11 +2518,10 @@
+@@ -2287,11 +2510,10 @@
  end
  
  function create_keyboard_button(key, binding)
@@ -1329,7 +1326,7 @@
        col = true, colour = G.C.GREY, focus_args = binding and {button = binding, orientation = (key == ' ' or key == 'back') and 'cr' or 'bm', set_button_pip= true} or nil}
  end
  
-@@ -2320,6 +2550,7 @@
+@@ -2320,6 +2542,7 @@
    local main_menu = nil
    local your_collection = nil
    local credits = nil
@@ -1337,7 +1334,7 @@
  
    G.E_MANAGER:add_event(Event({
      blockable = false,
-@@ -2356,6 +2587,9 @@
+@@ -2356,6 +2579,9 @@
    local settings = UIBox_button({button = 'settings', label = {localize('b_settings')}, minw = 5, focus_args = {snap_to = true}})
    local high_scores = UIBox_button{ label = {localize('b_stats')}, button = "high_scores", minw = 5}
    local customize = UIBox_button{ label = {localize('b_customize_deck')}, button = "customize_deck", minw = 5}
@@ -1347,7 +1344,7 @@
  
    local t = create_UIBox_generic_options({ contents = {
        settings,
-@@ -2365,16 +2599,30 @@
+@@ -2365,16 +2591,30 @@
        high_scores,
        your_collection,
        customize,
@@ -1380,7 +1377,7 @@
      tab_definition_function = G.UIDEF.settings_tab,
      tab_definition_function_args = 'Game'
    }
-@@ -2394,10 +2642,16 @@
+@@ -2394,10 +2634,16 @@
      tab_definition_function = G.UIDEF.settings_tab,
      tab_definition_function_args = 'Audio'
    }
@@ -1398,7 +1395,7 @@
      tab_alignment = 'tm',
      snap_to_nav = true}
      )}})
-@@ -2405,15 +2659,38 @@
+@@ -2405,15 +2651,38 @@
  end
  
  function G.UIDEF.settings_tab(tab)
@@ -1442,7 +1439,7 @@
        G.F_CRASH_REPORTS and create_toggle({label = localize('b_set_crash_reports'), ref_table = G.SETTINGS, ref_value = 'crashreports', info = localize('ml_crash_report_info')}) or nil,
      }}
    elseif tab == 'Video' then
-@@ -2442,7 +2719,9 @@
+@@ -2442,7 +2711,9 @@
        create_option_cycle({w = 4,scale = 0.8, label = localize("b_set_shadows"),options = localize('ml_shadow_opt'), opt_callback = 'change_shadows', current_option = (G.SETTINGS.GRAPHICS.shadows == 'On' and 1 or 2)}),
        create_option_cycle({w = 4,scale = 0.8, label = localize("b_set_pixel_smoothing"),options = localize('ml_smoothing_opt'), opt_callback = 'change_pixel_smoothing', current_option = G.SETTINGS.GRAPHICS.texture_scaling}),
        create_slider({label = localize('b_set_CRT'),w = 4, h = 0.4, ref_table = G.SETTINGS.GRAPHICS, ref_value = 'crt', min = 0, max = 100}),
@@ -1453,7 +1450,7 @@
      }}
    end
  
-@@ -2499,7 +2778,7 @@
+@@ -2499,7 +2770,7 @@
        }}
      }}
    }}
@@ -1462,7 +1459,7 @@
  end
  
  function G.UIDEF.usage_tabs()
-@@ -2557,22 +2836,30 @@
+@@ -2557,22 +2828,30 @@
  
    table.sort(used_cards, function (a, b) return a.count > b.count end )
  
@@ -1497,7 +1494,7 @@
          
          {n=G.UIT.R, config={align = "bm"}, nodes={
            {n=G.UIT.R, config={align = "cm", minh = 0.7*G.CARD_H+0.1} , nodes={
-@@ -2582,21 +2869,21 @@
+@@ -2582,21 +2861,21 @@
              {n=G.UIT.T, config={text = v.count, scale = 0.35, colour = mix_colours(G.C.FILTER, G.C.WHITE, 0.8), shadow = true}}
            }},
            {n=G.UIT.R, config={align = "cm"}, nodes={
@@ -1523,7 +1520,7 @@
            }},
          }},
        }}
-@@ -2665,7 +2952,7 @@
+@@ -2665,7 +2944,7 @@
      }}
    )
  
@@ -1532,7 +1529,7 @@
    local conv_loc_options = {}
    for k, v in pairs(loc_options) do
      conv_loc_options[tonumber(k)] = v
-@@ -2711,14 +2998,19 @@
+@@ -2711,14 +2990,19 @@
    }
    G.focused_profile = G.SETTINGS.profile
    local cheevs = {}
@@ -1554,7 +1551,7 @@
        create_progress_box(),
        UIBox_button({button = 'usage', label = {localize('k_card_stats')}, minw = 7.5, minh =1, focus_args = {nav = 'wide'}}),
      }},
-@@ -2732,10 +3024,6 @@
+@@ -2732,10 +3016,6 @@
    local rows, protos = {}, {'collection', 'challenges', 'joker_stickers', 'deck_stake_wins'}
    _profile_progress = _profile_progress or G.PROFILES[G.SETTINGS.profile].progress
  
@@ -1565,7 +1562,7 @@
    
    _profile_progress.overall_tally, _profile_progress.overall_of = 
    _profile_progress.discovered.tally/_profile_progress.discovered.of +
-@@ -2805,7 +3093,7 @@
+@@ -2805,7 +3085,7 @@
  
  function create_UIBox_high_scores_row(score)
    if not G.PROFILES[G.SETTINGS.profile].high_scores[score] then return nil end
@@ -1574,7 +1571,7 @@
    local label_w, score_w, h = 3.5, 4, 0.8
    local score_tab = {}
   
-@@ -2898,14 +3186,23 @@
+@@ -2898,14 +3178,23 @@
      }},
    }}
    }}
@@ -1606,7 +1603,7 @@
    --t.nodes[1].config.mid = true
    t.config.id = 'you_win_UI'
    return t
-@@ -2978,11 +3275,78 @@
+@@ -2978,11 +3267,78 @@
    local eased_red = copy_table(G.GAME.round_resets.ante <= G.GAME.win_ante and G.C.RED or G.C.BLUE)
    eased_red[4] = 0
    ease_value(eased_red, 4, 0.8, nil, nil, true)
@@ -1690,7 +1687,7 @@
        {n=G.UIT.C, config={align = "cm"}, nodes={
          {n=G.UIT.R, config={align = "cm", padding = 0.05, colour = G.C.BLACK, emboss = 0.05, r = 0.1}, nodes={
            {n=G.UIT.R, config={align = "cm", padding = 0.08}, nodes={
-@@ -3028,17 +3392,33 @@
+@@ -3028,17 +3384,33 @@
          }}
        }},
      }}
@@ -1733,7 +1730,7 @@
    return t
  end
  
-@@ -3047,13 +3427,18 @@
+@@ -3047,13 +3419,18 @@
    local check_high_score = false
    local score_tab = {}
    local label_w, score_w, h = ({hand=true,poker_hand=true})[score] and 3.5 or 2.9, ({hand=true,poker_hand=true})[score] and 3.5 or 1, 0.5
@@ -1753,7 +1750,7 @@
      }
    end
    if score == 'furthest_round' then 
-@@ -3061,15 +3446,19 @@
+@@ -3061,15 +3438,19 @@
      check_high_score = true
      label = localize('k_round')
      score_tab = {
@@ -1777,7 +1774,7 @@
      }
    end
    if score == 'defeated_by' then 
-@@ -3083,7 +3472,9 @@
+@@ -3083,7 +3464,9 @@
      
      score_tab = {
        {n=G.UIT.R, config={align = "cm", minh = 0.6}, nodes={
@@ -1788,7 +1785,7 @@
        }},
        {n=G.UIT.R, config={align = "cm", padding = 0.1}, nodes={
          {n=G.UIT.O, config={object = blind_choice.animation}}
-@@ -3091,30 +3482,29 @@
+@@ -3091,30 +3474,29 @@
      }
    end
  
@@ -1825,7 +1822,7 @@
      }
    end
    return {n=G.UIT.R, config={align = "cm", padding = 0.05, r = 0.1, colour = darken(G.C.JOKER_GREY, 0.1), emboss = 0.05, func = check_high_score and 'high_score_alert' or nil, id = score}, nodes={
-@@ -3165,20 +3555,20 @@
+@@ -3165,20 +3547,20 @@
        }},
        {n=G.UIT.C, config={align = "cm", padding = 0.05, colour = G.C.BLACK,r = 0.1}, nodes={
          {n=G.UIT.C, config={align = "cr", padding = 0.01, r = 0.1, colour = G.C.CHIPS, minw = 1.1}, nodes={
@@ -1850,7 +1847,7 @@
        }}
      }}
    or {n=G.UIT.R, config={align = "cm", padding = 0.05, r = 0.1, colour = darken(G.C.JOKER_GREY, 0.1), force_focus = true, emboss = 0.05, hover = true, on_demand_tooltip = {text = localize(handname, 'poker_hand_descriptions'), filler = {func = create_UIBox_hand_tip, args = handname}}, focus_args = {snap_to = (simple and handname == 'Straight Flush')}}, nodes={
-@@ -3343,6 +3733,11 @@
+@@ -3343,6 +3725,11 @@
  end
  
  function G.UIDEF.view_deck(unplayed_only)
@@ -1862,7 +1859,7 @@
    local deck_tables = {}
    remove_nils(G.playing_cards)
    G.VIEWING_DECK = true
-@@ -3361,9 +3756,9 @@
+@@ -3361,9 +3748,9 @@
      if SUITS[suit_map[j]][1] then
        local view_deck = CardArea(
          G.ROOM.T.x + 0.2*G.ROOM.T.w/2,G.ROOM.T.h,
@@ -1875,7 +1872,7 @@
        table.insert(deck_tables, 
        {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
          {n=G.UIT.O, config={object = view_deck}}
-@@ -3445,72 +3840,149 @@
+@@ -3445,72 +3832,149 @@
      local mod_delta = mod_rank_tallies[i] ~= rank_tallies[i]
      rank_cols[#rank_cols+1] = {n=G.UIT.R, config={align = "cm", padding = 0.07}, nodes={
        {n=G.UIT.C, config={align = "cm", r = 0.1, padding = 0.04, emboss = 0.04, minw = 0.5, colour = G.C.L_BLACK}, nodes={
@@ -2078,7 +2075,7 @@
  end
  
  function tally_sprite(pos, value, tooltip)
-@@ -3530,7 +4002,7 @@
+@@ -3530,7 +3994,7 @@
      }},
      {n=G.UIT.R, config={align = "cm"}, nodes={
        type(value) == "table" and {n=G.UIT.O, config={object = DynaText({string = value, colours = {G.C.RED}, scale = 0.4, silent = true, shadow = true, pop_in_rate = 10, pop_delay = 4})}} or
@@ -2087,7 +2084,7 @@
      }},
    }}
  end
-@@ -3607,6 +4079,9 @@
+@@ -3607,6 +4071,9 @@
  
  
  function create_UIBox_your_collection()
@@ -2097,7 +2094,7 @@
    set_discover_tallies()
    G.E_MANAGER:add_event(Event({
      blockable = false,
-@@ -3688,14 +4163,16 @@
+@@ -3688,14 +4155,16 @@
  
  function create_UIBox_your_collection_tarots()
    local deck_tables = {}
@@ -2118,7 +2115,7 @@
      table.insert(deck_tables, 
      {n=G.UIT.R, config={align = "cm", padding = 0, no_fill = true}, nodes={
        {n=G.UIT.O, config={object = G.your_collection[j]}}
-@@ -3708,12 +4185,19 @@
+@@ -3708,12 +4177,19 @@
      table.insert(tarot_options, localize('k_page')..' '..tostring(i)..'/'..tostring(math.floor(#G.P_CENTER_POOLS.Tarot/11)))
    end
  
@@ -2144,7 +2141,7 @@
      end
    end
  
-@@ -3773,13 +4257,21 @@
+@@ -3773,13 +4249,21 @@
  function create_UIBox_your_collection_planets()
    local deck_tables = {}
  
@@ -2169,7 +2166,7 @@
      table.insert(deck_tables, 
      {n=G.UIT.R, config={align = "cm", padding = 0, no_fill = true}, nodes={
        {n=G.UIT.O, config={object = G.your_collection[j]}}
-@@ -3788,8 +4280,8 @@
+@@ -3788,8 +4272,8 @@
    end
  
      for j = 1, #G.your_collection do
@@ -2180,7 +2177,7 @@
        local card = Card(G.your_collection[j].T.x + G.your_collection[j].T.w/2, G.your_collection[j].T.y, G.CARD_W, G.CARD_H, nil, center)
        card:start_materialize(nil, i>1 or j>1)
        G.your_collection[j]:emplace(card)
-@@ -4012,7 +4504,7 @@
+@@ -4012,7 +4496,7 @@
                      {n=G.UIT.O, config={id = nil, func = 'RUN_SETUP_check_back_name', object = Moveable()}},
                    }},
                    {n=G.UIT.R, config={align = "cm", colour = G.C.WHITE, emboss = 0.1, minh = 2.2, r = 0.1}, nodes={
@@ -2189,7 +2186,7 @@
                    }}       
                  }},
                }},
-@@ -4077,6 +4569,16 @@
+@@ -4077,6 +4561,16 @@
  end
  
  function create_UIBox_your_collection_blinds(exit)
@@ -2206,7 +2203,7 @@
    local blind_matrix = {
      {},{},{}, {}, {}, {}
    }
-@@ -4091,6 +4593,17 @@
+@@ -4091,6 +4585,17 @@
    for k, v in ipairs(blind_tab) do
      local discovered = v.discovered
      local temp_blind = AnimatedSprite(0,0,1.3,1.3, G.ANIMATION_ATLAS['blind_chips'], discovered and v.pos or G.b_undiscovered.pos)
@@ -2224,7 +2221,7 @@
      temp_blind:define_draw_steps({
        {shader = 'dissolve', shadow_height = 0.05},
        {shader = 'dissolve'}
-@@ -4108,7 +4621,6 @@
+@@ -4108,7 +4613,6 @@
      temp_blind.states.hover.can = true
      temp_blind.states.drag.can = false
      temp_blind.states.collide.can = true
@@ -2232,7 +2229,7 @@
      temp_blind.config = {blind = v, force_focus = true}
      if discovered and not v.alerted then 
        blinds_to_be_alerted[#blinds_to_be_alerted+1] = temp_blind
-@@ -4140,6 +4652,19 @@
+@@ -4140,6 +4644,19 @@
      }}
    end
  
@@ -2252,7 +2249,7 @@
    G.E_MANAGER:add_event(Event({
      trigger = 'immediate',
      func = (function()
-@@ -4163,27 +4688,35 @@
+@@ -4163,27 +4680,35 @@
      local blind_chip = Sprite(0,0,0.2,0.2,G.ASSET_ATLAS["ui_"..(G.SETTINGS.colourblind_option and 2 or 1)], {x=0, y=0})
        blind_chip.states.drag.can = false
        ante_amounts[#ante_amounts+1] = {n=G.UIT.R, config={align = "cm", padding = 0.03}, nodes={
@@ -2298,7 +2295,7 @@
            }}
          }},
          {n=G.UIT.R, config={align = "cm"}, nodes=ante_amounts}
-@@ -4209,12 +4742,38 @@
+@@ -4209,12 +4734,38 @@
    local _dollars = blind.dollars
    local loc_target = localize{type = 'raw_descriptions', key = blind.key, set = 'Blind', vars = vars or blind.vars}
    local loc_name = localize{type = 'name_text', key = blind.key, set = 'Blind'}
@@ -2338,7 +2335,7 @@
        end
      end
      local stake_sprite = get_stake_sprite(G.GAME.stake or 1, 0.4)
-@@ -4258,13 +4817,13 @@
+@@ -4258,13 +4809,13 @@
      G.ROOM.T.x + G.ROOM.T.w/2,G.ROOM.T.h,
      1*G.CARD_W,
      1*G.CARD_H, 
@@ -2354,7 +2351,7 @@
    locked_card.states.click.can = false
    card.states.visible = false
    card.no_ui = true
-@@ -4385,45 +4944,31 @@
+@@ -4385,45 +4936,31 @@
  
  function G.UIDEF.multiline_credit_text(_lines)
    local t = {}
@@ -2407,7 +2404,7 @@
            'All rights reserved. No part of this work may be',
            'reproduced in any form or by any means— graphic,',
            'electronic, or mechanical, including recording,',
-@@ -4431,9 +4976,9 @@
+@@ -4431,9 +4968,9 @@
            'systems—without the written permission of the publisher',
            'or the designated rightsholder, as applicable.'
          })},
@@ -2419,7 +2416,7 @@
          {n=G.UIT.R, config={align = "cm", padding = 0.0}, nodes={
            {n=G.UIT.R, config={align = "cm", colour = G.C.WHITE, r = 0.3}, nodes={
              {n=G.UIT.O, config={colour = G.C.BLUE, object = collab_sprite, hover = true, can_collide = false}},
-@@ -4456,7 +5001,11 @@
+@@ -4456,7 +4993,11 @@
  end
  
  function G.UIDEF.credits()
@@ -2432,7 +2429,7 @@
    local t =   create_UIBox_generic_options({contents ={
        {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
          create_tabs(
-@@ -4465,7 +5014,7 @@
+@@ -4465,7 +5006,7 @@
                label = "Production",
                chosen = true,
                tab_definition_function = function() return 
@@ -2441,7 +2438,7 @@
                        {n=G.UIT.C, config={align = "cm", padding = 0.2,outline_colour = G.C.JOKER_GREY, r = 0.1, outline = 1}, nodes={
                        {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
                          {n=G.UIT.T, config={text = "Original Soundtrack", scale = text_scale*0.8, colour = G.C.UI.TEXT_LIGHT, shadow = true}},
-@@ -4675,7 +5224,7 @@
+@@ -4675,7 +5216,7 @@
              {
                label = "Publishing",
                tab_definition_function = function() return 
@@ -2450,7 +2447,7 @@
                    {n=G.UIT.C, config={align = "cm", padding = 0.1,outline_colour = G.C.JOKER_GREY, r = 0.1, outline = 1}, nodes={
                      {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
                        {n=G.UIT.T, config={text = "Playstack", scale = text_scale*0.6, colour = G.C.RED, shadow = true}},
-@@ -4932,6 +5481,7 @@
+@@ -4932,6 +5473,7 @@
                label = "Collabs",
                tab_definition_function = function()
                  G.collab_credits = G.collab_credits or {
@@ -2458,7 +2455,7 @@
                    ['Vault-Tec'] = {
                      artist = 'Franek',
                      ml_text = {
-@@ -4941,7 +5491,7 @@
+@@ -4941,7 +5483,7 @@
                      },
                      art = 'collab_FO'
                    },
@@ -2467,7 +2464,7 @@
                      artist = nil,
                      ml_text = {
                        '© 2024 CD PROJEKT S.A. All rights reserved. CD PROJEKT,',
-@@ -4953,7 +5503,7 @@
+@@ -4953,7 +5495,7 @@
                      },
                      art = 'collab_TW'
                    },
@@ -2476,7 +2473,7 @@
                      artist = nil,
                      ml_text = {
                        'Cyberpunk 2077 © 2024 CD PROJEKT S.A. All rights reserved.'
-@@ -4968,7 +5518,7 @@
+@@ -4968,7 +5510,7 @@
                      },
                      art = 'collab_SK'
                    },
@@ -2485,7 +2482,7 @@
                      artist = nil,
                      ml_text = {
                        '“KLEI” “DON\'T STARVE” © 2024 All Rights Reserved',
-@@ -4976,7 +5526,7 @@
+@@ -4976,7 +5518,7 @@
                      },
                      art = 'collab_DS'
                    },
@@ -2494,7 +2491,7 @@
                      artist = 'Franek',
                      ml_text = {
                        'Assassin\'s Creed © 2025 Ubisoft Entertainment.',
-@@ -4984,7 +5534,7 @@
+@@ -4984,7 +5526,7 @@
                      },
                      art = 'collab_AC'
                    },
@@ -2503,7 +2500,7 @@
                      artist = 'Franek',
                      ml_text = {
                        'Slay the Princess (c) 2025 Black Tabby Games. All Rights Reserved.',
-@@ -5001,7 +5551,7 @@
+@@ -5001,7 +5543,7 @@
                      },
                      art = 'collab_AU'
                    },
@@ -2512,7 +2509,7 @@
                      artist = 'Neato',
                      artist_link = 'twitch.tv/neato',
                      ml_text = {
-@@ -5010,14 +5560,14 @@
+@@ -5010,14 +5552,14 @@
                      },
                      art = 'collab_TBoI'
                    },
@@ -2529,7 +2526,7 @@
                      artist = nil,
                      ml_text = {
                        '©2024 Larian Studios. Larian Studios, Divinity, Divinity: Original Sin',
-@@ -5044,7 +5594,7 @@
+@@ -5044,7 +5586,7 @@
                      },
                      art = 'collab_BUG'
                    },
@@ -2538,7 +2535,7 @@
                      artist = nil,
                      ml_text = nil,
                      art = 'collab_VS'
-@@ -5064,7 +5614,7 @@
+@@ -5064,7 +5606,7 @@
                      },
                      art = 'collab_PC'
                    },
@@ -2547,7 +2544,7 @@
                      artist = nil,
                      ml_text = {
                        'Warframe ©2024 Digital Extremes Ltd. All rights reserved. Warframe',
-@@ -5072,7 +5622,7 @@
+@@ -5072,7 +5614,7 @@
                      },
                      art = 'collab_WF'
                    },
@@ -2556,7 +2553,7 @@
                      artist = nil,
                      ml_text = {
                        '© 2015-2025 and BEHAVIOUR, DEAD BY DAYLIGHT and other related trademarks',
-@@ -5094,14 +5644,14 @@
+@@ -5094,14 +5636,14 @@
                      },
                      art = 'collab_SV'
                    },
@@ -2573,7 +2570,7 @@
                      artist = nil,
                      ml_text = nil,
                      art = 'collab_XR'
-@@ -5114,7 +5664,7 @@
+@@ -5114,7 +5656,7 @@
                      },
                      art = 'collab_C7'
                    },
@@ -2582,7 +2579,7 @@
                      artist = nil,
                      ml_text = {
                        'Rust (c) 2025 Facepunch Studios Ltd. All Rights Reserved.'
-@@ -5123,7 +5673,7 @@
+@@ -5123,7 +5665,7 @@
                    },
                  }
  
@@ -2591,7 +2588,7 @@
                    {n=G.UIT.O, config={id = nil, func = 'CREDITS_check_collab', object = Moveable()}},
                  }}
                
-@@ -5137,8 +5687,8 @@
+@@ -5137,8 +5679,8 @@
                  G.viewed_collab = collab_options[1]
  
                  return 
@@ -2602,7 +2599,7 @@
                          create_option_cycle({options = 
                          collab_options, opt_callback = 'change_viewed_collab', current_option = 1, colour = G.C.RED, w = 4, mid = middle
                          })
-@@ -5149,7 +5699,7 @@
+@@ -5149,7 +5691,7 @@
              {
                label = "Sounds",
                tab_definition_function = function() return 
@@ -2611,7 +2608,7 @@
                    {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
                      {n=G.UIT.T, config={text = "All sounds not listed here fall under ", scale = text_scale*0.6, colour = G.C.UI.TEXT_LIGHT, shadow = true}},
                      {n=G.UIT.T, config={text = "Creative Commons - CC0", scale = text_scale*0.6, colour = G.C.BLUE, shadow = true}},
-@@ -5200,7 +5750,7 @@
+@@ -5200,7 +5742,7 @@
              {
                label = "Imagery",
                tab_definition_function = function() return 
@@ -2620,7 +2617,7 @@
                    {n=G.UIT.R, config={align = "cm", padding = 0.1,outline_colour = G.C.JOKER_GREY, r = 0.1, outline = 1}, nodes={
                      {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
                        {n=G.UIT.T, config={text = 'The font "m6x11.ttf" by Daniel Linssen (https://managore.itch.io/m6x11)', scale = text_scale*0.5, colour = G.C.UI.TEXT_LIGHT, shadow = true}},
-@@ -5326,6 +5876,7 @@
+@@ -5326,6 +5868,7 @@
                end,
              },
          },
@@ -2628,7 +2625,7 @@
          snap_to_nav = true}),
        }}
    }})
-@@ -5333,14 +5884,6 @@
+@@ -5333,14 +5876,6 @@
  end
  
  function G.UIDEF.challenges(from_game_over)
@@ -2643,7 +2640,7 @@
  
    if G.PROFILES[G.SETTINGS.profile].all_unlocked then G.PROFILES[G.SETTINGS.profile].challenges_unlocked = #G.CHALLENGES end
  
-@@ -5508,12 +6051,11 @@
+@@ -5508,12 +6043,11 @@
  function G.UIDEF.profile_option(_profile)
    set_discover_tallies()
    G.focused_profile = _profile
@@ -2661,7 +2658,7 @@
    G.PROFILES[_profile].name = profile_data and profile_data.name or ''
  
    local lwidth, rwidth, scale = 1, 1, 1
-@@ -5523,7 +6065,7 @@
+@@ -5523,7 +6057,7 @@
          ((_profile == G.SETTINGS.profile) or not profile_data) and {n=G.UIT.R, config={align = "cm"}, nodes={
          create_text_input({
            w = 4, max_length = 16, prompt_text = localize('k_enter_name'),
@@ -2670,7 +2667,7 @@
            callback = function() 
              G:save_settings()
              G.FILE_HANDLER.force = true
-@@ -5600,16 +6142,11 @@
+@@ -5600,16 +6134,11 @@
      {n=G.UIT.O, config={id = nil, func = 'RUN_SETUP_check_stake2', object = Moveable()}},
      }}
  
@@ -2692,7 +2689,7 @@
    end
  
    return  {n=G.UIT.ROOT, config={align = "tm", colour = G.C.CLEAR, minh = 2.03, minw = 8.3}, nodes={_type == 'Continue' and middle or create_option_cycle({options = 
-@@ -5623,6 +6160,7 @@
+@@ -5623,6 +6152,7 @@
    G.viewed_stake = G.viewed_stake or 1
    local max_stake = get_deck_win_stake(G.GAME.viewed_back.effect.center.key)
    if G.PROFILES[G.SETTINGS.profile].all_unlocked then max_stake = 8 end
@@ -2700,7 +2697,7 @@
    G.viewed_stake = math.min(max_stake+1, G.viewed_stake)
    if _type ~= 'Continue' then G.PROFILES[G.SETTINGS.profile].MEMORY.stake = G.viewed_stake end
    
-@@ -5643,6 +6181,11 @@
+@@ -5643,6 +6173,11 @@
  
  function G.UIDEF.challenge_list(from_game_over)
    G.CHALLENGE_PAGE_SIZE = 10
@@ -2712,7 +2709,7 @@
    local challenge_pages = {}
    for i = 1, math.ceil(#G.CHALLENGES/G.CHALLENGE_PAGE_SIZE) do
      table.insert(challenge_pages, localize('k_page')..' '..tostring(i)..'/'..tostring(math.ceil(#G.CHALLENGES/G.CHALLENGE_PAGE_SIZE)))
-@@ -5657,25 +6200,48 @@
+@@ -5657,25 +6192,48 @@
        _ch_comp = _ch_comp + 1
      end
    end
@@ -2777,7 +2774,7 @@
  end
  
  function G.UIDEF.challenge_list_page(_page)
-@@ -5972,7 +6538,6 @@
+@@ -5972,7 +6530,6 @@
            temp_blind.states.hover.can = true
            temp_blind.states.drag.can = false
            temp_blind.states.collide.can = true
@@ -2785,7 +2782,7 @@
            temp_blind.config = {blind = v, force_focus = true}
            temp_blind.hover = function()
              if not G.CONTROLLER.dragging.target or G.CONTROLLER.using_touch then 
-@@ -6103,19 +6668,17 @@
+@@ -6103,19 +6660,17 @@
  
  function G.UIDEF.run_setup_option(type)
    if not G.SAVED_GAME then
@@ -2809,7 +2806,12 @@
      G.viewed_stake = 1
      if G.SAVED_GAME ~= nil then
        saved_game = G.SAVED_GAME
-@@ -6168,6 +6731,10 @@
+@@ -6164,10 +6719,15 @@
+   end
+ 
+   local lwidth, rwidth = 1.4, 1.8
++  local saved_w = (G.F_MOBILE_UI or G.F_PORTRAIT) and 6 or 4
+ 
    local type_colour = G.C.BLUE
  
    local scale = 0.39
@@ -2820,7 +2822,22 @@
    G.setup_seed = ''
  
    local t = {n=G.UIT.ROOT, config={align = "cm", colour = G.C.CLEAR, minh = 6.6, minw = 6}, nodes={
-@@ -6227,8 +6794,8 @@
+@@ -6178,11 +6738,11 @@
+                           {n=G.UIT.R, config={align = "cm", shadow = false}, nodes={
+                             {n=G.UIT.O, config={object = area}}
+                           }},
+-                        }},{n=G.UIT.C, config={align = "cm", minw = 4, maxw = 4, minh = 1.7, r = 0.1, colour = G.C.L_BLACK, padding = 0.1}, nodes={
+-                            {n=G.UIT.R, config={align = "cm", r = 0.1, minw = 4, maxw = 4, minh = 0.6}, nodes={
++                        }},{n=G.UIT.C, config={align = "cm", minw = saved_w, maxw = saved_w, minh = 1.7, r = 0.1, colour = G.C.L_BLACK, padding = 0.1}, nodes={
++                            {n=G.UIT.R, config={align = "cm", r = 0.1, minw = saved_w, maxw = saved_w, minh = 0.6}, nodes={
+                               {n=G.UIT.O, config={id = nil, func = 'RUN_SETUP_check_back_name', object = Moveable()}},
+                             }},
+-                            {n=G.UIT.R, config={align = "cm", colour = G.C.WHITE,padding = 0.03, minh = 1.75, r = 0.1}, nodes={
++                            {n=G.UIT.R, config={align = "cm", colour = G.C.WHITE,padding = 0.03, minh = 1.75, r = 0.1}, nodes=saved_w > 4 and portrait_saved_run(saved_game.GAME, saved_w - 0.2) or {
+                               {n=G.UIT.R, config={align = "cm"}, nodes={
+                                 {n=G.UIT.C, config={align = "cm", minw = lwidth, maxw = lwidth}, nodes={{n=G.UIT.T, config={text = localize('k_round'),colour = G.C.UI.TEXT_DARK, scale = scale*0.8}}}},
+                                 {n=G.UIT.C, config={align = "cm"}, nodes={{n=G.UIT.T, config={text = ': ',colour = G.C.UI.TEXT_DARK, scale = scale*0.8}}}},
+@@ -6227,8 +6787,8 @@
                                    {n=G.UIT.R, config={align = "cm", r = 0.1, minw = 4, maxw = 4, minh = 0.6}, nodes={
                                      {n=G.UIT.O, config={id = nil, func = 'RUN_SETUP_check_back_name', object = Moveable()}},
                                    }},
@@ -2831,7 +2848,7 @@
                                    }}       
                                  }},
                                  {n=G.UIT.C, config={align = "cm"}, nodes={
-@@ -6249,13 +6816,16 @@
+@@ -6249,13 +6809,16 @@
                        {n=G.UIT.O, config={id = nil, func = 'RUN_SETUP_check_stake', insta_func = true, object = Moveable()}},
                      }},
                  }},
@@ -2850,7 +2867,7 @@
                    }},
                      {n=G.UIT.C, config={align = "cm", minw = 5, minh = 0.8, padding = 0.2, r = 0.1, hover = true, colour = G.C.BLUE, button = "start_setup_run", shadow = true, func = 'can_start_run'}, nodes={
                        {n=G.UIT.R, config={align = "cm", padding = 0}, nodes={
-@@ -6300,6 +6870,23 @@
+@@ -6300,6 +6863,23 @@
      }}
  end
  
@@ -2874,7 +2891,7 @@
  function create_UIBox_profile_button()
  
    local letters = {}
-@@ -6322,7 +6909,7 @@
+@@ -6322,7 +6902,7 @@
        }},
        {n=G.UIT.R, config={align = "cm"}, nodes={
          {n=G.UIT.C, config={align = "cm", padding = 0.15, minw = 2, minh = 0.8, maxw = 2, r = 0.1, hover = true, colour = mix_colours(G.C.WHITE, G.C.GREY, 0.2), button = 'profile_select', shadow = true}, nodes={
@@ -2883,7 +2900,7 @@
          }},
        }}
      }},
-@@ -6343,74 +6930,86 @@
+@@ -6343,74 +6923,86 @@
      language = Sprite(0,0,0.6,0.6,G.ASSET_ATLAS["icons"], {x=2, y=0})
      language.states.drag.can = false
    end
@@ -3031,7 +3048,7 @@
  end
  
  function create_UIBox_main_menu_competittion_name()
-@@ -6431,6 +7030,11 @@
+@@ -6431,6 +7023,11 @@
  end
  
  function G.UIDEF.language_selector() 
@@ -3043,7 +3060,7 @@
    local rows = {}
    local langs = {}
    for k, v in pairs(G.LANGUAGES) do
-@@ -6442,9 +7046,9 @@
+@@ -6442,9 +7039,9 @@
    local _row = {}
    for k, v in ipairs(langs) do
      if not G.F_HIDE_BETA_LANGS or (not v.beta) then
@@ -3055,7 +3072,7 @@
          }}
        }}
      end
-@@ -6501,13 +7105,13 @@
+@@ -6501,13 +7098,13 @@
      }))
    end
  
@@ -3072,7 +3089,7 @@
            {n=G.UIT.R, config={align = "cm", padding = 0, no_fill = true}, nodes={
              {n=G.UIT.T, config={id = args.back_id or nil, text = args.back_label or localize('b_back'), scale = 0.5, colour = G.C.UI.TEXT_LIGHT, shadow = true, func = not args.no_pip and 'set_button_pip' or nil, focus_args =  not args.no_pip and {button = args.back_button or 'b'} or nil}}
            }}
-@@ -6515,7 +7119,7 @@
+@@ -6515,7 +7112,7 @@
        }},
      }},
      {n=G.UIT.R, config={align = "cm"}, nodes={
@@ -3081,7 +3098,7 @@
      }},
    }}
  end
-@@ -6576,7 +7180,7 @@
+@@ -6576,7 +7173,7 @@
    if args.count then 
      table.insert(but_UI_label, 
      {n=G.UIT.R, config={align = "cm", minh = 0.4}, nodes={

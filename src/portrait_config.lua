@@ -44,7 +44,6 @@ PORTRAIT_CONFIG = {
     },
     hand_preview = {
         enabled = true,
-        scale = 0.55,
         y_offset = -1.15, -- distance above the hand area
     },
     joker_slots = {
@@ -680,23 +679,33 @@ end
 -- and that one is the layout portrait is already built around, so on a phone it
 -- is the default. Only set when the option has never been chosen, so anyone who
 -- turns it off in Steamodded's own settings keeps their choice.
--- Steamodded's own run select (used whenever a mod adds a page to it, which
--- Cryptid does, whatever the vanilla toggle says) is a desktop layout: a
--- 5-wide grid of decks with the preview beside it and one long nav row, about
--- 14 tiles across. On a phone the grid gets as many columns as the room fits
--- (the page holds that many fewer, Steamodded pages the rest), the preview
--- goes under the grid, and the nav row becomes two: page buttons and Quick
--- Start, then the seed. Steamodded builds and drives the page as ever.
+-- Steamodded's own run select (used in landscape, and whenever a mod adds a page to
+-- it, which Cryptid does, whatever the vanilla toggle says) is a desktop layout: a
+-- 5-wide grid of decks with the preview beside it and one long nav row. Its words are
+-- shrunk into narrow buttons, its stakes are chips a fingertip wide in a box meant for
+-- thirty-two of them. Here the buttons are as wide as their words, and the chips as
+-- large as their number allows. Upright the grid gets as many columns as the room fits
+-- (Steamodded pages the rest), the preview goes under the grid, and the nav row becomes
+-- two: page buttons and Quick Start, then the seed. Steamodded builds and drives the
+-- page as ever.
 function portrait_hook_smods_run_select()
-    if not (G and G.F_PORTRAIT) then return end
+    if not (G and (G.F_PORTRAIT or G.F_MOBILE_UI)) then return end
     if not (SMODS and SMODS.RunSelect and SMODS.RunSelect.Functions and SMODS.RunSelect.Pages) then return end
-    local F = SMODS.RunSelect.Functions
+    local F, internals = SMODS.RunSelect.Functions, SMODS.RunSelect.Internals
     if F.portrait_hooked or not (F.create_page and F.nav_bar) then return end
     F.portrait_hooked = true
 
+    local CHIP = {w = 0.99, h = 0.99} -- Steamodded's, for the tower beside the chips
     local function fit_grid(page_def)
         if not (page_def and page_def.grid_size) or page_def.portrait_fitted then return end
         page_def.portrait_fitted = true
+        if page_def.key == 'stake_choice' and page_def.sprite_size and page_def.pool then
+            local few = #page_def.pool <= 8
+            page_def.sprite_size = few and {w = 2.2, h = 2.2} or {w = 1.55, h = 1.55}
+            page_def.grid_size = few and {2, 4} or {3, 5}
+            page_def.amount = page_def.grid_size[1] * page_def.grid_size[2]
+        end
+        if not G.F_PORTRAIT then return end
         local card_w = (page_def.sprite_size and page_def.sprite_size.w) or G.CARD_W
         local cols = math.max(1, math.floor(((G.ROOM and G.ROOM.T.w or 11.6) - 1.2) / (card_w + 0.12)))
         if page_def.grid_size[2] > cols then
@@ -704,24 +713,72 @@ function portrait_hook_smods_run_select()
             page_def.amount = page_def.grid_size[1] * cols
         end
     end
+    local tower = F.populate_stake_tower
+    F.populate_stake_tower = function(...)
+        local page_def = SMODS.RunSelect.Pages.stake_choice
+        local size = page_def.sprite_size
+        page_def.sprite_size = CHIP
+        tower(...)
+        page_def.sprite_size = size
+    end
 
-    -- Each of these shrinks its words into the width it has on a desktop, beside the
-    -- others. Here they stand in rows of their own.
-    local WIDER = {random_type = 1.5, run_select_quick_start = 1.6, run_select_paste_seed = 1.6}
-    local function widen_buttons(node, by)
+    -- Their words, no longer shrunk into the width the buttons have on a desktop.
+    local WIDTHS = {random_type = 3.75, run_select_change_page = 3.3, run_select_quick_start = 3.6}
+    local function room_in(w) return (w - 0.4) / portrait_small_letters() end
+    -- The words of the two page buttons, as large as the longest of them fits.
+    local function nav_text(place, which)
+        local widest = portrait_text_width(localize('run_select_play'), 1)
+        for _, key in ipairs(internals.pages) do widest = math.max(widest, portrait_text_width('< '..localize('run_select_'..key), 1)) end
+        place.object:remove()
+        place.object = DynaText({string = {{ref_table = internals, ref_value = which}}, colours = {G.C.WHITE}, shadow = true, pop_in_rate = 0, scale = 0.45, silent = true})
+        place.portrait_room = {w = WIDTHS.run_select_change_page - 0.4, widest = widest}
+    end
+    local function widen_buttons(node, w)
         if type(node) ~= 'table' then return end
         local c = node.config or {}
-        by = by or WIDER[c.button]
-        if by and c.minw then c.minw = c.minw * by end
-        if by and c.maxw then c.maxw = c.maxw * by end
-        for _, child in pairs(node.nodes or {}) do widen_buttons(child, by) end
+        w = w or WIDTHS[c.button]
+        if w and c.minw then c.minw = w end
+        if w and c.maxw then c.maxw = w - 0.3 end
+        if w and node.n == G.UIT.T and c.text then c.scale = math.min(0.45, portrait_scale_for({c.text}, room_in(w))) end
+        local arrow = node.nodes and node.nodes[1] and node.nodes[1].config
+        if arrow and arrow.direction and node.nodes[3] then
+            -- The number of the page, clear of the arrows on both sides of it.
+            local page = node.nodes[2]
+            page.config.minw = 4.8
+            page.nodes[1].config.portrait_room = {w = 4.3, widest = portrait_text_width(localize('k_page')..' 9/9', 1)}
+            arrow.minh, node.nodes[3].config.minh = 0.75, 0.75
+        end
+        for _, child in pairs(node.nodes or {}) do widen_buttons(child, w) end
+    end
+
+    -- The two lines of what is chosen, of one size: each had its own, by the bytes in it.
+    local function preview_scale(prefix)
+        local texts = internals.preview_texts
+        return math.min(0.7, portrait_scale_for({texts[prefix..'1'] or '', texts[prefix..'2'] or ''}, room_in(3.2)))
+    end
+    local function even_previews(node)
+        local c = node.config or {}
+        local prefix = c.object and c.id and tostring(c.id):match('^(.*preview_text_)%d$')
+        if prefix then portrait_rescale_text(c.object, preview_scale(prefix)) end
+        for _, child in pairs(node.nodes or {}) do even_previews(child) end
+    end
+    local update_preview_texts = F.update_preview_texts
+    F.update_preview_texts = function(...)
+        update_preview_texts(...)
+        for _, prefix in ipairs(type(G.OVERLAY_MENU) == 'table' and {'preview_text_', 'deck_preview_text_'} or {}) do
+            for i = 1, 2 do
+                local line = G.OVERLAY_MENU:get_UIE_by_ID(prefix..i)
+                if line then line.config.object.scale = preview_scale(prefix) end
+            end
+        end
     end
 
     local create_page = F.create_page
     F.create_page = function(key, ...)
         fit_grid(SMODS.RunSelect.Pages[key])
         local t = create_page(key, ...)
-        if G.F_PORTRAIT then widen_buttons(t) end
+        widen_buttons(t)
+        even_previews(t)
         if G.F_PORTRAIT and t and t.nodes and #t.nodes == 2 then
             t.config = t.config or {}
             t.config.align = 'tm'
@@ -743,9 +800,24 @@ function portrait_hook_smods_run_select()
     end
     local nav_bar = F.nav_bar
     F.nav_bar = function(...)
+        -- Paste Seed is in a box of its own, made in there.
+        local button = UIBox_button
+        UIBox_button = function(args)
+            if args.button == 'run_select_paste_seed' then args.minw = 1.9 end
+            return button(args)
+        end
         local t = nav_bar(...)
-        if not (G.F_PORTRAIT and t and t.nodes) then return t end
+        UIBox_button = button
+        if not (t and t.nodes) then return t end
+        local function retext(node, which)
+            local c = node.config or {}
+            which = which or c.id == 'previous_selection' and 'previous_button_text' or c.id == 'next_selection' and 'next_button_text'
+            if which and c.object then nav_text(c, which) end
+            for _, child in pairs(node.nodes or {}) do retext(child, which) end
+        end
+        retext(t)
         widen_buttons(t)
+        if not G.F_PORTRAIT then return t end
         local pager, rest = {}, {}
         for _, child in ipairs(t.nodes) do
             local is_pager = holds(child, function(c)
@@ -761,6 +833,14 @@ function portrait_hook_smods_run_select()
         end
         return t
     end
+    local update_nav_bar = F.update_nav_bar
+    F.update_nav_bar = function(ui, ...)
+        update_nav_bar(ui, ...)
+        for id, which in pairs(ui and {previous_selection = 'previous_button_text', next_selection = 'next_button_text'} or {}) do
+            nav_text(ui.UIBox:get_UIE_by_ID(id).children[1].children[1].config, which)
+        end
+        portrait_measure_menu()
+    end
 end
 
 function portrait_default_smods_run_select()
@@ -773,12 +853,12 @@ function portrait_default_smods_run_select()
 end
 
 function portrait_adopt_mods_button(definition)
+    if portrait_hook_smods_run_select then portrait_hook_smods_run_select() end
     if not (G and G.F_PORTRAIT and definition and definition.nodes) then return definition end
 
     -- The MODS button is the way into the mod list, so hook it while we are here.
     if portrait_hook_smods_mod_list then portrait_hook_smods_mod_list() end
     if portrait_default_smods_run_select then portrait_default_smods_run_select() end
-    if portrait_hook_smods_run_select then portrait_hook_smods_run_select() end
 
     -- UIBox_button wraps the real button one level down: the id and height live
     -- on that child, and the width lives on its label rows.
@@ -1115,6 +1195,29 @@ function portrait_scale_for(words, w)
         if one > 0 then scale = math.min(scale, w/one) end
     end
     return scale
+end
+
+--What a saved run has come to, line by line, as large as a page w wide allows: the game's
+--own lines are a millimetre high on a phone.
+function portrait_saved_run(run, w)
+    local lines = {
+        {localize('k_round'), tostring(run.round), G.C.RED},
+        {localize('k_ante'), tostring(run.round_resets.ante), G.C.BLUE},
+        {localize('k_money'), localize('$')..number_format(run.dollars), G.C.ORANGE},
+        {localize('k_best_hand'), number_format(run.round_scores.hand.amt), G.C.RED},
+        run.seeded and {localize('k_seed'), tostring(run.pseudorandom.seed), G.C.RED} or nil,
+    }
+    local scale = 0.55
+    for _, line in ipairs(lines) do scale = math.min(scale, portrait_scale_for({line[1]..' '..line[2]}, w - 0.5)) end
+    local rows = {}
+    for i, line in ipairs(lines) do
+        local label_w = portrait_text_width(line[1], scale)
+        rows[i] = {n=G.UIT.R, config={align = "cm"}, nodes={
+            {n=G.UIT.C, config={align = "cl", minw = label_w}, nodes={{n=G.UIT.T, config={text = line[1], scale = scale, colour = G.C.UI.TEXT_DARK}}}},
+            {n=G.UIT.C, config={align = "cr", minw = w - 0.3 - label_w}, nodes={{n=G.UIT.T, config={text = line[2], scale = scale, colour = line[3]}}}},
+        }}
+    end
+    return rows
 end
 
 --Another size for a text that is up already. Made again, its letters forget that

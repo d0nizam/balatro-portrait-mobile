@@ -95,7 +95,7 @@ With a free Apple ID an app runs for 7 days and then has to be signed again; the
 - **Landscape too**, on Android: Options → Settings → Graphics → Orientation. It is the game's own layout, as on a PC.
 - **All 14 languages of the game** are readable, long German and Russian labels included.
 - **Huge numbers fit**, up to naneinf, and so do 12-card hands and jokers past the limit.
-- **Made to be read.** Options → Settings → Accessibility has a size for the menus, the descriptions, the buttons and the table, and **Readabletro**, a clearer font and sharper cards.
+- **Made to be read.** Options → Settings → Accessibility has a size for the menus, the descriptions, the buttons and the table, and **Readabletro**, a clearer font and sharper cards. With a large hand or many jokers, **Card Buttons** go from card to card, choose and move them.
 - **Drag a card** to buy, use or sell it, or tap it and press its button. Settings → Game → Buy, Use and Sell.
 - **Easy on the battery** when you want it: a frame rate of 60 or 30 in the Graphics settings.
 

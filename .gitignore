@@ -28,6 +28,7 @@ game_original_files/
 !/src/portrait_sizes.lua
 !/src/portrait_text.lua
 !/src/portrait_drag.lua
+!/src/portrait_picker.lua
 !/src/portrait_readable.lua
 !/src/smali/
 

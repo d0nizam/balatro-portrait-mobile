@@ -200,6 +200,43 @@ local function apply(box, size, words, wide, line)
   measure_again(box, nested)
 end
 
+--A place in a menu has a width of its own, and the game shrinks what is wider than that into
+--it, after the size is set: "Best Hand" of a saved run was a millimetre high beside an empty half
+--of its page. The places whose words came out lower than the lowest line, with how much wider
+--they have to be. Those of one width, one under another, are a column, and stay one.
+local function narrow_places(box, line)
+  local places, need = {}, {}
+  local function walk(node, chain, depth)
+    local c, made = node.config, MADE[node]
+    if c.portrait_own_size then return end
+    if made and made.lengths.maxw then
+      local place = {node = node, up = chain, lengths = made.lengths,
+        column = depth..' '..made.lengths.maxw..' '..(made.lengths.minw or 0)}
+      places[#places + 1], chain = place, place
+    end
+    if made and made.text and not c.vert and type(c.text) == 'string' and c.text:find('%S') then
+      local h = c.scale * line_height((c.lang or G.LANG).font)
+      local place = h > 0 and h < 0.9 * line and chain
+      while place do
+        need[place.column] = math.max(need[place.column] or 1, math.min(line / h, 3))
+        place = place.up
+      end
+    end
+    for _, child in ipairs(node.children or {}) do walk(child, chain, depth + 1) end
+    local inner = node.UIT == G.UIT.O and c.object
+    if inner and inner.UIRoot and inner.recalculate then walk(inner.UIRoot, chain, depth + 1) end
+  end
+  walk(box.UIRoot, nil, 0)
+  local narrow = {}
+  for _, place in ipairs(places) do
+    if need[place.column] then
+      place.by, place.maxw, place.minw = need[place.column], place.lengths.maxw, place.lengths.minw
+      narrow[#narrow + 1] = place
+    end
+  end
+  return narrow
+end
+
 --Makes a box as large as asked, or as fits: over(box) says how many times it is
 --past its room. First all of it; what is left of the wish goes to the text
 --alone, which the space around it often takes. A panel that is only short of
@@ -244,8 +281,19 @@ local function size_box(box, want, over, widen, line, most)
     if frame then size, words = frame, more break end
     more = 1 + (more - 1) * 0.6
   end
-  for _, part in ipairs(line and {1, 0.9, 0.8} or {}) do
-    if fits(size, words, line * part) then return fitted, words end
+  for _, part in ipairs(line and line > 0 and {1, 0.9, 0.8} or {}) do
+    if fits(size, words, line * part) then
+      local narrow = narrow_places(box, line * part)
+      for _, share in ipairs(narrow[1] and {1, 0.6, 0.3, 0} or {}) do
+        for _, place in ipairs(narrow) do
+          local by = 1 + (place.by - 1) * share
+          place.lengths.maxw = place.maxw * by
+          if place.minw and place.minw > 0.6 * place.maxw then place.lengths.minw = place.minw * by end
+        end
+        if fits(size, words, line * part) then break end
+      end
+      return fitted, words
+    end
   end
   apply(box, size, words, widen and words)
   return fitted, words
@@ -302,6 +350,11 @@ function portrait_size_corner(box)
   if not G.F_PORTRAIT then return end
   local room_w = (G.ROOM.T.w - G.MAIN_MENU_UI.T.w) / 2 - 0.3
   size_box(box, portrait_size('menus'), function(b) return b.T.w / room_w end)
+end
+
+--The notice of something unlocked, at the side of the screen.
+function portrait_size_notice(box)
+  if G.F_MOBILE_UI then apply(box, portrait_size('texts'), 1, 1, lowest_line('texts')) end
 end
 
 -- ===========================================================================
@@ -464,11 +517,21 @@ local function in_lines(row, widest)
   if #nodes == 1 then
     -- One text stays one element, for the code that colours it by its place.
     local t = nodes[1].config
-    local lines = portrait_wrap_text(t.text, (t.scale or 1), room, t.lang)
-    if #lines == 1 and w * 0.65 > room then lines = portrait_label_lines(t.text, room, t.scale or 1) end
+    local scale = t.scale or 1
+    local lines = portrait_wrap_text(t.text, scale, room, t.lang)
+    if #lines == 1 and w * 0.65 > room then lines = portrait_label_lines(t.text, room, scale) end
+    -- One too long for that many lines gets smaller until it fits them. The game would
+    -- put all of it in one.
+    while #lines > MOST_LINES and scale > 0.5 * (t.scale or 1) do
+      scale = 0.93 * scale
+      lines = portrait_wrap_text(t.text, scale, room, t.lang)
+    end
     if #lines == 1 or #lines > MOST_LINES then return end
-    t.text, t.portrait_lines = table.concat(lines, '\n'), #lines
+    t.text, t.portrait_lines, t.scale = table.concat(lines, '\n'), #lines, scale
     return
+  end
+  if w > 0.85 * MOST_LINES * room then
+    for _, node in ipairs(nodes) do node.config.scale = (node.config.scale or 1) * math.max(0.5, 0.85 * MOST_LINES * room / w) end
   end
   local lines, line, line_w = {}, {}, 0
   for _, node in ipairs(nodes) do
@@ -500,13 +563,81 @@ local function in_lines(row, widest)
   end
 end
 
+--Hands and Discards at the side have the same width, enough for one of them: "Изхвърляния" was
+--on two lines, its number lower than the other, beside a "Ръце" with room to spare.
+local function share_width(def)
+  local hands, discards
+  for _, node in ipairs(def.nodes or {}) do
+    local c = node.config or {}
+    if c.id == 'hud_hands' then hands = node elseif hands and not discards and c.minw == hands.config.minw then discards = node end
+  end
+  if not discards then return end
+  local label, value, long = hands.nodes[1], hands.nodes[2], discards.nodes[1]
+  local t, u = label and label.nodes and label.nodes[1].config, long and long.nodes and long.nodes[1].config
+  if not (t and u and value and type(t.text) == 'string' and type(u.text) == 'string' and label.config.maxw and long.config.maxw) then return end
+  local function needs(c) return portrait_text_width(c.text, c.scale or 1, c.lang) * small_letters() + 0.05 end
+  local moves = math.min(needs(u) - long.config.maxw, label.config.maxw - math.max(needs(t), 0.8))
+  if moves <= 0 then return end
+  hands.config.minw, discards.config.minw = hands.config.minw - moves, discards.config.minw + moves
+  label.config.maxw, long.config.maxw = label.config.maxw - moves, long.config.maxw + moves
+  value.config.minw = (value.config.minw or 0) - moves
+end
+
+--Something in the open menu has been put in place of another: it gets its size with the rest.
+function portrait_measure_menu()
+  if type(G.OVERLAY_MENU) == 'table' then unmeasured[G.OVERLAY_MENU] = true end
+end
+
+--The lines a button's label is written in: each was shrunk into the button on its own, so that
+--of "Постави / код" the first was half as large as the second. Those the game writes smaller stay so.
+local function label_lines(node, lines)
+  lines = lines or {}
+  local t = node.nodes and #node.nodes == 1 and node.nodes[1].n == G.UIT.T and node.nodes[1].config
+  if t and type(t.text) == 'string' and not t.ref_value then
+    local w = portrait_text_width(t.text, t.scale or 1, t.lang) * small_letters()
+    lines[#lines + 1] = {text = t, fits = node.config and node.config.maxw and w > 0 and node.config.maxw / w or 1}
+  end
+  for _, child in pairs(node.nodes or {}) do label_lines(child, lines) end
+  return lines
+end
+
+local function even_lines(button)
+  local fits, count = {}, {}
+  local lines = label_lines(button)
+  for _, line in ipairs(lines) do
+    local scale = line.text.scale or 1
+    fits[scale], count[scale] = math.min(fits[scale] or 1, line.fits), (count[scale] or 0) + 1
+  end
+  for _, line in ipairs(lines) do
+    local scale = line.text.scale or 1
+    if count[scale] > 1 and fits[scale] < 1 and fits[scale] > 0.6 then line.text.scale = scale * fits[scale] end
+  end
+end
+
+--One whose words go on in a second line is high enough for both.
+local function high_enough(button)
+  local h, broken = 0.22, false
+  for _, line in ipairs(label_lines(button)) do
+    local t = line.text
+    h = h + (t.portrait_lines or 1) * (t.scale or 1) * line_height(t.lang and t.lang.font or G.LANG.font) * small_letters()
+    broken = broken or t.portrait_lines
+  end
+  if broken then button.config.minh = math.max(button.config.minh or 0, h) end
+end
+
 --What a box is made from, put right for a phone before it is made. The text of Play, Discard
 --and a pack's Skip is at the top of the button, to leave room for a gamepad's sign under it.
 local function put_right(def, widest)
   local c = def.config
   if c and c.button and c.align == 'tm' then c.align = 'cm' end
+  if not G.F_PORTRAIT then
+    share_width(def)
+    if c and c.id == 'hand_level' then c.scale = 1.25 * c.scale end
+  end
+  if c and c.button then even_lines(def) end
   in_lines(def, widest)
   for _, node in pairs(def.nodes or {}) do put_right(node, widest) end
+  if c and c.button then high_enough(def) end
 end
 
 local box_init = UIBox.init
@@ -547,7 +678,9 @@ end
 local function extent(box)
   local left, right, top, bottom = math.huge, 0, math.huge, 0
   each_node(box.UIRoot, function(node)
-    if #node.children > 0 and not node.config.button then return end
+    -- What is in it, not the place itself: a column of the blinds goes on under the screen.
+    local held = node.config.object
+    if #node.children > 0 and not node.config.button or held and held.UIRoot then return end
     left, right = math.min(left, node.T.x), math.max(right, node.T.x + node.T.w)
     top, bottom = math.min(top, node.T.y), math.max(bottom, node.T.y + node.T.h)
   end)
@@ -578,7 +711,8 @@ end
 function portrait_size_panel(box, top)
   local want = portrait_size('table')
   local _, frame_w = portrait_frame()
-  local room_w = G.F_PORTRAIT and frame_w or G.hand.T.w + 1
+  -- Lying down, from the score panel to the deck.
+  local room_w = G.F_PORTRAIT and frame_w or G.hand.T.w + 0.4
   box.portrait_top = top or box.portrait_top
   local room_h = G.F_PORTRAIT and portrait_screen_bottom() - portrait_shelf_floor()
     or screen_h() - G.ROOM.T.y - box.portrait_top - 0.8
@@ -603,7 +737,7 @@ end
 
 --"5/5" under a shelf.
 function portrait_size_count(box)
-  if G.F_MOBILE_UI then apply(box, 1, portrait_size('table')) end
+  if G.F_MOBILE_UI then apply(box, 1, portrait_size('table'), 1, 0.9 * lowest_line('table')) end
 end
 
 --A row of the round's end has its words on the left and its dollars on the right.
@@ -658,7 +792,7 @@ function portrait_sizes_changed()
     for _, panel in pairs({shop = G.shop, blinds = G.blind_select}) do
       if not panel.REMOVED then portrait_size_panel(panel) end
     end
-    if G.F_PORTRAIT then portrait_reflow_panels() end
+    portrait_reflow_panels()
     -- What is for sale has its buttons made already.
     for _, area in pairs({jokers = G.shop_jokers, vouchers = G.shop_vouchers, packs = G.shop_booster}) do
       for _, card in ipairs(area.cards or {}) do
@@ -756,6 +890,7 @@ function portrait_accessibility_tab()
     size_slider('buttons'),
     size_slider('table'),
     create_toggle({label = portrait_text('readable'), ref_table = G.SETTINGS, ref_value = 'readabletro', callback = G.FUNCS.portrait_readable_changed}),
+    create_toggle({label = portrait_text('picker'), ref_table = G.SETTINGS, ref_value = 'portrait_picker'}),
     create_toggle({label = localize('b_high_contrast_cards'), ref_table = G.SETTINGS, ref_value = 'colourblind_option', callback = G.FUNCS.refresh_contrast_mode}),
     create_toggle({label = localize('b_reduced_motion'), ref_table = G.SETTINGS, ref_value = 'reduced_motion'}),
   }}

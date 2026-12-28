@@ -61,7 +61,7 @@
  require "engine/controller"
  require "back"
  require "tag"
-@@ -18,10 +71,15 @@
+@@ -18,10 +71,16 @@
  require "functions/state_events"
  require "functions/common_events"
  require "functions/button_callbacks"
@@ -74,10 +74,11 @@
  require "card"
  require "cardarea"
 +require "portrait_drag"
++require "portrait_picker"
  require "blind"
  require "card_character"
  require "engine/particles"
-@@ -30,47 +88,93 @@
+@@ -30,47 +89,93 @@
  
  math.randomseed( G.SEED )
  
@@ -184,7 +185,7 @@
  
  		if love.graphics and love.graphics.isActive() then
  			if love.draw then love.draw() end
-@@ -78,19 +182,208 @@
+@@ -78,19 +183,208 @@
  		end
  
  		run_time = math.min(love.timer.getTime() - run_time, 0.1)
@@ -400,7 +401,7 @@
  			local dir = love.filesystem.getSourceBaseDirectory()
  			local old_cpath = package.cpath
  			package.cpath = package.cpath .. ';' .. dir .. '/?.so'
-@@ -108,34 +401,77 @@
+@@ -108,34 +402,77 @@
  		if not (st.init and st:init()) then
  			love.event.quit()
  		end
@@ -483,7 +484,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -151,6 +487,22 @@
+@@ -151,6 +488,22 @@
  	end
  end
  
@@ -506,7 +507,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -165,9 +517,43 @@
+@@ -165,9 +518,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -551,7 +552,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -176,20 +562,114 @@
+@@ -176,20 +563,114 @@
  end
  
  
@@ -669,7 +670,7 @@
  		G.CONTROLLER:set_gamepad(joystick)
          G.CONTROLLER:set_HID_flags('axis')
      end
-@@ -199,13 +679,32 @@
+@@ -199,13 +680,32 @@
  	if G.F_NO_ERROR_HAND then return end
  	msg = tostring(msg)
  
@@ -704,7 +705,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -221,7 +720,6 @@
+@@ -221,7 +721,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -712,7 +713,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -239,7 +737,7 @@
+@@ -239,7 +738,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -721,7 +722,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -258,39 +756,56 @@
+@@ -258,39 +757,56 @@
  		end
  	end
  
@@ -790,7 +791,7 @@
  	end
  
  	while true do
-@@ -299,16 +814,15 @@
+@@ -299,16 +815,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -814,7 +815,7 @@
  			end
  		end
  
-@@ -322,44 +836,119 @@
+@@ -322,44 +837,119 @@
  end
  
  function love.resize(w, h)
@@ -959,7 +960,7 @@
  		h = G.TILE_H+2*G.ROOM_PADDING_H,
  		real_window_w = w,
  		real_window_h = h
-@@ -367,7 +956,7 @@
+@@ -367,7 +957,7 @@
  
  	G.CANV_SCALE = 1
  
@@ -968,7 +969,7 @@
  		local render_w, render_h = love.window.getDesktopDimensions(G.SETTINGS.WINDOW.selcted_display)
  		local unscaled_dims = love.window.getFullscreenModes(G.SETTINGS.WINDOW.selcted_display)[1]
  
-@@ -383,6 +972,11 @@
+@@ -383,6 +973,11 @@
  		end
  	end
  

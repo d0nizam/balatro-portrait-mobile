@@ -137,7 +137,6 @@ end
 wait_title(120)
 milestone('title')
 unlock_all()
-if not G.F_PORTRAIT then done() end
 
 local layout = tonumber(os.getenv('BPM_HL_LAYOUT')) or 1
 G.SETTINGS.portrait_layout = layout

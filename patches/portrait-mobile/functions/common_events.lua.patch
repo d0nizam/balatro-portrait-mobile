@@ -368,7 +368,7 @@
      _type = _type or 'achievement'
      G.E_MANAGER:add_event(Event({
        no_delete = true,
-@@ -1810,8 +1891,8 @@
+@@ -1810,9 +1891,10 @@
              G.achievement_notification = nil
          end
          G.achievement_notification = G.achievement_notification or UIBox{
@@ -377,9 +377,11 @@
 +            definition = create_UIBox_notify_alert(_achievement, _type),
 +            config = {align='cr', offset = {x=20,y=0},major = G.ROOM_ATTACH, bond = 'Weak'}
          }
++        portrait_size_notice(G.achievement_notification)
          return true
        end
-@@ -1823,7 +1904,7 @@
+     }), 'achievement')
+@@ -1823,7 +1905,7 @@
          timer = 'UPTIME',
          delay = 0.1,
          func = function()
@@ -388,7 +390,7 @@
            return true
          end
      }), 'achievement')
-@@ -1846,7 +1927,7 @@
+@@ -1846,7 +1928,7 @@
        delay = 3,
        timer = 'UPTIME',
        func = function()
@@ -397,7 +399,7 @@
          return true
        end
      }), 'achievement')
-@@ -1881,7 +1962,7 @@
+@@ -1881,7 +1963,7 @@
          for key in string.gmatch(_UN .. "\n", "(.-)\n") do
              create_unlock_overlay(key)
          end
@@ -406,7 +408,7 @@
      end
  end
  
-@@ -1905,16 +1986,6 @@
+@@ -1905,16 +1987,6 @@
      end
  end
  
@@ -423,7 +425,7 @@
  function discover_card(card)
      if G.GAME.seeded or G.GAME.challenge then return end
      card = card or {}
-@@ -2122,9 +2193,6 @@
+@@ -2122,9 +2194,6 @@
      local area = area or G.jokers
      local center = G.P_CENTERS.b_red
          
@@ -433,7 +435,7 @@
  
      --should pool be skipped with a forced key
      if not forced_key and soulable and (not G.GAME.banned_keys['c_soul']) then
-@@ -2227,18 +2295,13 @@
+@@ -2227,18 +2296,13 @@
      ease_value(overlay_colour, 4, 0.6, nil, 'REAL', true,0.4)
      G.OVERLAY_TUTORIAL = G.OVERLAY_TUTORIAL or UIBox{
          definition = {n=G.UIT.ROOT, config = {align = "cm", padding = 32.05, r=0.1, colour = overlay_colour, emboss = 0.05}, nodes={
@@ -455,7 +457,7 @@
              major = G.ROOM_ATTACH,
              bond = 'Weak'
            }
-@@ -2248,7 +2311,23 @@
+@@ -2248,7 +2312,23 @@
      local row_dollars_chips = G.HUD:get_UIE_by_ID('row_dollars_chips')
      local align = args.align or "tm"
      local step = args.step or 1
@@ -480,7 +482,7 @@
      local pos = args.pos or {x=attach.major.T.x + attach.major.T.w/2, y=attach.major.T.y + attach.major.T.h/2}
      local button = args.button or {button = localize('b_next'), func = 'tut_next'}
      args.highlight = args.highlight or {}
-@@ -2258,7 +2337,6 @@
+@@ -2258,7 +2338,6 @@
          func = function()
              if G.OVERLAY_TUTORIAL and G.OVERLAY_TUTORIAL.step == step and
              not G.OVERLAY_TUTORIAL.step_complete then
@@ -488,7 +490,7 @@
                  G.CONTROLLER.interrupt.focus = true
                  G.OVERLAY_TUTORIAL.Jimbo = G.OVERLAY_TUTORIAL.Jimbo or Card_Character(pos)
                  if type(args.highlight) == 'function' then args.highlight = args.highlight() end
-@@ -2280,9 +2358,17 @@
+@@ -2280,9 +2359,17 @@
                        }
                      args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.content
                  end
@@ -508,7 +510,7 @@
                  G.OVERLAY_TUTORIAL.Jimbo:say_stuff(2*(#(G.localization.misc.tutorial[args.text_key] or {}))+1)
                  if args.snap_to then
                      G.E_MANAGER:add_event(Event({
-@@ -2385,10 +2471,8 @@
+@@ -2385,10 +2472,8 @@
  end
  
  function get_new_boss()
@@ -519,7 +521,7 @@
      if G.GAME.perscribed_bosses and G.GAME.perscribed_bosses[G.GAME.round_resets.ante] then 
          local ret_boss = G.GAME.perscribed_bosses[G.GAME.round_resets.ante] 
          G.GAME.perscribed_bosses[G.GAME.round_resets.ante] = nil
-@@ -2400,20 +2484,11 @@
+@@ -2400,20 +2485,11 @@
      local eligible_bosses = {}
      for k, v in pairs(G.P_BLINDS) do
          if not v.boss then
