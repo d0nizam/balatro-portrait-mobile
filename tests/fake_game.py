@@ -34,20 +34,13 @@ def files(target):
             game[name] = _vanilla(patches.parse_patch(f.read(), name))
     version = b"1.0.1o-FULL\n1.0.1o\nPROD_PC_Console" if target == "steam" else game["version.jkr"]
     game["version.jkr"] = version
-    for name, pairs in build.READABLETRO_LUA_PATCHES.items():
-        missing = [old for old, _ in pairs if old.encode() not in game[name]]
-        game[name] += "".join(f"-- {old}\n" for old in missing).encode()
-    if build.CRT_PATCH_ORIGINAL.encode() not in game["game.lua"]:
-        game["game.lua"] += b"-- " + build.CRT_PATCH_ORIGINAL.encode() + b"\n"
     game["challenges.lua"] = "-- кирилица и 日本語\nreturn {}\n".encode()
     noise = build.CRT_NOISE_COMMENTED_LINES if target == "mobile" else build.CRT_NOISE_LIVE_LINES
     game["resources/shaders/CRT.fs"] = (build.CRT_MASK_ORIGINAL + "\n" + "\n".join(old for old, _ in noise) + "\n").encode()
     game["resources/shaders/flame.fs"] = (build.FLAME_PRECISION_ANCHOR + build.FLAME_EFFECT_ORIGINAL + "\n{}\n").encode()
     game["resources/shaders/background.fs"] = b"// the game's\n"
     game["resources/shaders/splash.fs"] = b"// the game's\n"
-    # Readabletro stands in for these; the real game has every one of them.
-    for name in os.listdir(os.path.join(ROOT, "patches", "readabletro", "textures", "2x")):
-        game["resources/textures/2x/" + name] = PNG
+    game["resources/textures/2x/Jokers.png"] = PNG
     game["resources/textures/1x/Jokers.png"] = PNG
     game["resources/sounds/card1.ogg"] = os.urandom(5000)
     game["resources/fonts/m6x11plus.ttf"] = b"font\r\n"

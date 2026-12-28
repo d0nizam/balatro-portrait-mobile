@@ -16,7 +16,8 @@ build.py runs on the game's Lua and shaders. None of it is the game.
                      and .put. "first" and "guarded" skip a file that has the change already
     steamodded.zip   the Steamodded release, and steamodded.txt with its version
 
-Options: "-" always, "readabletro" when chosen, "nocrt" when the CRT effect is off.
+Options: "-" always, "readabletro" when the game is to start with it, "nocrt" when it is
+to start with the CRT effect off. Both can be changed in the game's settings.
 """
 
 import argparse
@@ -38,15 +39,13 @@ FLAME = "resources/shaders/flame.fs"
 
 def rules():
     """The edits of build.py's _apply_* steps, in their order."""
-    found = [("nocrt", "game.lua", "guarded", build.CRT_PATCH_ORIGINAL, build.CRT_PATCH_MODIFIED),
+    found = [("nocrt", "globals.lua", "guarded", *build.LAUNCHER_NO_CRT),
+             ("readabletro", "globals.lua", "guarded", *build.LAUNCHER_READABLETRO),
              ("-", CRT, "guarded", build.CRT_MASK_ORIGINAL, build.CRT_MASK_MODIFIED)]
     for old, new in build.CRT_NOISE_COMMENTED_LINES + build.CRT_NOISE_LIVE_LINES:
         found.append(("-", CRT, "all", old, new))
     found.append(("-", FLAME, "first", build.FLAME_PRECISION_ANCHOR, build.FLAME_PRECISION_PATCHED))
     found.append(("-", FLAME, "first", build.FLAME_EFFECT_ORIGINAL, build.FLAME_EFFECT_PATCHED))
-    for name, pairs in build.READABLETRO_LUA_PATCHES.items():
-        for old, new in pairs:
-            found.append(("readabletro", name, "all", old, new))
     return found
 
 
@@ -71,11 +70,7 @@ def collect(steamodded=None):
     for name in sorted(os.listdir(src)):
         if name.startswith("portrait_") and name.endswith(".lua"):
             files.append(("-", name, "own/" + name, _read(os.path.join(src, name)).replace(b"\r\n", b"\n")))
-    extra = os.path.join(ROOT, "patches", "readabletro")
-    for folder in ("fonts", "shaders", "textures/2x"):
-        for name in sorted(os.listdir(os.path.join(extra, folder))):
-            path = f"{folder}/{name}"
-            files.append(("readabletro", "resources/" + path, "readabletro/" + path, _read(os.path.join(extra, path))))
+    files.append(("-", build.READABLETRO_ZIP, build.READABLETRO_ZIP, build.readabletro_zip()))
     for _, _, name, data in files:
         out[name] = data
     out["files.txt"] = "\n".join("\t".join(entry[:3]) for entry in files).encode()

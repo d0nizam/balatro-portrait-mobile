@@ -8,7 +8,7 @@
  
      --loadstring("\105\102\32\108\111\118\101\46\115\121\115\116\101\109\46\103\101\116\79\83\40\41\32\61\61\32\39\105\79\83\39\32\111\114\32\108\111\118\101\46\115\121\115\116\101\109\46\103\101\116\79\83\40\41\32\61\61\32\39\65\110\100\114\111\105\100\39\32\116\104\101\110\10\32\32\108\111\118\101\46\101\118\101\110\116\46\113\117\105\116\40\41\10\101\110\100\10")()
      if love.system.getOS() == 'Windows' then
-@@ -56,6 +57,24 @@
+@@ -56,6 +57,18 @@
          self.F_CRASH_REPORTS = false
      end
  
@@ -21,19 +21,13 @@
 +        self.F_MOBILE_UI = true
 +        self.F_EXTERNAL_LINKS = false
 +        self.F_HAPTIC = true
-+        -- Mobile OSes own the app lifecycle; there is no user-facing "quit". The
-+        -- main-menu Quit button calls love.event.quit(), which finishes the
-+        -- activity but leaves the Android process alive, so the next launch
-+        -- re-runs love.boot against an already-initialized filesystem and dies
-+        -- with "Failed to initialize filesystem: already initialized" on every
-+        -- relaunch until app data is cleared. Hide it like we do on console.
-+        self.F_QUIT_BUTTON = false
++        self.F_QUIT_BUTTON = love.system.getOS() == 'Android' -- an iPhone has no such button in any app
 +    end
 +
      if love.system.getOS() == 'Nintendo Switch' then
          self.F_HIDE_BETA_LANGS = true
          self.F_BASIC_CREDITS = true
-@@ -157,8 +176,15 @@
+@@ -157,8 +170,15 @@
          language = 'en-us',
          screenshake = true,
          run_stake_stickers = false,
@@ -49,7 +43,16 @@
          GAMESPEED = 1,
          paused = false,
          SOUND = {
-@@ -520,3 +546,146 @@
+@@ -270,7 +290,7 @@
+     self.TILESCALE = 3.65
+     self.TILE_W = 20
+     self.TILE_H = 11.5
+-    self.DRAW_HASH_BUFF = 2
++    self.DRAW_HASH_BUFF = self.F_MOBILE_UI and 8 or 2 -- how far beside the table a touch is seen: to the edge of a phone
+     self.CARD_W = 2.4*35/41
+     self.CARD_H = 2.4*47/41
+     self.HIGHLIGHT_H = 0.2*self.CARD_H
+@@ -520,3 +540,152 @@
  end
  
  G = Game()
@@ -66,6 +69,7 @@
 +-- portrait_keeps_description); off, a description is only for a held finger.
 +PORTRAIT_TAP_DESCRIPTIONS_LABELS = {
 +    ['en-us'] = 'Tap for Descriptions',
++    ['bg'] = 'Описание при докосване',
 +    ['de'] = 'Beschreibung per Tippen',
 +    ['es_419'] = 'Descripción al tocar',
 +    ['es_ES'] = 'Descripción al tocar',
@@ -86,8 +90,12 @@
 +    return PORTRAIT_TAP_DESCRIPTIONS_LABELS[G.SETTINGS.language] or PORTRAIT_TAP_DESCRIPTIONS_LABELS['en-us']
 +end
 +
++--What was chosen in the launcher, which writes it here (see portrait_readable.lua).
++PORTRAIT_LAUNCHER = {readabletro = false, crt = true}
++
 +-- The Haptic Feedback option. Off is haptic_enabled = false; the rest scale how
 +-- long a pulse lasts, and how hard where the phone can tell (see portrait_vibrate).
++
 +HAPTIC_OPTIONS = {'Off', 'Light', 'Medium', 'Strong'}
 +HAPTIC_LEVELS = {
 +    [2] = {length = 0.7, power = 0.25},
@@ -161,6 +169,7 @@
 +        definition = create_UIBox_buttons(),
 +        config = {align = 'bm', offset = {x=0, y=swipe_only and 0.02 or 0.3}, major = G.hand, bond = 'Weak'}
 +    }
++    if not G.F_PORTRAIT then portrait_size_bar(G.buttons) end
 +end
 +
 +--Swipe Only mode: hides the Play Hand/Discard buttons (swipe up = play,

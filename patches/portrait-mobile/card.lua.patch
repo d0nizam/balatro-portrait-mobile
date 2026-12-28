@@ -73,7 +73,7 @@
              end
          end
          if self.ability.name == "Joker Stencil" then 
-@@ -4269,42 +4266,94 @@
+@@ -4269,41 +4266,107 @@
  
  function Card:move(dt)
      Moveable.move(self, dt)
@@ -176,12 +176,24 @@
              type = popup_direction,
 -            --lr_clamp = true
          }
--end
 +    end
++
++--Steamodded puts its own Card:align_h_popup in place of the game's and hangs the
++--description beside the card, over the button on that side. Upright the place stays
++--above or below it, with what mods loaded after Steamodded make of that. One below
++--its joker starts under the buttons that choose cards.
++local above_or_below = Card.align_h_popup
++function portrait_keep_descriptions()
++  local theirs = Card.align_h_popup
++  function Card:align_h_popup()
++    local place = (G.F_PORTRAIT and above_or_below or theirs)(self)
++    if place.type == 'bm' then place.offset.y = math.max(place.offset.y, portrait_picker_clear(self)) end
++    return place
++  end
+ end
  
  function Card:hover()
-     self:juice_up(0.05, 0.03)
-@@ -4333,13 +4382,8 @@
+@@ -4333,13 +4396,8 @@
      Node.stop_hover(self)
  end
  
@@ -196,31 +208,15 @@
      local rot_amt = rot_amount and 0.4*(math.random()>0.5 and 1 or -1)*rot_amount or (math.random()>0.5 and 1 or -1)*0.16
      scale = scale and scale*0.4 or 0.11
      Moveable.juice_up(self, scale, rot_amt)
-@@ -4390,6 +4434,23 @@
+@@ -4390,6 +4448,7 @@
              self.tilt_var.my = ((0.5 + 0.5*self.ambient_tilt*math.sin(tilt_angle))*self.VT.h+self.VT.y+G.ROOM.T.y)*G.TILESIZE*G.TILESCALE
              self.tilt_var.amt = self.ambient_tilt*(0.5+math.cos(tilt_angle))*tilt_factor
          end
 +
-+        -- Portrait/touch fix: clamp the virtual cursor that drives the 3D tilt
-+        -- shader to within one card extent of the card's own centre. On desktop the
-+        -- cursor already sits on the hovered card so this is a no-op, but on touch the
-+        -- stale/far cursor_position (or a TILESCALE change during a canvas refresh)
-+        -- could push the tilt distance huge and shear the card into a warped
-+        -- parallelogram. Bounding the distance keeps the tilt subtle and warp-proof.
-+        if G.TILESCALE and G.TILESIZE and G.ROOM and self.VT then
-+            local px = G.TILESIZE*G.TILESCALE
-+            local center_x = (self.VT.x + 0.5*self.VT.w + G.ROOM.T.x)*px
-+            local center_y = (self.VT.y + 0.5*self.VT.h + G.ROOM.T.y)*px
-+            local max_dx = math.max(self.VT.w, 0.1)*px
-+            local max_dy = math.max(self.VT.h, 0.1)*px
-+            self.tilt_var.mx = math.max(center_x - max_dx, math.min(center_x + max_dx, self.tilt_var.mx))
-+            self.tilt_var.my = math.max(center_y - max_dy, math.min(center_y + max_dy, self.tilt_var.my))
-+        end
-+
          --Any particles
          if self.children.particles then self.children.particles:draw() end
  
-@@ -4406,7 +4467,12 @@
+@@ -4406,7 +4465,12 @@
                  self.children.buy_button.states.visible = false
              end
          end
@@ -234,7 +230,7 @@
  
          if self.vortex then
              if self.facing == 'back' then 
-@@ -4447,7 +4513,7 @@
+@@ -4447,7 +4511,7 @@
              if self.ability.name == 'Invisible Joker' and (self.config.center.discovered or self.bypass_discovery_center) then
                  self.children.center:draw_shader('voucher', nil, self.ARGS.send_to_shader)
              end
@@ -243,7 +239,7 @@
              --If the card has any edition/seal, add that here
              if self.edition or self.seal or self.ability.eternal or self.ability.rental or self.ability.perishable or self.sticker or ((self.sticker_run and self.sticker_run ~= 'NONE') and G.SETTINGS.run_stake_stickers) or (self.ability.set == 'Spectral') or self.debuff or self.greyed or (self.ability.name == 'The Soul') or (self.ability.set == 'Voucher') or (self.ability.set == 'Booster') or self.config.center.soul_pos or self.config.center.demo then
                  
-@@ -4572,10 +4638,18 @@
+@@ -4572,10 +4636,17 @@
              if k ~= 'focused_ui' and k ~= "front" and k ~= "back" and k ~= "soul_parts" and k ~= "center" and k ~= 'floating_sprite' and k~= "shadow" and k~= "use_button" and k ~= 'buy_button' and k ~= 'buy_and_use_button' and k~= "debuff" and k ~= 'price' and k~= 'particles' and k ~= 'h_popup' then v:draw() end
          end
  
@@ -252,18 +248,21 @@
              if self.children.focused_ui then self.children.focused_ui:draw() end
          end
  
-+        -- Portrait pack/tray buttons can overlap the selected card, so draw them
++        -- Portrait pack buttons can overlap the selected card, so draw them
 +        -- after the front sprite instead of letting the card cover the button.
 +        if self.children.use_button and self.highlighted
-+            and (G.F_PORTRAIT and self.ability.consumeable and self.area == G.pack_cards
-+                or portrait_tray_use) then
++            and G.F_PORTRAIT and self.ability.consumeable and self.area == G.pack_cards then
 +            self.children.use_button:draw()
 +        end
 +
          add_to_drawhash(self)
          self:draw_boundingrect()
      end
-@@ -4592,13 +4666,40 @@
+@@ -4589,19 +4660,36 @@
+ 
+ function Card:highlight(is_higlighted)
+     self.highlighted = is_higlighted
++    if G.F_PORTRAIT and is_higlighted and self.children.buy_and_use_button then portrait_side_buttons(self.children.buy_and_use_button) end
      if self.ability.consumeable or self.ability.set == 'Joker' or (self.area and self.area == G.pack_cards) then
          if self.highlighted and self.area and self.area.config.type ~= 'shop' then
              local x_off = (self.ability.consumeable and -0.1 or 0)
@@ -278,20 +277,8 @@
 +            local is_tray = (self.area == G.jokers) or (self.area == G.consumeables) or (self.area.config.align_buttons and true or false)
 +            local tray_off = {x = x_off - 0.4, y = 0}
 +            local tray_align = 'cr'
-+            if is_tray and G.F_PORTRAIT and G.ROOM and G.ROOM.T and self.T then
-+                local button_mult = (PORTRAIT_CONFIG.mobile_ui and PORTRAIT_CONFIG.mobile_ui.card_button_mult) or 1.4
-+                local tray_w = 1.25*(button_mult*0.78) + 0.3
-+                local room_right = G.ROOM.T.w - 0.12
-+                local space_right = room_right - (self.T.x + self.T.w)
-+                if space_right < tray_w then
-+                    -- Not enough screen left of the right edge for the buttons.
-+                    -- Sliding them further under the card only hid them (#44), so
-+                    -- the last slot puts its Sell/Use column on the card's other
-+                    -- side, where there is always room.
-+                    tray_align = 'cl'
-+                    tray_off = {x = -(x_off - 0.4), y = 0}
-+                end
-+            end
++            -- Under the card went the first letters of longer words than Sell and Use.
++            if is_tray and G.F_PORTRAIT then tray_off.x = x_off end
              self.children.use_button = UIBox{
 -                definition = G.UIDEF.use_and_sell_buttons(self), 
 +                definition = G.UIDEF.use_and_sell_buttons(self),
@@ -308,7 +295,11 @@
                          {x=0,y=0.65},
                      parent =self}
              }
-@@ -4630,86 +4731,6 @@
++            if is_tray and G.F_PORTRAIT then portrait_side_buttons(self.children.use_button) end
+         elseif self.children.use_button then
+             self.children.use_button:remove()
+             self.children.use_button = nil
+@@ -4630,86 +4718,6 @@
      end
  end
  

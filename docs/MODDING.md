@@ -3,13 +3,13 @@
 Lovely is in every build, and no root is needed. Most mods also need Steamodded, which
 both launchers put in unless it is turned off.
 
-- Package name: `com.unofficial.balatro`
+- Package name: `com.d0nizam.balatro`
 - With access to all files (Android 11 and newer), saves and mods are in shared storage:
   - Mods: `Documents/Balatro/ASET/Mods/`
   - Saves: `Documents/Balatro/game/save/`
 - Without it, and on Android 10 and older, they are inside the app:
-  - Mods: `/data/user/0/com.unofficial.balatro/files/save/ASET/Mods/`
-  - Saves: `/data/user/0/com.unofficial.balatro/files/save/game/`
+  - Mods: `/data/user/0/com.d0nizam.balatro/files/save/ASET/Mods/`
+  - Saves: `/data/user/0/com.d0nizam.balatro/files/save/game/`
 
 ### Access to all files
 
@@ -69,7 +69,7 @@ folder**, then open `ASET/Mods/`.
 When mods are inside the app, copy mod folders to:
 
 ```text
-/data/user/0/com.unofficial.balatro/files/save/ASET/Mods/
+/data/user/0/com.d0nizam.balatro/files/save/ASET/Mods/
 ```
 
 ## Mod folder structure

@@ -9,11 +9,11 @@ Usage:
     python build.py [options]
 
 Options:
-    --disable-crt         Disable the CRT shader in portrait (fixes black-ellipse
-                          artifacts on some devices)
-    --keep-crt            Keep the CRT shader enabled (default)
-    --readabletro         Apply Readabletro font and high-res texture patch (default)
-    --no-readabletro      Skip Readabletro patch
+    --disable-crt         Start with the CRT effect off (Settings > Graphics)
+    --keep-crt            Start with the CRT effect on (default)
+    --readabletro         Start with Readabletro, a clearer font and sharper cards,
+                          on (default; Settings > Accessibility)
+    --no-readabletro      Start with it off
     --ios                 Also build an iOS .ipa for sideloading (EXPERIMENTAL).
                           The shell has lovely-injector in it, so Steamodded can
                           load the same way it does on Android
@@ -37,6 +37,7 @@ Options:
 import argparse
 import hashlib
 import importlib
+import io
 import json
 import os
 import platform
@@ -73,6 +74,8 @@ MOD_VERSION = _read_mod_version()
 CONFIG_FILE = ".buildconfig.json"
 CACHE_FILE  = ".build_cache.json"
 OFFICIAL_ANDROID_PACKAGE = "com.playstack.balatro.android"
+# Ours. Another one is another app to Android, with saves of its own inside.
+APP_PACKAGE = "com.d0nizam.balatro"
 LAUNCHER_APK = "balatro-launcher.apk"
 DEFAULT_BUILD_CONFIG = {
     # Legacy key name kept for saved .buildconfig.json files: "crt": True
@@ -137,9 +140,6 @@ TOOL_SHA256 = {
     IOS_BASE_URL: "1b7a060dc06f7d3ea54fd24f04ff9fcedde7a0e3539c96bfee175499b723f661",
 }
 
-# These strings must match exactly what's in src/game.lua
-CRT_PATCH_ORIGINAL = 'if (not G.recording_mode or G.video_control) and true then'
-CRT_PATCH_MODIFIED = 'if (not G.recording_mode or G.video_control) and true and not G.F_PORTRAIT then'
 CRT_MASK_ORIGINAL = '''    //smoothly transition the edge to black
     //buffer for the outer edge, this gets wonky if there is no buffer
     MY_HIGHP_OR_MEDIUMP number mask = (1.0 - smoothstep(1.0-feather_fac,1.0,abs(tc.x) - BUFF))
@@ -209,24 +209,14 @@ CRT_NOISE_LIVE_LINES = (
 
 GAME_LOVE_EXCLUDE = {"smali", ".pyc", "__pycache__", ".git", ".gitignore", ".bak", ".build_cache.json"}
 
-READABLETRO_LUA_PATCHES = {
-    "game.lua": [
-        (
-            '{file = "resources/fonts/m6x11plus.ttf", render_scale = self.TILESIZE*10, TEXT_HEIGHT_SCALE = 0.83, TEXT_OFFSET = {x=10,y=-20}, FONTSCALE = 0.1, squish = 1, DESCSCALE = 1}',
-            '{file = "resources/fonts/TypoQuik-Bold.ttf", render_scale = self.TILESIZE*10, TEXT_HEIGHT_SCALE = 0.83, TEXT_OFFSET = {x=10,y=-20}, FONTSCALE = 0.1, squish = 1, DESCSCALE = 1}',
-        ),
-        (
-            '{file = "resources/fonts/m6x11plus.ttf", render_scale = self.TILESIZE*10, TEXT_HEIGHT_SCALE = 0.9, TEXT_OFFSET = {x=10,y=15}, FONTSCALE = 0.1, squish = 1, DESCSCALE = 1}',
-            '{file = "resources/fonts/TypoQuik-Bold.ttf", render_scale = self.TILESIZE*10, TEXT_HEIGHT_SCALE = 0.83, TEXT_OFFSET = {x=10,y=-20}, FONTSCALE = 0.1, squish = 1, DESCSCALE = 1}',
-        ),
-    ],
-    "functions/misc_functions.lua": [
-        (
-            'font = love.graphics.setNewFont("resources/fonts/m6x11plus.ttf", 20),',
-            'font = love.graphics.setNewFont("resources/fonts/TypoQuik-Bold.ttf", 20),',
-        ),
-    ],
-}
+# Readabletro travels beside the game's own files, for the game to switch on and off
+# (src/portrait_readable.lua): each of its files under the name of the one it stands in for.
+READABLETRO_ZIP = "portrait_readable.zip"
+READABLETRO_NAMES = {"fonts/TypoQuik-Bold.ttf": "fonts/m6x11plus.ttf"}
+
+# What the builder asks for before there is a game: where two settings start, in src/globals.lua.
+LAUNCHER_READABLETRO = ("PORTRAIT_LAUNCHER = {readabletro = false", "PORTRAIT_LAUNCHER = {readabletro = true")
+LAUNCHER_NO_CRT = (", crt = true}", ", crt = false}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -481,7 +471,7 @@ def _file_hash(path):
     return h.hexdigest()
 
 
-def _sources_changed(src_dir, output_file):
+def _sources_changed(src_dir, output_file, besides):
     cache = {}
     if os.path.exists(CACHE_FILE):
         try:
@@ -490,7 +480,7 @@ def _sources_changed(src_dir, output_file):
         except Exception:
             pass
 
-    current = {}
+    current = dict(besides)
     for root, _, files in os.walk(src_dir):
         for fn in files:
             fp = os.path.join(root, fn)
@@ -501,28 +491,6 @@ def _sources_changed(src_dir, output_file):
 
     unchanged = os.path.exists(output_file) and current == cache.get("files", {})
     return not unchanged, current
-
-
-def _apply_crt_patch(src_dir, apply):
-    game_lua = os.path.join(src_dir, "game.lua")
-    if not os.path.exists(game_lua):
-        return
-    with open(game_lua, "r", encoding="utf-8") as f:
-        content = f.read()
-    if apply:
-        if CRT_PATCH_MODIFIED in content:
-            return
-        if CRT_PATCH_ORIGINAL not in content:
-            print("  Warning: CRT patch target not found in game.lua - skipping.")
-            return
-        content = content.replace(CRT_PATCH_ORIGINAL, CRT_PATCH_MODIFIED)
-        print("  CRT shader disabled for all portrait modes.")
-    else:
-        if CRT_PATCH_ORIGINAL in content:
-            return
-        content = content.replace(CRT_PATCH_MODIFIED, CRT_PATCH_ORIGINAL)
-    with open(game_lua, "w", encoding="utf-8") as f:
-        f.write(content)
 
 
 def _apply_crt_slider_mask_patch(src_dir):
@@ -581,75 +549,29 @@ def _apply_flame_precision_patch(src_dir):
     print("  Flame shader asks for high precision on mobile GL, with effect() kept at the preamble's precision.")
 
 
-def _apply_readabletro(src_dir, apply):
-    font_src        = os.path.join("patches", "readabletro", "fonts", "TypoQuik-Bold.ttf")
-    font_dst        = os.path.join(src_dir, "resources", "fonts", "TypoQuik-Bold.ttf")
-    shader_src_dir  = os.path.join("patches", "readabletro", "shaders")
-    shader_dst_dir  = os.path.join(src_dir, "resources", "shaders")
-    texture_src_dir = os.path.join("patches", "readabletro", "textures", "2x")
-    texture_dst_dir = os.path.join(src_dir, "resources", "textures", "2x")
+def readabletro_zip():
+    """Readabletro's files in one zip. Stored, with no dates in it: the launcher's payload
+    has its hash, which must not change from one computer to another."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "patches", "readabletro")
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_STORED) as z:
+        for part in ("fonts", "shaders", "textures/2x"):
+            for name in sorted(os.listdir(os.path.join(folder, part))):
+                path = f"{part}/{name}"
+                with open(os.path.join(folder, path), "rb") as f:
+                    z.writestr(zipfile.ZipInfo("resources/" + READABLETRO_NAMES.get(path, path)), f.read())
+    return packed.getvalue()
 
-    if apply:
-        for rel, pairs in READABLETRO_LUA_PATCHES.items():
-            fp = os.path.join(src_dir, rel)
-            if not os.path.exists(fp):
-                continue
-            shutil.copy2(fp, fp + ".bak")
-            with open(fp, "r", encoding="utf-8") as f:
-                content = f.read()
-            for orig, mod in pairs:
-                content = content.replace(orig, mod)
-            with open(fp, "w", encoding="utf-8") as f:
-                f.write(content)
 
-        if os.path.exists(font_src):
-            os.makedirs(os.path.dirname(font_dst), exist_ok=True)
-            shutil.copy2(font_src, font_dst)
-
-        os.makedirs(shader_dst_dir, exist_ok=True)
-        for shader in ("background.fs", "splash.fs"):
-            s_src = os.path.join(shader_src_dir, shader)
-            s_dst = os.path.join(shader_dst_dir, shader)
-            if os.path.exists(s_dst):
-                shutil.copy2(s_dst, s_dst + ".bak")
-            if os.path.exists(s_src):
-                shutil.copy2(s_src, s_dst)
-
-        tex_count = 0
-        if os.path.isdir(texture_src_dir):
-            os.makedirs(texture_dst_dir, exist_ok=True)
-            for fn in os.listdir(texture_src_dir):
-                if not fn.endswith(".png"):
-                    continue
-                t_src = os.path.join(texture_src_dir, fn)
-                t_dst = os.path.join(texture_dst_dir, fn)
-                if os.path.exists(t_dst):
-                    shutil.copy2(t_dst, t_dst + ".bak")
-                shutil.copy2(t_src, t_dst)
-                tex_count += 1
-        print(f"  Readabletro applied ({tex_count} textures).")
-
-    else:
-        for rel in READABLETRO_LUA_PATCHES:
-            fp  = os.path.join(src_dir, rel)
-            bak = fp + ".bak"
-            if os.path.exists(bak):
-                shutil.copy2(bak, fp)
-                os.remove(bak)
-        if os.path.exists(font_dst):
-            os.remove(font_dst)
-        for shader in ("background.fs", "splash.fs"):
-            s_dst = os.path.join(shader_dst_dir, shader)
-            bak   = s_dst + ".bak"
-            if os.path.exists(bak):
-                shutil.copy2(bak, s_dst)
-                os.remove(bak)
-        if os.path.isdir(texture_dst_dir):
-            for fn in os.listdir(texture_dst_dir):
-                if fn.endswith(".bak"):
-                    orig = os.path.join(texture_dst_dir, fn[:-4])
-                    shutil.copy2(os.path.join(texture_dst_dir, fn), orig)
-                    os.remove(os.path.join(texture_dst_dir, fn))
+def _with_choices(globals_lua, apply_crt, apply_readabletro):
+    """src/globals.lua with what was asked for."""
+    for wanted, (old, new) in ((apply_readabletro, LAUNCHER_READABLETRO), (apply_crt, LAUNCHER_NO_CRT)):
+        if globals_lua.count(old.encode()) != 1:
+            print(f"  ERROR: src/globals.lua has no \"{old}\".")
+            sys.exit(1)
+        if wanted:
+            globals_lua = globals_lua.replace(old.encode(), new.encode())
+    return globals_lua
 
 
 STEAMODDED_REPO = "Steamodded/smods"
@@ -758,21 +680,17 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
         print("  ERROR: src/ not found.")
         sys.exit(1)
 
-    if apply_crt:
-        _apply_crt_patch(src_dir, apply=True)
     _apply_crt_slider_mask_patch(src_dir)
     _apply_flame_precision_patch(src_dir)
-    if apply_readabletro:
-        _apply_readabletro(src_dir, apply=True)
+    readabletro = readabletro_zip()
 
-    changed, current_files = _sources_changed(src_dir, output_file)
+    changed, current_files = _sources_changed(src_dir, output_file, {
+        READABLETRO_ZIP: hashlib.sha256(readabletro).hexdigest(),
+        "choices": f"crt off: {bool(apply_crt)}, readabletro: {bool(apply_readabletro)}",
+    })
 
     if not force and not changed:
         print("  No source changes - skipping rebuild.")
-        if apply_crt:
-            _apply_crt_patch(src_dir, apply=False)
-        if apply_readabletro:
-            _apply_readabletro(src_dir, apply=False)
         return
 
     with open(CACHE_FILE, "w") as f:
@@ -790,8 +708,9 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
     # (observed: "ambiguous syntax (function call x new statement)" near the leftover
     # `(k==6 or k ==16 ...)` block in create_UIBox_your_collection_blinds).
     # Normalize all packaged Lua files to LF so patches apply correctly.
-    count = 0
+    count = 1
     with zipfile.ZipFile(output_file, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(READABLETRO_ZIP, readabletro)
         for root, dirs, files in os.walk(src_dir):
             dirs[:] = [d for d in dirs if not _skip(os.path.join(root, d))]
             for fn in files:
@@ -804,6 +723,8 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
                         data = f.read()
                     if b"\r\n" in data:
                         data = data.replace(b"\r\n", b"\n")
+                    if arc == "globals.lua":
+                        data = _with_choices(data, apply_crt, apply_readabletro)
                     zf.writestr(arc.replace(os.sep, "/"), data)
                 else:
                     zf.write(fp, arc)
@@ -822,11 +743,6 @@ def build_game_love(apply_crt=False, apply_readabletro=False, force=False, impor
                 for relpath, data in mfiles.items():
                     zf.writestr(f"install_mods/{modname}/{relpath}", data)
                     count += 1
-
-    if apply_crt:
-        _apply_crt_patch(src_dir, apply=False)
-    if apply_readabletro:
-        _apply_readabletro(src_dir, apply=False)
 
     size_mb = os.path.getsize(output_file) / 1_048_576
     print(f"  Game.love built  ({count} files, {size_mb:.2f} MB)")
@@ -1088,7 +1004,7 @@ def patch_manifest_gate(manifest, launcher=False, discord=False):
     if launcher:
         activities += (f'        <activity{screen} android:exported="false" android:name="{LAUNCHER_ACTIVITY}"'
                        ' android:process=":launcher" android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
-    anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
+    anchor = f'        <provider android:authorities="{APP_PACKAGE}.saves"'
     if anchor not in manifest:
         raise RuntimeError("manifest: saves provider anchor not found")
     return manifest.replace(anchor, activities + anchor, 1)
@@ -1262,7 +1178,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
 
         with open(manifest_path) as f:
             m = f.read()
-        m = m.replace("systems.shorty.lmm", "com.unofficial.balatro")
+        m = m.replace("systems.shorty.lmm", APP_PACKAGE)
         m = re.sub(r'android:label="[^"]+"',         'android:label="Balatro"',          m)
         m = re.sub(r'android:versionCode="[^"]+"',   f'android:versionCode="{int(time.time())}"', m)
         m = re.sub(r'android:versionName="[^"]+"',   f'android:versionName="{MOD_VERSION}-lovely"', m)
@@ -1612,17 +1528,15 @@ def main():
             print()
             print("  -- Build options --------------------------------------")
             print()
-            print("  1. CRT Shader Patch")
-            print("     On some devices the CRT shader causes visual artifacts in")
-            print("     portrait mode: a black ellipse or a thin colored sliver at")
-            print("     the bottom of the screen. Enable this to disable CRT and")
-            print("     fix those issues. If your game looks fine, skip it.")
+            print("  1. CRT effect")
+            print("     The old-screen look. The game starts with it off when you")
+            print("     disable it here; Settings > Graphics turns it on again.")
             config["crt"] = _ask("     Disable the CRT shader?", default=DEFAULT_BUILD_CONFIG["crt"])
             print()
             print("  2. Readabletro")
-            print("     Replaces the pixel font with TypoQuik-Bold and adds")
-            print("     high-resolution card and UI textures.")
-            config["readabletro"] = _ask("     Apply Readabletro?", default=DEFAULT_BUILD_CONFIG["readabletro"])
+            print("     A clearer font and sharper card textures. The game starts")
+            print("     with it; Settings > Accessibility turns it off and on.")
+            config["readabletro"] = _ask("     Start with Readabletro?", default=DEFAULT_BUILD_CONFIG["readabletro"])
             print()
             print("  3. iOS Build (EXPERIMENTAL)")
             print("     Also produces balatro-portrait.ipa for sideloading with")

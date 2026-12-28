@@ -30,7 +30,7 @@
      self.children.speech_bubble = 
      UIBox{
          definition = G.UIDEF.speech_bubble(text_key, loc_vars),
-@@ -89,6 +103,21 @@
+@@ -89,6 +103,27 @@
      self.children.speech_bubble.states.visible = false
  end
  
@@ -45,6 +45,12 @@
 +        local left = self.T.x + self.T.w/2 > G.ROOM.T.w/2
 +        offset.x, offset.y = left and -0.1 or 0.1, 0
 +        sb:set_alignment({major = self, type = left and 'cl' or 'cr', offset = offset})
++        -- What does not fit beside him is written smaller.
++        local room = (left and self.T.x or G.ROOM.T.w - self.T.x - self.T.w) - 0.25
++        if sb.T.w > room then
++            portrait_shrink_text(sb.UIRoot, room/sb.T.w)
++            sb:recalculate()
++        end
 +        sb:align_to_major()
 +    end
 +end
@@ -52,7 +58,7 @@
  function Card_Character:remove_button()
      if self.children.button then self.children.button:remove(); self.children.button = nil end
  end
-@@ -104,6 +133,7 @@
+@@ -104,6 +139,7 @@
              trigger = 'after',
              delay = 0.1,
              func = function()

@@ -209,7 +209,9 @@ local function load_set(set)
     run(cut(patched(set, "card.lua"), "function Card:move(dt)", "end"))
     -- Both sets give the same function; only this one has all of its lines in the patch.
     run(cut(patched("portrait-mobile", "card.lua"), "function Card:align_h_popup()", "    end"))
-    local infotip = cut(patched(set, "functions/button_callbacks.lua"), "  G.FUNCS.show_infotip = function(e)", "  end")
+    -- The patch begins inside this one, at its config.
+    local infotip = "G.FUNCS.show_infotip = function(e) if e.config.ref_table then e.children.info = UIBox{definition = {nodes = e.config.ref_table},"
+        .. cut(patched(set, "functions/button_callbacks.lua"), "        config = {offset = {x=-0.03,y=0}, align = 'cl', parent = e}", "  end")
     env.UIBox = function(args)
         local size = args.definition.nodes
         return uibox({w = size.w, h = size.h}, args.config)

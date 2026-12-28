@@ -13,7 +13,7 @@ love.system.openURL = function() return true end
 love.system.setClipboardText = function() end
 G.FUNCS.quit = function() end
 local SKIP = {
-    quit = true, open_portrait_support = true, change_lang = true, reset_achievements = true,
+    quit = true, change_lang = true, reset_achievements = true,
     delete_profile = true, load_profile = true, change_screen_mode = true, wipe_on = true,
 }
 

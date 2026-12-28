@@ -56,6 +56,18 @@ each through a hand, Cash Out and the shop, then switched live), `stress`
 (each style with 12 jokers, 6 consumables, a 12-card hand, 8 tags, a long
 boss, money in the billions and a naneinf score, through to the shop; with
 `--lang` it covers the longest labels and other fonts).
+`drag` buys, uses and sells by dragging, `fingers` plays with a second finger
+or a palm on the screen, `readable` turns Readabletro on and off in the game and
+compares the pictures, `blind_bubble` opens the bubble of each blind in each layout, and
+`shop_cards` saves and continues in the shop. `picker` and `picker_jokers` choose, move and play
+the cards of a large hand and of a long row of jokers with the buttons alone. `continue_page`
+opens the page of a saved run, `run_select` every page of
+Steamodded's New Run, and `card_buttons` takes every kind of card through every place it can get to:
+every picture of a run checks that a card has only the buttons of its place, on the screen and none
+over another. `hunt_menus` and `hunt_run` go through everything, and fail on a text drawn too small
+to read. `settings` presses every setting on
+its page and measures what it changes (run it with `--gamespeed 1`), and `continue_run`
+saves with New Run open and continues. `fold` opens and closes a foldable on every screen.
 
 Devices: `phone`, `narrow`, `tall`, `tablet` run the Android code paths;
 `iphone-se`, `iphone15`, `iphone-max` the iOS ones with that phone's

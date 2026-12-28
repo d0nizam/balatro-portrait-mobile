@@ -53,6 +53,13 @@ for _target in ("portrait", "portrait-mobile"):
         True,
     )
 
+# The same text in the panel during the round: the function that writes the number holds back.
+for edition in ("portrait", "portrait-mobile"):
+    with open(os.path.join(patches.ROOT, "patches", edition, "functions", "button_callbacks.lua.patch"), "rb") as f:
+        hunk = f.read().split(b"\n G.FUNCS.HUD_blind_debuff_prefix = function(e)\n")[1][:300]
+    check(f"{edition}: Steamodded's number in The Wheel's text stands alone",
+          b"+  if SMODS then\n+    e.config.ref_table.val, e.config.scale = '', 0\n+    return\n" in hunk, True)
+
 check("Steam copy", patches.game_target({"version.jkr": b"1.0.1o-FULL\n1.0.1o\nPROD_PC_Console"}), "steam")
 check("Play copy", patches.game_target({"version.jkr": b"1.0.1o-FULL [M]\n1.0.1o\nPROD_mobile"}), "mobile")
 

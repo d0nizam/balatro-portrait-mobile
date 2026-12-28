@@ -25,6 +25,11 @@ game_original_files/
 !/src/portrait_layouts.lua
 !/src/portrait_discord.lua
 !/src/portrait_discord_text.lua
+!/src/portrait_sizes.lua
+!/src/portrait_text.lua
+!/src/portrait_drag.lua
+!/src/portrait_picker.lua
+!/src/portrait_readable.lua
 !/src/smali/
 
 # Editor / tools

@@ -1,26 +1,11 @@
 PORTRAIT_CONFIG = {
     -- Single source of truth for the mod version: build.py parses it from
     -- here. Bump this and the CHANGELOG together.
-    version = "1.0.8-d0nizam.2",
+    version = "1.0.8-d0nizam.3",
     scale_factor = 0.63,
-    hud_top_space = 13,
     bottom_margin = 0.35,
     splash_scale_mult = 10 / 13,
     card_scale = 0.8,
-    button = {
-        width = 4,
-        height = 2,
-        text_scale = 0.8,
-        width_landscape = 3.2,
-        height_landscape = 1.3,
-        text_scale_landscape = 0.45,
-    },
-    blind = {
-        scale = 0.34,
-        dim = 1.0,
-        scale_landscape = 0.4,
-        dim_landscape = 1.5,
-    },
     row_sizes = {3, 4, 4},
     row_sizes_landscape = {5, 6},
     tab_breakpoints = {
@@ -29,12 +14,10 @@ PORTRAIT_CONFIG = {
     },
     challenge_page_size = 5,
     challenge_page_size_landscape = 10,
-    jokers_y = 11,
     anti_jitter_threshold = 3.5,
     fps_cap = 'auto', -- 'auto' = match display refresh rate (90/120 Hz), or a number like 60
     disable_touch_tilt = true, -- kill the cursor-lean tilt on touch (root fix for sheared-card warp)
     score_text_mult = 1.3, -- portrait multiplier for floating score/attention popups
-    deck_position = 'shelf', -- 'shelf' (top row, default) or 'bottom_right' (experimental)
     gestures = {
         enabled = true,
         min_swipe = 1.4, -- min vertical travel in game units to count as a flick
@@ -48,20 +31,19 @@ PORTRAIT_CONFIG = {
         -- the boot splash, card area widths). The mode's value is the removed
         -- buttons and the lower hand. Set below 1.0 at your own risk.
         scale_mult = 1.0,
-        hand_base_offset = 2.3, -- bottom space when only the sort row remains
         hand_card_scale = 1.15, -- the hand's cards take the room the buttons left
         hand_lift = 0.22, -- the fan's outer corners stay above the swipe cue
     },
-    -- Per layout style (see portrait_layout()); Classic uses the values above.
+    -- Per layout style (see portrait_layout()).
     -- hand_base_offset: room under the hand for that style's button bar;
     -- swipe_hand_base_offset: the same in Swipe Only mode, with its thin row.
     layouts = {
+        classic = { hand_base_offset = 2.4, swipe_hand_base_offset = 1.6 },
         one_thumb = { hand_base_offset = 3.1, swipe_hand_base_offset = 1.6 },
         focus = { hand_base_offset = 2.3, swipe_hand_base_offset = 1.6 },
     },
     hand_preview = {
         enabled = true,
-        scale = 0.55,
         y_offset = -1.15, -- distance above the hand area
     },
     joker_slots = {
@@ -160,55 +142,11 @@ PORTRAIT_CONFIG = {
     view_deck_scale = 0.8,
     game_over_scale = 1.2,
     game_over_scale_landscape = 1.5,
-    tag_align = {
-        first_x_left = -0.2,
-        first_x_right = 0.2,
-        width = 0.9, -- measured tag UIBox width in room tiles
-        screen_margin = 0.1,
-    },
     usable_w_factor = 0.96,
     hand_screen_padding = 0.28,
     hand_base_offset = 3.1,
     discard_x_offset = 0.3,
     mobile_ui = {
-        hud_scale_tall = 0.39,
-        hud_scale_normal = 0.42,
-        hud_scale_short = 0.46,
-        hud_panel_minw = 8.4,
-        hud_top_right_minw = 4.22,
-        hud_score_minw = 4.1,
-        hud_chip_box_minw = 2.95,
-        hud_chip_label_minw = 1.18,
-        hud_current_hand_minw = 4.1,
-        hud_hand_meter_minw = 1.88,
-        hud_money_minw = 3.05,
-        hud_spacing = 0.07,
-        hud_stat_pad = 0.035,
-        hud_stat_minw = 1.16,
-        hud_stat_label_scale = 0.68,
-        hud_stat_count_scale = 1.72,
-        hud_stats_gap = 0.1,
-        hud_blind_minw = 3.62,
-        hud_blind_minh = 3.12,
-        hud_blind_body_minh = 1.92,
-        hud_blind_dim = 0.82,
-        hud_blind_name_h = 0.46,
-        hud_blind_name_minw = 2.38,
-        hud_blind_name_scale = 1.42,
-        hud_blind_body_pad = 0.018,
-        hud_blind_body_maxw = 3.12,
-        hud_blind_lower_pad = 0.02,
-        hud_blind_score_minw = 2.15,
-        hud_blind_score_maxw = 2.05,
-        hud_blind_score_label_scale = 0.29,
-        hud_blind_reward_scale = 0.29,
-        hud_blind_dollar_scale = 0.4,
-        hud_blind_line_h = 0.24,
-        hud_blind_debuff_scale = 0.88,
-        hud_blind_chip_row_h = 0.48,
-        hud_blind_reward_h = 0.34,
-        hud_button_minw = 1.95,
-        hud_button_minh = 0.78,
         card_button_mult = 1.4, -- portrait size multiplier for Use/Sell buttons on cards
         run_setup_back_desc_scale = 0.72,
         run_setup_back_min_dims = 0.76,
@@ -265,8 +203,9 @@ function get_portrait_scale(w, h)
         s = 0.70
     else
         -- A foldable opened is nearly square: at a tablet's size the room came out
-        -- too short, and the blinds and the shop ran off the bottom.
-        s = math.max(0.80, 1.15/aspect)
+        -- too short, and the blinds and the shop ran off the bottom. This makes it 24.5
+        -- tiles high, whatever its shape; the sides have width to spare.
+        s = 1.225/aspect
     end
     -- Swipe Only mode: no Play/Discard buttons, so scale the whole UI up to
     -- fill the freed space (smaller divisor = bigger UI). Reads the session-
@@ -740,23 +679,33 @@ end
 -- and that one is the layout portrait is already built around, so on a phone it
 -- is the default. Only set when the option has never been chosen, so anyone who
 -- turns it off in Steamodded's own settings keeps their choice.
--- Steamodded's own run select (used whenever a mod adds a page to it, which
--- Cryptid does, whatever the vanilla toggle says) is a desktop layout: a
--- 5-wide grid of decks with the preview beside it and one long nav row, about
--- 14 tiles across. On a phone the grid gets as many columns as the room fits
--- (the page holds that many fewer, Steamodded pages the rest), the preview
--- goes under the grid, and the nav row becomes two: page buttons and Quick
--- Start, then the seed. Steamodded builds and drives the page as ever.
+-- Steamodded's own run select (used in landscape, and whenever a mod adds a page to
+-- it, which Cryptid does, whatever the vanilla toggle says) is a desktop layout: a
+-- 5-wide grid of decks with the preview beside it and one long nav row. Its words are
+-- shrunk into narrow buttons, its stakes are chips a fingertip wide in a box meant for
+-- thirty-two of them. Here the buttons are as wide as their words, and the chips as
+-- large as their number allows. Upright the grid gets as many columns as the room fits
+-- (Steamodded pages the rest), the preview goes under the grid, and the nav row becomes
+-- two: page buttons and Quick Start, then the seed. Steamodded builds and drives the
+-- page as ever.
 function portrait_hook_smods_run_select()
-    if not (G and G.F_PORTRAIT) then return end
+    if not (G and (G.F_PORTRAIT or G.F_MOBILE_UI)) then return end
     if not (SMODS and SMODS.RunSelect and SMODS.RunSelect.Functions and SMODS.RunSelect.Pages) then return end
-    local F = SMODS.RunSelect.Functions
+    local F, internals = SMODS.RunSelect.Functions, SMODS.RunSelect.Internals
     if F.portrait_hooked or not (F.create_page and F.nav_bar) then return end
     F.portrait_hooked = true
 
+    local CHIP = {w = 0.99, h = 0.99} -- Steamodded's, for the tower beside the chips
     local function fit_grid(page_def)
         if not (page_def and page_def.grid_size) or page_def.portrait_fitted then return end
         page_def.portrait_fitted = true
+        if page_def.key == 'stake_choice' and page_def.sprite_size and page_def.pool then
+            local few = #page_def.pool <= 8
+            page_def.sprite_size = few and {w = 2.2, h = 2.2} or {w = 1.55, h = 1.55}
+            page_def.grid_size = few and {2, 4} or {3, 5}
+            page_def.amount = page_def.grid_size[1] * page_def.grid_size[2]
+        end
+        if not G.F_PORTRAIT then return end
         local card_w = (page_def.sprite_size and page_def.sprite_size.w) or G.CARD_W
         local cols = math.max(1, math.floor(((G.ROOM and G.ROOM.T.w or 11.6) - 1.2) / (card_w + 0.12)))
         if page_def.grid_size[2] > cols then
@@ -764,11 +713,72 @@ function portrait_hook_smods_run_select()
             page_def.amount = page_def.grid_size[1] * cols
         end
     end
+    local tower = F.populate_stake_tower
+    F.populate_stake_tower = function(...)
+        local page_def = SMODS.RunSelect.Pages.stake_choice
+        local size = page_def.sprite_size
+        page_def.sprite_size = CHIP
+        tower(...)
+        page_def.sprite_size = size
+    end
+
+    -- Their words, no longer shrunk into the width the buttons have on a desktop.
+    local WIDTHS = {random_type = 3.75, run_select_change_page = 3.3, run_select_quick_start = 3.6}
+    local function room_in(w) return (w - 0.4) / portrait_small_letters() end
+    -- The words of the two page buttons, as large as the longest of them fits.
+    local function nav_text(place, which)
+        local widest = portrait_text_width(localize('run_select_play'), 1)
+        for _, key in ipairs(internals.pages) do widest = math.max(widest, portrait_text_width('< '..localize('run_select_'..key), 1)) end
+        place.object:remove()
+        place.object = DynaText({string = {{ref_table = internals, ref_value = which}}, colours = {G.C.WHITE}, shadow = true, pop_in_rate = 0, scale = 0.45, silent = true})
+        place.portrait_room = {w = WIDTHS.run_select_change_page - 0.4, widest = widest}
+    end
+    local function widen_buttons(node, w)
+        if type(node) ~= 'table' then return end
+        local c = node.config or {}
+        w = w or WIDTHS[c.button]
+        if w and c.minw then c.minw = w end
+        if w and c.maxw then c.maxw = w - 0.3 end
+        if w and node.n == G.UIT.T and c.text then c.scale = math.min(0.45, portrait_scale_for({c.text}, room_in(w))) end
+        local arrow = node.nodes and node.nodes[1] and node.nodes[1].config
+        if arrow and arrow.direction and node.nodes[3] then
+            -- The number of the page, clear of the arrows on both sides of it.
+            local page = node.nodes[2]
+            page.config.minw = 4.8
+            page.nodes[1].config.portrait_room = {w = 4.3, widest = portrait_text_width(localize('k_page')..' 9/9', 1)}
+            arrow.minh, node.nodes[3].config.minh = 0.75, 0.75
+        end
+        for _, child in pairs(node.nodes or {}) do widen_buttons(child, w) end
+    end
+
+    -- The two lines of what is chosen, of one size: each had its own, by the bytes in it.
+    local function preview_scale(prefix)
+        local texts = internals.preview_texts
+        return math.min(0.7, portrait_scale_for({texts[prefix..'1'] or '', texts[prefix..'2'] or ''}, room_in(3.2)))
+    end
+    local function even_previews(node)
+        local c = node.config or {}
+        local prefix = c.object and c.id and tostring(c.id):match('^(.*preview_text_)%d$')
+        if prefix then portrait_rescale_text(c.object, preview_scale(prefix)) end
+        for _, child in pairs(node.nodes or {}) do even_previews(child) end
+    end
+    local update_preview_texts = F.update_preview_texts
+    F.update_preview_texts = function(...)
+        update_preview_texts(...)
+        for _, prefix in ipairs(type(G.OVERLAY_MENU) == 'table' and {'preview_text_', 'deck_preview_text_'} or {}) do
+            for i = 1, 2 do
+                local line = G.OVERLAY_MENU:get_UIE_by_ID(prefix..i)
+                if line then line.config.object.scale = preview_scale(prefix) end
+            end
+        end
+    end
 
     local create_page = F.create_page
     F.create_page = function(key, ...)
         fit_grid(SMODS.RunSelect.Pages[key])
         local t = create_page(key, ...)
+        widen_buttons(t)
+        even_previews(t)
         if G.F_PORTRAIT and t and t.nodes and #t.nodes == 2 then
             t.config = t.config or {}
             t.config.align = 'tm'
@@ -790,8 +800,24 @@ function portrait_hook_smods_run_select()
     end
     local nav_bar = F.nav_bar
     F.nav_bar = function(...)
+        -- Paste Seed is in a box of its own, made in there.
+        local button = UIBox_button
+        UIBox_button = function(args)
+            if args.button == 'run_select_paste_seed' then args.minw = 1.9 end
+            return button(args)
+        end
         local t = nav_bar(...)
-        if not (G.F_PORTRAIT and t and t.nodes) then return t end
+        UIBox_button = button
+        if not (t and t.nodes) then return t end
+        local function retext(node, which)
+            local c = node.config or {}
+            which = which or c.id == 'previous_selection' and 'previous_button_text' or c.id == 'next_selection' and 'next_button_text'
+            if which and c.object then nav_text(c, which) end
+            for _, child in pairs(node.nodes or {}) do retext(child, which) end
+        end
+        retext(t)
+        widen_buttons(t)
+        if not G.F_PORTRAIT then return t end
         local pager, rest = {}, {}
         for _, child in ipairs(t.nodes) do
             local is_pager = holds(child, function(c)
@@ -807,6 +833,14 @@ function portrait_hook_smods_run_select()
         end
         return t
     end
+    local update_nav_bar = F.update_nav_bar
+    F.update_nav_bar = function(ui, ...)
+        update_nav_bar(ui, ...)
+        for id, which in pairs(ui and {previous_selection = 'previous_button_text', next_selection = 'next_button_text'} or {}) do
+            nav_text(ui.UIBox:get_UIE_by_ID(id).children[1].children[1].config, which)
+        end
+        portrait_measure_menu()
+    end
 end
 
 function portrait_default_smods_run_select()
@@ -819,12 +853,12 @@ function portrait_default_smods_run_select()
 end
 
 function portrait_adopt_mods_button(definition)
+    if portrait_hook_smods_run_select then portrait_hook_smods_run_select() end
     if not (G and G.F_PORTRAIT and definition and definition.nodes) then return definition end
 
     -- The MODS button is the way into the mod list, so hook it while we are here.
     if portrait_hook_smods_mod_list then portrait_hook_smods_mod_list() end
     if portrait_default_smods_run_select then portrait_default_smods_run_select() end
-    if portrait_hook_smods_run_select then portrait_hook_smods_run_select() end
 
     -- UIBox_button wraps the real button one level down: the id and height live
     -- on that child, and the width lives on its label rows.
@@ -888,34 +922,6 @@ function portrait_adopt_mods_button(definition)
     return definition
 end
 
--- Where the first HUD tag hangs off the joker row. That row nearly fills a
--- portrait screen, so the fixed side offset put the tag a third of its width
--- past the edge (#44). This keeps the same placement but pulls it back until it
--- sits inside the room. Returns the alignment and offset for the tag UIBox.
-function get_portrait_first_tag_align()
-    local pc = (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tag_align) or {}
-    local left_side = (G.SETTINGS.play_main_hand == 1)
-    local align = left_side and 'bl' or 'br'
-    local offset_x = left_side and (pc.first_x_left or -0.2) or (pc.first_x_right or 0.2)
-
-    -- Tag sprite plus the UIBox padding around it, in room tiles.
-    local tag_w = pc.width or 0.9
-    local margin = pc.screen_margin or 0.1
-
-    if G.jokers and G.jokers.T and G.ROOM and G.ROOM.T and G.ROOM.T.w then
-        if left_side then
-            local left_edge = G.jokers.T.x - tag_w + offset_x
-            if left_edge < margin then offset_x = offset_x + (margin - left_edge) end
-        else
-            local right_edge = G.jokers.T.x + G.jokers.T.w + offset_x + tag_w
-            local limit = G.ROOM.T.w - margin
-            if right_edge > limit then offset_x = offset_x - (right_edge - limit) end
-        end
-    end
-
-    return align, {x = offset_x, y = 0}
-end
-
 -- Some vanilla windows are laid out for a desktop-width room and run off the
 -- sides of a phone screen (#42: Credits, Language, Card Stats). Given a window's
 -- natural width in room tiles, this returns the multiplier that makes it fit the
@@ -958,9 +964,9 @@ function portrait_flatten_blind_line(line, vars)
 end
 
 --Highest a run panel (blind select, round end, shop) may put its top edge:
---just under the joker shelf. The shelf sits at a fixed jokers_y while those
---panels hang a fixed distance above the hand, so on a short room (tablets,
---16:10) they met: the shelf's card area is drawn over them and took the taps
+--just under the joker shelf. The shelf hangs under the HUD while those panels
+--hang a fixed distance above the hand, so on a short room (tablets, 16:10)
+--they met: the shelf's card area is drawn over them and took the taps
 --meant for Cash Out, Next Round, Reroll and the shop's jokers. nil outside a
 --portrait run.
 function portrait_shelf_floor()
@@ -975,9 +981,8 @@ function portrait_shelf_floor()
 end
 
 --Layout styles, picked in Options > Settings > Game > Layout and applied on
---the spot, mid-run too. Classic is the portrait layout as it has always been;
---One-Thumb and Focus have their own HUD, blind panel and button bar, built in
---portrait_layouts.lua (which describes them).
+--the spot, mid-run too. Each has its own HUD, blind panel and button bar, built
+--in portrait_layouts.lua (which describes them).
 PORTRAIT_LAYOUTS = {'classic', 'one_thumb', 'focus'}
 PORTRAIT_LAYOUT_NAMES = {'Classic', 'One-Thumb', 'Focus'}
 
@@ -1002,11 +1007,8 @@ end
 --the compact sort row remains below the cards, larger for One-Thumb's two
 --rows of buttons.
 function get_hand_base_offset()
-    local layout = PORTRAIT_CONFIG.layouts and PORTRAIT_CONFIG.layouts[portrait_layout()]
-    if G and G.F_SWIPE_ONLY and PORTRAIT_CONFIG.swipe_only then
-        return layout and layout.swipe_hand_base_offset or PORTRAIT_CONFIG.swipe_only.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset
-    end
-    return layout and layout.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset
+    local layout = PORTRAIT_CONFIG.layouts[portrait_layout()]
+    return (G and G.F_SWIPE_ONLY and layout.swipe_hand_base_offset or layout.hand_base_offset) + portrait_bar_growth()
 end
 
 --How much larger the hand's cards are drawn: Swipe Only gives them the room
@@ -1051,7 +1053,16 @@ end
 local fit_popup_width, seat_infotip
 
 function prepare_portrait_popup_fit(box)
-    if not (G and G.F_PORTRAIT and box) then return end
+    if not (G and box) then return end
+    if not G.F_PORTRAIT then
+        -- Lying down the game places it; only what comes with it has to be seated.
+        if box.portrait_infotip then
+            box.alignment.prev_type = nil
+            box:align_to_major()
+            seat_infotip(box)
+        end
+        return
+    end
 
     if box.config then
         apply_portrait_tooltip_fit(box.config)
@@ -1152,17 +1163,83 @@ local function stack_widest_row(box)
     return row
 end
 
+--The game sizes some names by their length in bytes: in Cyrillic or Japanese they came
+--out at half the size of the English ones.
+function portrait_letters(str)
+    return select(2, str:gsub('[^\128-\191]', ''))
+end
+
+function portrait_text_width(text, scale, lang)
+    local font = (lang or G.LANG).font
+    return font.FONT:getWidth(text)*font.squish*scale*font.FONTSCALE/G.TILESIZE
+end
+
+--The names in a cycle of options share one size, at which the longest fits its button:
+--the game's have no limit, and a deck's long name lay over the arrows and widened the
+--menu until it left the screen. The button first grows by as much as a third. Returns
+--what the size engine keeps to when it makes the text larger than the button.
+function portrait_fit_options(args)
+    if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return end
+    local widest = 0.01
+    for _, option in ipairs(args.options) do widest = math.max(widest, portrait_text_width(tostring(option), 1)) end
+    args.w = math.max(args.w, math.min(widest*args.text_scale*portrait_small_letters() + 0.2, args.w*1.33))
+    args.text_scale = math.min(args.text_scale, (args.w - 0.1)/widest)
+    return {w = args.w - 0.1, widest = widest}
+end
+
+--The largest size at which each of these words fits into w.
+function portrait_scale_for(words, w)
+    local scale = 10
+    for _, word in ipairs(words) do
+        local one = portrait_text_width(word, 1)
+        if one > 0 then scale = math.min(scale, w/one) end
+    end
+    return scale
+end
+
+--What a saved run has come to, line by line, as large as a page w wide allows: the game's
+--own lines are a millimetre high on a phone.
+function portrait_saved_run(run, w)
+    local lines = {
+        {localize('k_round'), tostring(run.round), G.C.RED},
+        {localize('k_ante'), tostring(run.round_resets.ante), G.C.BLUE},
+        {localize('k_money'), localize('$')..number_format(run.dollars), G.C.ORANGE},
+        {localize('k_best_hand'), number_format(run.round_scores.hand.amt), G.C.RED},
+        run.seeded and {localize('k_seed'), tostring(run.pseudorandom.seed), G.C.RED} or nil,
+    }
+    local scale = 0.55
+    for _, line in ipairs(lines) do scale = math.min(scale, portrait_scale_for({line[1]..' '..line[2]}, w - 0.5)) end
+    local rows = {}
+    for i, line in ipairs(lines) do
+        local label_w = portrait_text_width(line[1], scale)
+        rows[i] = {n=G.UIT.R, config={align = "cm"}, nodes={
+            {n=G.UIT.C, config={align = "cl", minw = label_w}, nodes={{n=G.UIT.T, config={text = line[1], scale = scale, colour = G.C.UI.TEXT_DARK}}}},
+            {n=G.UIT.C, config={align = "cr", minw = w - 0.3 - label_w}, nodes={{n=G.UIT.T, config={text = line[2], scale = scale, colour = line[3]}}}},
+        }}
+    end
+    return rows
+end
+
+--Another size for a text that is up already. Made again, its letters forget that
+--they were typing themselves out, and those not out yet never came: a description's
+--title stayed empty.
+function portrait_rescale_text(text, scale)
+    local pop_in, created = text.config.pop_in, text.created_time
+    text.scale = scale
+    text:update_text(true)
+    text.config.pop_in, text.created_time = pop_in, created
+    text.T.w, text.T.h = text.config.W, text.config.H
+    text:align_letters()
+end
+
 --All the text in a box, down by f: the last resort for what no layout can fit.
-local function shrink_text(root, f)
+function portrait_shrink_text(root, f)
     each_overlay_node(root, function(node)
         local obj = node.UIT == G.UIT.O and node.config.object
         if node.UIT == G.UIT.T and node.config.scale then
             node.config.scale = node.config.scale*f
         elseif obj and obj.is and obj:is(DynaText) and obj.scale then
-            obj.scale = obj.scale*f
-            obj:update_text(true)
-            obj.T.w, obj.T.h = obj.config.W, obj.config.H
-            obj:align_letters()
+            portrait_rescale_text(obj, obj.scale*f)
         end
     end)
 end
@@ -1176,7 +1253,7 @@ fit_popup_width = function(box)
     local room = G.ROOM.T.w - 2*padding
     for _ = 1, 3 do
         if box.T.w <= room then return end
-        shrink_text(box.UIRoot, room/box.T.w)
+        portrait_shrink_text(box.UIRoot, room/box.T.w)
         box:recalculate()
     end
 end
@@ -1251,7 +1328,7 @@ local function fit_overlay_width(box)
     squeeze()
     for _ = 1, 3 do
         if over() <= 0.01 then break end
-        shrink_text(box.UIRoot, avail/(avail + over()))
+        portrait_shrink_text(box.UIRoot, avail/(avail + over()))
         recalculate_overlay(box)
     end
 end
@@ -1334,7 +1411,7 @@ end
 function portrait_fit_overlay(box)
     if not (G and G.F_PORTRAIT and box and box.UIRoot and G.TILESCALE and G.TILESIZE) then return end
     portrait_restack_smods_deck(box)
-    fit_overlay_width(box)
+    fit_overlay_width(portrait_menu_inside(box))
     lift_overlay(box)
 end
 
@@ -1374,8 +1451,13 @@ end
 
 --The part of the room a popup may use. The room starts below the top of the
 --screen, so its height runs past the bottom edge: a tooltip low down was cut off
---by that much.
+--by that much. Lying down the room is narrower than the screen, and all of it may be used.
 local function popup_bounds(padding)
+    if not G.F_PORTRAIT then
+        local w, h = love.graphics.getDimensions()
+        local unit, room = G.TILESCALE * G.TILESIZE, G.ROOM.T
+        return padding - room.x, padding - room.y, w / unit - room.x - padding, h / unit - room.y - padding
+    end
     local right = math.max(padding, G.ROOM.T.w - padding)
     local bottom = math.max(padding, math.min(G.ROOM.T.h, portrait_screen_bottom()) - padding)
     return padding, padding, right, bottom
@@ -1439,6 +1521,8 @@ local function between(v, low, high) return math.max(low, math.min(v, high)) end
 
 local function place_bubbles(m, i, direction)
     local left, top, right, bottom = popup_bounds(PORTRAIT_CONFIG.tooltip_screen_padding)
+    -- Beside its card, a description stays clear of it.
+    if direction == 'cl' then right = math.min(right, m.x + m.w) elseif direction == 'cr' then left = math.max(left, m.x) end
     local above = direction == 'tm'
     if direction ~= 'tm' and direction ~= 'bm' then above = m.y - top > bottom - (m.y + m.h) end
 
@@ -1491,8 +1575,8 @@ end
 --Called with the element of a description that has just got its other bubbles.
 function portrait_add_infotip(e)
     local main, info = e.UIBox, e.children.info
-    if not (G.F_PORTRAIT and main and main.config and main.config.fit_to_room) then return end
-    fit_popup_width(info)
+    if not (main and main.config and (main.config.fit_to_room or G.F_MOBILE_UI and not G.F_PORTRAIT)) then return end
+    if G.F_PORTRAIT then fit_popup_width(info) end
     info:set_alignment({major = main, type = 'tli', bond = 'Strong', offset = {x = 0, y = 0}})
     info:align_to_major()
     main.portrait_infotip = info

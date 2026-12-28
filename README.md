@@ -95,7 +95,8 @@ With a free Apple ID an app runs for 7 days and then has to be signed again; the
 - **Landscape too**, on Android: Options → Settings → Graphics → Orientation. It is the game's own layout, as on a PC.
 - **All 14 languages of the game** are readable, long German and Russian labels included.
 - **Huge numbers fit**, up to naneinf, and so do 12-card hands and jokers past the limit.
-- **Readabletro** font and textures and the **CRT effect** can be switched on and off in the launcher.
+- **Made to be read.** Options → Settings → Accessibility has a size for the menus, the descriptions, the buttons and the table, and **Readabletro**, a clearer font and sharper cards. With a large hand or many jokers, **Card Buttons** go from card to card, choose and move them.
+- **Drag a card** to buy, use or sell it, or tap it and press its button. Settings → Game → Buy, Use and Sell.
 - **Easy on the battery** when you want it: a frame rate of 60 or 30 in the Graphics settings.
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
@@ -168,6 +169,14 @@ No. There is no account, no ads and no statistics. The Discord status is off unt
 </details>
 
 <details>
+<summary><b>Why are there two Balatros after an update?</b></summary>
+<br>
+Since 1.0.8-d0nizam.3 the app has a name of its own to Android, <code>com.d0nizam.balatro</code>, and
+installs beside the older one. <a href="docs/SAVE_TRANSFER.md#from-version-108-d0nizam2-or-older">Take
+your saves along</a>, then uninstall the old one.
+</details>
+
+<details>
 <summary><b>Android says the package conflicts</b></summary>
 <br>
 The Balatro on the phone was signed with another key, as from an old build. Save your
@@ -178,7 +187,7 @@ progress (<a href="docs/SAVE_TRANSFER.md">how</a>), uninstall it and install aga
 <details>
 <summary><b>A black ellipse or a coloured sliver at the bottom</b></summary>
 <br>
-Turn the CRT effect off in the launcher, and please tell us which phone it is.
+Put Options → Settings → Graphics → CRT at 0, and please tell us which phone it is.
 </details>
 
 <details>

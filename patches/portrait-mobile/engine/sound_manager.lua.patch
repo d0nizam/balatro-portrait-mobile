@@ -9,7 +9,7 @@
  
  --vars needed for sound manager thread
  CHANNEL = love.thread.getChannel("sound_request")
-@@ -34,6 +34,22 @@
+@@ -34,6 +34,45 @@
      end
  end
  
@@ -29,10 +29,33 @@
 +    return ok and source or nil
 +end
 +
++-- Android takes the audio stream away from an app in the background. OpenAL then counts its device as
++-- lost and every sound stops the moment it starts, until the app is closed. A reset opens a new stream.
++local function wake_audio() end
++local found, al = pcall(function() return love.system.getOS() == 'Android' and require('ffi').load('openal') end)
++if found and al then
++    local ffi, next_try = require 'ffi', 0
++    ffi.cdef [[
++        void *alcGetCurrentContext(void);
++        void *alcGetContextsDevice(void *context);
++        void alcGetIntegerv(void *device, int param, int size, int *values);
++        char alcResetDeviceSOFT(void *device, const int *attributes);
++    ]]
++    local ALC_CONNECTED, connected = 0x313, ffi.new('int[1]')
++    function wake_audio(time)
++        local device = al.alcGetContextsDevice(al.alcGetCurrentContext())
++        al.alcGetIntegerv(device, ALC_CONNECTED, 1, connected)
++        if connected[0] == 0 and time >= next_try then
++            next_try = time + 1
++            al.alcResetDeviceSOFT(device, nil)
++        end
++    end
++end
++
  function PLAY_SOUND(args)
      args.per = args.per or 1
      args.vol = args.vol or 1
-@@ -55,6 +71,7 @@
+@@ -55,6 +94,7 @@
  
      local should_stream = (string.find(args.sound_code,'music') or string.find(args.sound_code,'ambient'))
      local s = {sound = love.audio.newSource("resources/sounds/"..args.sound_code..'.ogg', should_stream and "stream" or 'static')}
@@ -40,7 +63,7 @@
      table.insert(SOURCES[args.sound_code], s)
      s.sound_code = args.sound_code
      s.original_pitch = args.per or 1
-@@ -144,7 +161,7 @@
+@@ -144,7 +184,7 @@
              args.vol = 0.6
              args.sound_code = k
              local s = PLAY_SOUND(args)
@@ -49,3 +72,11 @@
          end
      end
    end
+@@ -192,6 +232,7 @@
+         elseif request.type == 'stop' then
+             STOP_AUDIO()
+         elseif request.type == 'modulate' then 
++            wake_audio(request.time)
+             MODULATE(request)
+             if request.ambient_control then AMBIENT(request) end
+         elseif request.type == 'restart_music' then

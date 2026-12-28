@@ -157,6 +157,12 @@ love.window.setMode = function(_, _, flags) return real_setMode(WANT_W, WANT_H, 
 love.window.updateMode = function(_, _, flags) return real_updateMode(WANT_W, WANT_H, pinned_flags(flags)) end
 love.window.setFullscreen = function() return true end
 
+-- Another size from here on, as when a foldable is opened (api.resize).
+local function resize_window(w, h)
+    WANT_W, WANT_H = w, h
+    real_setMode(w, h, pinned_flags())
+end
+
 -- The 12 s intro (logo, card flip) is the game's own "Skip splash" setting
 -- away; only the boot scenario, which tests it, keeps it (BPM_HL_SPLASH=1).
 if os.getenv('BPM_HL_SPLASH') ~= '1' and Game and Game.splash_screen then
@@ -221,6 +227,12 @@ local function node_visible(node)
     return true
 end
 
+-- The game draws "Buy and Use" only with its card picked.
+local function put_away(box)
+    local card = box.config and box.config.parent
+    return card and card.children and card.children.buy_and_use_button == box and not card.highlighted
+end
+
 -- Every UI element on screen: G.I.NODE only holds bare Nodes, the buttons live
 -- in the element trees under each UIBox.
 local function each_ui_element(fn)
@@ -235,7 +247,7 @@ local function each_ui_element(fn)
     end
     for _, kind in ipairs({'UIBOX', 'POPUP', 'ALERT'}) do
         for _, box in pairs(G.I[kind] or {}) do
-            if box.states and box.states.visible then walk(box.UIRoot) end
+            if box.states and box.states.visible and not put_away(box) then walk(box.UIRoot) end
         end
     end
 end
@@ -270,6 +282,7 @@ local api = {}
 local touch_id = 0
 
 function api.log(...) log(...) end
+api.resize = resize_window
 
 function api.wait(seconds)
     local t = game_now() + (seconds or 0)
@@ -616,6 +629,9 @@ end
 report.audit = {}
 local audit_seen = {}
 local UI_TEXT_MIN_PX = 5.5
+-- A line lower than this, of the short side of the screen, is under a millimetre and a half on a
+-- phone. As it is drawn: the game shrinks what does not fit its place after the size is set.
+local SMALL = 0.0205
 
 -- A cut that keeps the report valid UTF-8.
 local function audit_cut(s)
@@ -651,7 +667,8 @@ local function audit_collect(box, kind, out, nested)
         if node.UIT == G.UIT.T then
             local s = c.text or (c.ref_table and c.ref_value and tostring(c.ref_table[c.ref_value] or '')) or ''
             if type(s) == 'string' and s:find('%S') and r.w > 0.01 then
-                out.texts[#out.texts + 1] = {r = r, s = s, chain = chain, box = box, kind = kind}
+                out.texts[#out.texts + 1] = {r = r, s = s, chain = chain, box = box, kind = kind,
+                    lines = select(2, s:gsub('\n', '')) + 1, vert = c.vert}
             end
         elseif node.UIT == G.UIT.O and c.object then
             local o = c.object
@@ -680,8 +697,65 @@ local function audit_collect(box, kind, out, nested)
     walk(box.UIRoot, {})
 end
 
+-- The buttons a card has are those of the place it is in, the ones that show lie on the screen
+-- and none over another.
+local BUTTONS = {'buy_button', 'buy_and_use_button', 'use_button', 'price'}
+local function issue_once(msg)
+    if issue_seen[msg] then return end
+    issue_seen[msg] = true
+    report.issues[#report.issues + 1] = msg
+    log('issue -', msg)
+end
+function api.card_buttons_check(tag)
+    if G.STAGE ~= G.STAGES.RUN then return end
+    local s = unit_px()
+    local w, h = love.graphics.getWidth() / s, love.graphics.getHeight() / s
+    for _, name in ipairs({'jokers', 'consumeables', 'hand', 'deck', 'shop_jokers', 'shop_vouchers', 'shop_booster', 'pack_cards'}) do
+        local area = G[name]
+        -- The shop waits under the screen while a pack is open.
+        local there = area and not area.REMOVED and area.T and area.T.y + G.ROOM.T.y < h - 0.5
+        for _, card in ipairs(there and area.cards or {}) do
+            local for_sale = area.config.type == 'shop'
+            local up = {}
+            for _, kind in ipairs(BUTTONS) do
+                local box = card.children[kind]
+                if box and not box.REMOVED then
+                    local what = string.format('%s: %s of %s in %s', tag or '?', kind, tostring(card.config.center and card.config.center.key), name)
+                    if kind ~= 'use_button' and not for_sale then issue_once(what .. ' is left from the shop') end
+                    if kind == 'use_button' and not card.highlighted then issue_once(what .. ' is left from being chosen') end
+                    local r = {x = box.T.x, y = box.T.y, w = box.T.w, h = box.T.h}
+                    -- Dragged, it has the strips instead of them.
+                    if card.highlighted and kind ~= 'price' and not card.states.drag.is and math.abs(card.VT.y - card.T.y) < 0.05 then
+                        local x, y = r.x + G.ROOM.T.x, r.y + G.ROOM.T.y
+                        if x < -0.02 or y < -0.02 or x + r.w > w + 0.02 or y + r.h > h + 0.02 then issue_once(what .. ' runs off the screen') end
+                        for other, q in pairs(up) do
+                            if depth_x(r, q) > 0.1 and depth_y(r, q) > 0.1 then issue_once(what .. ' lies over ' .. other) end
+                        end
+                        up[kind] = r
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- For the end of a scenario that goes through everything: nothing too small to read on a phone,
+-- but for the Credits, the version in the corner, the dollars of a long row, and the longest name of
+-- a boss in Focus's one line, which was large on the page before.
+function api.small_text_check()
+    local small = {}
+    for _, note in ipairs(report.audit) do
+        if note.kind == 'small' and not (note.tag:find('credits') or note.text:find('%-FULL') or note.text:find('Steamodded') or note.text:find('^%$+$')
+            or note.tag:find('^focus_hud_bl_final')) then
+            small[#small + 1] = string.format('%s "%s" %s', note.tag, note.text:gsub('\n', ' '), note.detail)
+        end
+    end
+    api.check(#small == 0, #small .. ' texts too small to read' .. (small[1] and ': ' .. table.concat(small, ', ', 1, math.min(#small, 12)) or ''))
+end
+
 function api.text_audit(tag)
     if not (G and G.I and G.ROOM and G.ROOM.T) then return end
+    api.card_buttons_check(tag)
     local s = unit_px()
     local screen = {x = -G.ROOM.T.x, y = -G.ROOM.T.y, w = love.graphics.getWidth() / s, h = love.graphics.getHeight() / s}
     local out, nested = {texts = {}, panels = {}}, {}
@@ -730,11 +804,16 @@ function api.text_audit(tag)
         local label = audit_cut(t.s)
         local off = math.max(screen.x - r.x, r.x + r.w - screen.x - screen.w, screen.y - r.y, r.y + r.h - screen.y - screen.h)
         local parked = depth_x(r, screen) <= 0 or depth_y(r, screen) <= 0
-        if off > 0.02 and not parked then
+        -- A box can wait outside the screen for its turn, a bubble never does.
+        if off > 0.02 and (not parked or t.kind == 'POPUP') then
             audit_note('offscreen', tag, label, string.format('%.0fpx', off * s))
         end
         if r.h * s < UI_TEXT_MIN_PX then
             audit_note('tiny', tag, label, string.format('%.1fpx', r.h * s))
+        end
+        local line = r.h * s / (t.lines or 1) / math.min(love.graphics.getDimensions())
+        if G.F_MOBILE_UI and not (t.vert or parked) and r.h * s >= UI_TEXT_MIN_PX and line < SMALL then
+            audit_note('small', tag, label, string.format('%.1f%%', line * 100))
         end
         local own = t.chain[#t.chain]
         if own and not parked then
@@ -799,7 +878,7 @@ function api.hover_all(tag)
         end
     end
     for _, box in pairs(G.I.UIBOX or {}) do
-        if box.UIRoot and not box.REMOVED and box.states and box.states.visible
+        if box.UIRoot and not box.REMOVED and box.states and box.states.visible and not put_away(box)
             and not (G.SETTINGS.paused and not box.created_on_pause) then
             walk(box.UIRoot)
         end
@@ -1007,12 +1086,13 @@ end
 function api.wait_title(timeout)
     api.wait_stage('MAIN_MENU', timeout or 60)
     -- A mod's first-launch intro (Cryptid's speech bubbles, then its gameset
-    -- pick) stands between the splash and the title. Each screen is shot for
-    -- review and answered with its own button, as a player would; a tap that
-    -- does not move it on is reported, since a phone player would be stuck.
+    -- pick, and a deck it unlocks) stands between the splash and the title.
+    -- Each screen is shot for review and answered with its own button, as a
+    -- player would; a tap that does not move it on is reported, since a phone
+    -- player would be stuck.
     local deadline = now() + (timeout or 60)
     local shot_for, taps = {}, 0
-    local INTRO_BUTTONS = {'tut_next', 'cry_gameset_confirm', 'cry_mainline'}
+    local INTRO_BUTTONS = {'continue_unlock', 'tut_next', 'cry_gameset_confirm', 'cry_mainline'}
     while not G.MAIN_MENU_UI and now() < deadline do
         local node, button
         for _, b in ipairs(INTRO_BUTTONS) do

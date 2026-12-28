@@ -48,7 +48,7 @@
              table.insert(G.I[args.config.instance_type], self)
          else
              table.insert(G.I.UIBOX, self)
-@@ -125,7 +135,7 @@
+@@ -125,11 +135,11 @@
      local padding = node.config.padding or G.UIT.padding
      --current node does not contain anything
      if node.UIT == G.UIT.B or node.UIT == G.UIT.T or node.UIT == G.UIT.O then
@@ -56,17 +56,26 @@
 +        _nt.x, _nt.y, _nt.w, _nt.h =
                  _T.x,
                  _T.y,
-                 node.config.w or (node.config.object and node.config.object.T.w),
-@@ -143,7 +153,7 @@
+-                node.config.w or (node.config.object and node.config.object.T.w),
+-                node.config.h or (node.config.object and node.config.object.T.h)
++                node.config.w or (node.config.object and node.config.object.T.w) or 0,
++                node.config.h or (node.config.object and node.config.object.T.h) or 0
+ 
+         if node.UIT == G.UIT.T then
+             node.config.text_drawable = nil
+@@ -141,9 +151,9 @@
+             if not node.config.text then node.config.text = '[UI ERROR]' end
+             node.config.lang = node.config.lang or G.LANG
              local tx = node.config.lang.font.FONT:getWidth(node.config.text)*node.config.lang.font.squish*scale*G.TILESCALE*node.config.lang.font.FONTSCALE
-             local ty = node.config.lang.font.FONT:getHeight()*scale*G.TILESCALE*node.config.lang.font.FONTSCALE*node.config.lang.font.TEXT_HEIGHT_SCALE
+-            local ty = node.config.lang.font.FONT:getHeight()*scale*G.TILESCALE*node.config.lang.font.FONTSCALE*node.config.lang.font.TEXT_HEIGHT_SCALE
++            local ty = node.config.lang.font.FONT:getHeight()*scale*G.TILESCALE*node.config.lang.font.FONTSCALE*node.config.lang.font.TEXT_HEIGHT_SCALE*(node.config.portrait_lines or 1)
              if node.config.vert then local thunk = tx; tx = ty; ty = thunk end
 -            _nt.x, _nt.y, _nt.w, _nt.h = 
 +            _nt.x, _nt.y, _nt.w, _nt.h =
                  _T.x,
                  _T.y,
                  tx/(G.TILESIZE*G.TILESCALE),
-@@ -162,31 +172,36 @@
+@@ -162,31 +172,39 @@
          return _nt.w, _nt.h
      else --For all other node containers, treat them explicitly like a column
          for i = 1, 2 do
@@ -84,8 +93,12 @@
                      node.config.minw or 0,
                      node.config.minh or 0
 -                
+-                if node.UIT == G.UIT.ROOT then
 +
-                 if node.UIT == G.UIT.ROOT then
++                -- A box can have a row or a column for its root (Steamodded's bubble of a
++                -- blind): measured again, it too starts at the box's corner, not as far
++                -- from it as the box is from the room's.
++                if node.UIT == G.UIT.ROOT or node == self.UIRoot then
                      _nt.x, _nt.y, _nt.w, _nt.h = 0, 0, node.config.minw or 0, node.config.minh or 0
                  end
                  _ct.x, _ct.y, _ct.w, _ct.h = _nt.x+padding, _nt.y+padding, 0, 0
@@ -111,7 +124,7 @@
                                  if _tw + padding > _ct.w then _ct.w = _tw + padding end
                                  if v.config and v.config.emboss then
                                      _ct.h = _ct.h + v.config.emboss
-@@ -210,7 +225,7 @@
+@@ -210,7 +228,7 @@
          node.content_dimensions.w = _ct.w + padding
          node.content_dimensions.h = _ct.h + padding
          _nt.w = math.max(_ct.w + padding, _nt.w)
@@ -120,7 +133,7 @@
          node:set_values(_nt, recalculate)
          return _nt.w, _nt.h
      end
-@@ -222,7 +237,7 @@
+@@ -222,7 +240,7 @@
          if self:remove_group(v, group) then node.children[k] = nil end
      end
      if node.config and node.config.group and node.config.group == group then node:remove(); return true end
@@ -129,7 +142,7 @@
      if not node.parent or true then self:calculate_xywh(self.UIRoot, self.T, true); self.UIRoot:set_wh(); self.UIRoot:set_alignment() end--self:recalculate() end
  end
  
-@@ -258,12 +273,12 @@
+@@ -258,12 +276,12 @@
      end
  
      if not parent then
@@ -144,16 +157,21 @@
          self.Mid = UIE
      end
  end
-@@ -305,7 +320,7 @@
+@@ -304,8 +322,12 @@
+ end
  
  function UIBox:recalculate()
++    --An element can ask for this from its func while the box is being laid out. Done inside
++    --that, everything was aligned twice; it goes round once more after it instead.
++    if self.portrait_laying_out then self.portrait_again = true return end
++    self.portrait_laying_out = true
      --Calculate the correct dimensions and width/height and offset for each node
 -    self:calculate_xywh(self.UIRoot, self.T, true)  
 +    self:calculate_xywh(self.UIRoot, self.T, true)
      --Then, calculate the correct width and height for each container
      self.UIRoot:set_wh()
      --Then, set all of the correct alignments for the ui elements
-@@ -313,15 +328,60 @@
+@@ -313,15 +335,68 @@
      self.T.w = self.UIRoot.T.w
      self.T.h = self.UIRoot.T.h
      G.REFRESH_FRAME_MAJOR_CACHE = (G.REFRESH_FRAME_MAJOR_CACHE or 0) + 1
@@ -166,6 +184,14 @@
 +    end
      self.UIRoot:initialize_VT()
      G.REFRESH_FRAME_MAJOR_CACHE = (G.REFRESH_FRAME_MAJOR_CACHE > 1 and G.REFRESH_FRAME_MAJOR_CACHE - 1 or nil)
++
++    local again = self.portrait_again == true
++    self.portrait_laying_out, self.portrait_again = nil, nil
++    if again and not self.portrait_twice then
++        self.portrait_twice = true
++        self:recalculate()
++        self.portrait_twice = nil
++    end
  end
  
  function UIBox:move(dt)
@@ -214,7 +240,7 @@
  function UIBox:drag(offset)
      Moveable.drag(self,offset)
      Moveable.move(self.UIRoot, dt)
-@@ -364,7 +424,7 @@
+@@ -364,7 +439,7 @@
          self.states.drag.can = false
          self.static_rotation = true
      else
@@ -223,7 +249,7 @@
          self.T.y = _T.y
          self.T.w = _T.w
          self.T.h = _T.h
-@@ -373,7 +433,7 @@
+@@ -373,7 +448,7 @@
      if self.config.button_UIE then self.states.collide.can = true; self.states.hover.can = false; self.states.click.can = true end
      if self.config.button then self.states.collide.can = true; self.states.click.can = true end
  
@@ -232,7 +258,14 @@
          self.states.collide.can = true
      end
  
-@@ -395,7 +455,7 @@
+@@ -390,12 +465,13 @@
+         if self.config.object then self.config.object.states.collide.can = self.states.collide.can end
+     end
+ 
+-    if self.UIT == G.UIT.O and not self.config.no_role then
++    -- The run setup's seed field is taken out while no seed is asked for.
++    if self.UIT == G.UIT.O and self.config.object and not self.config.no_role then
+         self.config.object:set_role(self.config.role or {role_type = 'Minor', major = self, xy_bond = 'Strong', wh_bond = 'Weak', scale_bond = 'Weak'})
      end
  
      if self.config and self.config.ref_value and self.config.ref_table then
@@ -241,7 +274,7 @@
      end
  
      if self.UIT == G.UIT.T then self.static_rotation = true end
-@@ -409,7 +469,7 @@
+@@ -409,7 +485,7 @@
          if self.UIT == G.UIT.R then self:juice_up() end
          self.config.juice = false
      end
@@ -250,7 +283,7 @@
      if not self.config.colour then
          if self.UIT == G.UIT.ROOT then self.config.colour = G.C.UI.BACKGROUND_DARK end
          if self.UIT == G.UIT.T then self.config.colour = G.C.UI.TEXT_LIGHT end
-@@ -427,7 +487,7 @@
+@@ -427,7 +503,7 @@
          if self.UIT == G.UIT.R then self.config.outline_colour = G.C.UI.OUTLINE_LIGHT end
      end
  
@@ -259,7 +292,7 @@
          if self.config.focus_args.button then
              G.CONTROLLER:add_to_registry(self.config.button_UIE or self, self.config.focus_args.button)
          end
-@@ -436,7 +496,7 @@
+@@ -436,7 +512,7 @@
              G.CONTROLLER:snap_to{node = self}
          end
  
@@ -268,7 +301,7 @@
              local _par = self.parent
              while _par and _par:is(UIElement) do
                  if _par.config.focus_args and _par.config.focus_args.funnel_from then
-@@ -469,23 +529,23 @@
+@@ -469,23 +545,23 @@
          if v == self.UIT then UIT = ''..k end
      end
      local box_str = '\n'..(string.rep("  ", indent))..'| '..UIT..' | - ID:'..self.ID..' w/h:'..self.T.w..'/'..self.T.h
@@ -301,7 +334,15 @@
              box_str = box_str..v:print_topology(indent+1)
          end
      end
-@@ -517,7 +577,7 @@
+@@ -507,6 +583,7 @@
+         if not self.config.no_role then
+             self.config.object:hard_set_T(self.T.x, self.T.y, self.T.w, self.T.h)
+             self.config.object:move_with_major(0)
++            if self.config.object.bring_cards then self.config.object:bring_cards() end
+             self.config.object.alignment.prev_type = ''
+             self.config.object:align_to_major()
+         end
+@@ -517,7 +594,7 @@
  end
  
  function UIElement:juice_up(amount, rot_amt)
@@ -310,7 +351,7 @@
          if self.config.object then self.config.object:juice_up(amount, rot_amt) end
      else
          Moveable.juice_up(self, amount, rot_amt)
-@@ -535,9 +595,9 @@
+@@ -535,9 +612,9 @@
  function UIElement:draw_children(layer)
      if self.states.visible then
          for k, v in pairs(self.children) do
@@ -322,7 +363,7 @@
                  if v.draw_self and v.config.draw_after then v:draw_self() else v:draw() end
              end
          end
-@@ -549,12 +609,12 @@
+@@ -549,12 +626,12 @@
      local padding = (self.config and self.config.padding) or G.UIT.padding
  
      local _max_w, _max_h = 0,0
@@ -337,7 +378,7 @@
                  local _cw, _ch = w:set_wh()
                  if _cw and _ch then
                      if _cw > _max_w then _max_w = _cw end
-@@ -577,7 +637,7 @@
+@@ -577,7 +654,7 @@
      self.role.offset.y = self.role.offset.y + y
      self.role.offset.x = self.role.offset.x + x
      for _, v in pairs(self.children) do
@@ -346,7 +387,7 @@
              v:align(x, y)
          end
      end
-@@ -590,16 +650,16 @@
+@@ -590,16 +667,16 @@
      --bottom is b
      --right is r
      for k, v in pairs(self.children) do
@@ -366,7 +407,18 @@
              end
              if string.find(self.config.align, "m") then
                  v:align(0.5*(self.T.w - self.content_dimensions.w),0)
-@@ -624,7 +684,7 @@
+@@ -618,13 +695,18 @@
+     if self.config and self.config.text and not self.config.text_drawable then
+         self.config.lang = self.config.lang or G.LANG
+         self.config.text_drawable = love.graphics.newText(self.config.lang.font.FONT, {G.C.WHITE,self.config.text})
++        if self.config.portrait_lines then
++            local font = self.config.lang.font
++            font.FONT:setLineHeight(font.TEXT_HEIGHT_SCALE)
++            self.config.text_drawable:setf({G.C.WHITE,self.config.text}, font.FONT:getWidth(self.config.text), 'center')
++        end
+     end
+ 
+     if self.config.ref_table and self.config.ref_table[self.config.ref_value] ~= self.config.prev_value then
          self.config.text = tostring(self.config.ref_table[self.config.ref_value])
          self.config.text_drawable:set(self.config.text)
          if not self.config.no_recalc and self.config.prev_value and string.len(self.config.prev_value) ~= string.len(self.config.text) then self.UIBox:recalculate() end
@@ -375,7 +427,7 @@
      end
  end
  
-@@ -661,7 +721,7 @@
+@@ -661,7 +743,7 @@
      end
  end
  function UIElement:draw_self()
@@ -384,7 +436,7 @@
          if self.config.force_focus then add_to_drawhash(self) end
          return
      end
-@@ -674,10 +734,10 @@
+@@ -674,10 +756,10 @@
      local parallax_dist = 1.5
      local button_being_pressed = false
  
@@ -397,7 +449,7 @@
          if self.config.button and ((self.last_clicked and self.last_clicked > G.TIMERS.REAL - 0.1) or ((self.config.button and (self.states.hover.is or self.states.drag.is))
              and G.CONTROLLER.is_cursor_down)) then
                  self.layered_parallax.x = self.layered_parallax.x - parallax_dist*self.shadow_parrallax.x/G.TILESIZE*(self.config.button_dist or 1)
-@@ -689,14 +749,20 @@
+@@ -689,14 +771,20 @@
          if self.config.button_UIE and not self.config.button_UIE.config.button then button_active = false end
      end
      if self.config.colour[4] > 0.01 then
@@ -420,7 +472,7 @@
                  if (self.config.shadow or (self.config.button_UIE and button_active)) and G.SETTINGS.GRAPHICS.shadows == 'On' then
                      love.graphics.setColor(0, 0, 0, 0.3*self.config.colour[4])
                      love.graphics.draw(
-@@ -713,6 +779,7 @@
+@@ -713,6 +801,7 @@
  
              prep_draw(self, 1)
              if self.config.vert then love.graphics.translate(0,self.VT.h); love.graphics.rotate(-math.pi/2) end
@@ -428,7 +480,7 @@
              if not button_active then
                  love.graphics.setColor(G.C.UI.TEXT_INACTIVE)
              else
-@@ -734,19 +801,19 @@
+@@ -734,19 +823,19 @@
                  love.graphics.scale(0.98)
                  if self.config.shadow_colour then
                      love.graphics.setColor(self.config.shadow_colour)
@@ -452,7 +504,7 @@
                  love.graphics.setColor(darken(self.config.colour, self.states.hover.is and 0.5 or 0.3, true))
                  self:draw_pixellated_rect('emboss', parallax_dist, self.config.emboss)
              end
-@@ -756,8 +823,8 @@
+@@ -756,8 +845,8 @@
              self.ARGS.button_colours[2] = (((collided_button.config.hover and collided_button.states.hover.is) or (collided_button.last_clicked and collided_button.last_clicked > G.TIMERS.REAL - 0.1)) and G.C.UI.HOVER or nil)
              for k, v in ipairs(self.ARGS.button_colours) do
                  love.graphics.setColor(v)
@@ -463,7 +515,7 @@
                          love.graphics.setColor(G.C.GREY)
                          self:draw_pixellated_rect('fill', parallax_dist)
                          love.graphics.setColor(v)
-@@ -777,7 +844,7 @@
+@@ -777,7 +866,7 @@
              love.graphics.pop()
          elseif self.UIT == G.UIT.O and self.config.object then
              --Draw the outline for highlighted objext
@@ -472,7 +524,7 @@
                  self.object_focus_timer = self.object_focus_timer or G.TIMERS.REAL
                  local lw = 50*math.max(0, self.object_focus_timer - G.TIMERS.REAL + 0.3)^2
                  prep_draw(self, 1)
-@@ -794,19 +861,19 @@
+@@ -794,19 +883,19 @@
              self.config.object:draw()
          end
      end
@@ -496,7 +548,7 @@
                  self:draw_pixellated_rect('line', parallax_dist)
              else
                  love.graphics.rectangle('line', 0,0, self.VT.w*G.TILESIZE, self.VT.h*G.TILESIZE)
-@@ -816,7 +883,7 @@
+@@ -816,7 +905,7 @@
      end
  
      --Draw the outline for highlighted buttons
@@ -505,7 +557,7 @@
          self.focus_timer = self.focus_timer or G.TIMERS.REAL
          local lw = 50*math.max(0, self.focus_timer - G.TIMERS.REAL + 0.3)^2
          prep_draw(self, 1)
-@@ -832,7 +899,7 @@
+@@ -832,7 +921,7 @@
      end
  
      --Draw the 'chosen triangle'
@@ -514,7 +566,7 @@
          prep_draw(self, 0.98)
          love.graphics.scale(1/(G.TILESIZE))
          if self.config.shadow and G.SETTINGS.GRAPHICS.shadows == 'On' then
-@@ -859,7 +926,7 @@
+@@ -859,7 +948,7 @@
          self.pixellated_rect.sw ~= self.shadow_parrallax.x or
          self.pixellated_rect.sh ~= self.shadow_parrallax.y or
          self.pixellated_rect.progress ~= (_progress or 1)
@@ -523,7 +575,7 @@
          self.pixellated_rect = {
              w = self.VT.w,
              h = self.VT.h,
-@@ -963,20 +1030,58 @@
+@@ -963,20 +1052,58 @@
  end
  
  function UIElement:click()
@@ -585,7 +637,7 @@
          G.NO_MOD_CURSOR_STACK = nil
  
          if self.config.choice then
-@@ -1011,15 +1116,16 @@
+@@ -1011,15 +1138,16 @@
          self.config.object = nil
      end
  

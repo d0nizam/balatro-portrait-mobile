@@ -2,6 +2,96 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## v1.0.8-d0nizam.3
+
+- **Options → Settings → Accessibility**, with four sizes set by a slider, from 80 to 200, apart
+  for portrait and landscape: menus, descriptions, buttons, and the score panel with the shop and
+  the blinds. A phone starts with larger ones than a computer. What would leave the screen grows
+  only as far as there is room, and mods' own menus and descriptions are sized too, and what
+  Jimbo says. The new settings have names in every language of the game, and in Bulgarian.
+- **No more small print.** A line has a lowest height, whatever the game or a mod made it, as far
+  as its page has room. A text too long for its place goes on in a second line instead of being
+  shrunk into it. Languages whose letters are smaller than the English ones (Bulgarian, Russian)
+  get them as large, and the name of a poker hand is no longer half as large in them.
+  What the game shrinks into a narrow place after that is no exception: the place gets as wide as its
+  words, as far as its page has room. A boss's rule goes on in up to three lines and its name in
+  two, and the two lines of a button have one size.
+- **The blinds grow in landscape too.** Their columns run on under the screen, so there never seemed
+  to be room, and "Score at least" was a millimetre high.
+- **Buy, use and sell by dragging** a card to a strip, beside the buttons or instead of them:
+  Settings → Game → Buy, Use and Sell. The strips are read off the buttons a card has, so those of
+  mods have one too.
+- **Card Buttons** (Accessibility, off at first): a card to the left, a card to the right, choose it
+  or put it back, and move it, when the arrows carry it along. Upright they are at the bottom of the
+  screen, under the thumb, and in landscape in the empty strip to the right of the table. An arrow
+  held goes on by itself. With a large hand a card shows only a strip of its edge, too narrow for a
+  finger; the one the buttons are on is whole, over the others, in a frame. With many jokers or
+  consumables a tap somewhere on the row brings them for it, in the shop too.
+- **Steamodded's New Run is made for a finger.** Its stakes were chips a fingertip wide, eight in a
+  row across a box for thirty-two: now they are as large as their number allows. Its buttons are as
+  wide as their words, and the two lines of a name or a button have one size.
+- **Readabletro is a switch in the game** (Accessibility). The launchers' option says how the game
+  starts. On, it brings its smooth jokers, cards, packs, blinds, tags and chips along with its font;
+  off, all of them are the game's own again. The pictures of mods stay over both. Its font now has the size of the game's own: it left a third more room over the letters,
+  and everything was shrunk to make up for it. The CRT effect's option works the same way with
+  the slider in Graphics, and now also with Steamodded.
+- **The shop is as large as the screen allows**, its sign too, and in Focus it has the words
+  beside it. So are the blinds, the cards in a pack and the round's end.
+- **Sell, Use and Buy are as wide as their word**, on the side of the card that has room, and lie
+  over the deck. In Bulgarian and German the word was a millimetre high.
+- **Descriptions open with a tap in landscape too.** With Steamodded they hung beside a card
+  in the shop, over its "Buy and Use"; upright they are above or below it.
+- **One finger plays.** A second one, or the palm of the hand that holds the phone, moved the
+  first one's card.
+- **Cards go back into the deck at their own size.** In Swipe Only the last ones of a hand
+  stayed 15% larger and stuck out of it.
+- **Classic is as wide as the screen and as even as the other two layouts.** Its score panel left a
+  strip on both sides and had boxes of every size, and Run Info and Options touched the deck. Now
+  the blind and the round's score share its width, the counts have a row of their own, and the
+  two buttons one below it, in any of the six places the setting offers. The poker hand has a line of
+  its own, with its level under it, and what is written over the cards grows with the panel's size.
+- **Hands, Discards and the other counts are as wide as their word**, on one line where it fits, and
+  their numbers stay level where one of them needs two. In landscape Discards takes from Hands.
+- **Continue no longer crashes** after New Run was opened during a run, with Steamodded: the game
+  saved the deck that was being looked at with the run. Runs saved that way open again.
+- **A foldable can be opened and closed at any time.** The table, the shop, the blinds and an open menu
+  are built again for the other screen. Until now an open menu went away with the game still
+  paused, and the score panel kept the width of the screen it was made on.
+- **Each layout grows only as far as its screen has height**: on a tablet One-Thumb's score line lay over
+  the jokers at the sizes a phone starts with.
+- **High contrast works with Steamodded**, which has the cards' colours suit by suit and paid no
+  attention to the setting. Every setting is now pressed by a test that looks at what changes.
+- **The words of Play, Discard and a pack's Skip are in the middle of the button**, in landscape and
+  in every language. The game keeps room under them for a gamepad's sign.
+- **What a description explains stays on the screen in landscape**: under it, where there is no
+  room beside it.
+- All of the app's own settings have Bulgarian names, which the Bulgarian mod carried until now. A long
+  word is cut where a syllable begins.
+- The vibration is set in landscape too.
+- Long names of card designs fit their button in Customize Deck, long lines of mods' pages go on
+  in a second one, the rows of Game Over are even and Jimbo's bubble is beside him, tags are
+  larger, and with Pokermon the opening has one card in the middle, not two.
+- Settings show only what works: the place of Run Info and Options in Classic, the one of Play
+  and Discard where there is one, no mipmaps on a phone.
+- **The Wheel says "1 in 7" again during the round.** With Steamodded the panel read "11 in 7", in
+  every layout: the game writes the 1 beside the text and Steamodded into it.
+- **The music comes back with the game.** Android takes the audio stream away from an app in the
+  background. The game never asked for a new one, so it stayed silent until it was closed and
+  opened again.
+- **Quit, under Collection on the title.** It writes what was waiting to be saved and ends the
+  app for good. On Android the game had no such button, because leaving that way broke the
+  next start.
+- The Patreon button is gone from Options.
+- The Continue page says the round, the ante, the money and the best hand twice as large, and its deck
+  comes in with the page, not ahead of it.
+- A consumable bought in the shop no longer keeps "Buy and Use" over its Sell and Use.
+- The shop's sign is made again when the layout is changed in the shop. Focus's wide one stayed
+  in the narrower place of the other two, and in Bulgarian it ran off the screen.
+- **The app has a package name of its own**, `com.d0nizam.balatro`, no longer the one of the project
+  this is a fork of. To Android that is another app: it installs beside the one you have, and with
+  access to all files finds the saves and mods in `Documents/Balatro` by itself.
+  [Coming from an older version](docs/SAVE_TRANSFER.md#from-version-108-d0nizam2-or-older).
+
 ## v1.0.8-d0nizam.2
 
 - **The sounds and music of mods play.** With Steamodded the app looked for them among the game's

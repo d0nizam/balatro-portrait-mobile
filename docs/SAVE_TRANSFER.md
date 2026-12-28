@@ -1,6 +1,6 @@
 # Bringing Your Save Across
 
-The portrait build is a separate app (`com.unofficial.balatro`), so it starts
+The portrait build is a separate app (`com.d0nizam.balatro`), so it starts
 with an empty save. You can carry your unlocks and progression over from either:
 
 - **Desktop Balatro** (Steam/standalone): the save folder, e.g. `%APPDATA%\Balatro`
@@ -19,6 +19,19 @@ with an empty save. You can carry your unlocks and progression over from either:
 > `Google Play Games Services/Games/Balatro/Saved Games/` first. If the profile
 > one is stale, no amount of re-exporting will refresh it, and what is left is a
 > file level copy (root). Reported by a player before the 1.0.0 reboot.
+
+## From version 1.0.8-d0nizam.2 or older
+
+Those were called `com.unofficial.balatro`, so the new version installs as a second Balatro.
+Nothing has to be copied if the saves and mods are in `Documents/Balatro`:
+
+1. Open the **old** app once. If it never got access to all files, give it: Settings -> Apps ->
+   Balatro -> Permissions, then open it again. It moves its saves and mods to `Documents/Balatro`.
+2. Install the new version and choose **Allow access** on its first start. It finds them there.
+3. Uninstall the old app. What is in `Documents/Balatro` stays.
+
+On Android 10 and older there is no such folder: copy the `game` folder from the old app's storage to
+the new one's, as in the manual route below, before you uninstall the old app.
 
 ## Easiest: bake it into the build
 
@@ -75,7 +88,7 @@ Without that access, or on Android 10 and older (Material Files / SAF):
 Root, when saves are inside the app:
 
 ```text
-/data/user/0/com.unofficial.balatro/files/save/game/1/
+/data/user/0/com.d0nizam.balatro/files/save/game/1/
 ```
 
 Fix ownership/labels so the app can read the files (match

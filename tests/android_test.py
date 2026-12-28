@@ -94,6 +94,9 @@ def main():
                 wrong = sorted(n for n in set(want) | set(got) if want.get(n) != got.get(n))
                 if wrong:
                     sys.exit(f"FAIL {name}: {wrong[:8]}")
+                choices = f"{{readabletro = {str('readabletro' in options).lower()}, crt = {str('nocrt' not in options).lower()}}}"
+                if choices.encode() not in got["globals.lua"] or "portrait_readable.zip" not in got:
+                    sys.exit(f"FAIL {name}: the game does not start with {choices}")
                 print(f"ok   {name} ({len(got)} files)")
     print("all passed")
 

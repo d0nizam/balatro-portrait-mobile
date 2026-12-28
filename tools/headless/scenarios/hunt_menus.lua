@@ -54,7 +54,6 @@ end
 wait_title(120)
 milestone('title')
 unlock_all()
-if not G.F_PORTRAIT then done() end
 
 open('high_scores', 'stats')
 open('usage', 'usage')
@@ -142,4 +141,5 @@ step('achievements', function()
     end
 end)
 
+small_text_check()
 done()

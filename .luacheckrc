@@ -31,16 +31,17 @@ globals = {
     "SMODS", "NFS",
     -- The game's own globals. Its code is not in the repository, so nothing
     -- here defines them; portrait code reads them and hooks some of them.
-    "G", "Game", "UIBox", "PORTRAIT_SORT_STATE",
-    -- portrait_discord.lua adds its tab around these two.
-    "create_UIBox_settings", "create_tabs",
+    "G", "Game", "UIBox", "Card", "CardArea", "PORTRAIT_SORT_STATE",
+    -- portrait_discord.lua adds its tab around the first two.
+    "create_UIBox_settings", "create_tabs", "UIBox_button",
 }
 
 read_globals = {
-    "CardArea", "DynaText", "Event", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
-    "create_UIBox_hand_preview", "darken", "get_stake_sprite", "localize", "prep_draw",
+    "Card_Character", "DynaText", "Event", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
+    "adjust_alpha", "darken", "get_stake_sprite", "localize", "prep_draw",
     "scale_number", "utf8",
-    "create_option_cycle", "create_toggle", "number_format",
+    "create_option_cycle", "create_slider", "create_toggle", "number_format", "play_sound", "portrait_make_shop_sign",
+    "PORTRAIT_LAUNCHER", "portrait_settings_tab", "rebuild_buttons_uibox", "set_screen_positions", "trigger_haptic",
 }
 
 files = {

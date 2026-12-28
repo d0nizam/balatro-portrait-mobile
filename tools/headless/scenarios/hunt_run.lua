@@ -61,10 +61,9 @@ end
 wait_title(120)
 milestone('title')
 unlock_all()
-if not G.F_PORTRAIT then done() end
 
-for i, name in ipairs(PORTRAIT_LAYOUT_NAMES) do
-    local tag = PORTRAIT_LAYOUTS[i]
+for i, name in ipairs(G.F_PORTRAIT and PORTRAIT_LAYOUT_NAMES or { 'Landscape' }) do
+    local tag = G.F_PORTRAIT and PORTRAIT_LAYOUTS[i] or 'lying'
     step(name, function()
         G.SETTINGS.portrait_layout = i
         G.FORCE_TAG = 'tag_investment'
@@ -227,4 +226,5 @@ step('winning', function()
     back()
 end)
 
+small_text_check()
 done()

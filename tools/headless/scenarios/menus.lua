@@ -44,21 +44,19 @@ step('options', function()
         back()
     end)
 
-    step('support', function()
-        if not G.OVERLAY_MENU then
-            tap_ui({button = 'options'})
-            settle_ui()
-        end
-        check_on_screen({button = 'open_portrait_support'}, 'Support button')
-        -- Stands in for the browser, which must not open during a run.
-        local opened
-        local open_url = love.system.openURL
-        love.system.openURL = function(url) opened = url end
-        tap_ui({button = 'open_portrait_support'})
+    step('quit', function()
+        if G.OVERLAY_MENU then back() end
+        settle_ui()
+        check_on_screen({button = 'quit'}, 'Quit button')
+        -- Only asked for: the run goes on.
+        local asked
+        local quit = love.event.quit
+        love.event.quit = function() asked = true end
+        tap_ui({button = 'quit'})
         wait(0.2)
-        love.system.openURL = open_url
-        check(opened == 'https://www.patreon.com/loreanxavier', 'Support opens the Patreon page: ' .. tostring(opened))
-        milestone('support')
+        love.event.quit = quit
+        check(asked, 'Quit on the title closes the game')
+        milestone('quit')
     end)
 
     step('diagnostics', function()
