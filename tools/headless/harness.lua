@@ -1086,12 +1086,13 @@ end
 function api.wait_title(timeout)
     api.wait_stage('MAIN_MENU', timeout or 60)
     -- A mod's first-launch intro (Cryptid's speech bubbles, then its gameset
-    -- pick) stands between the splash and the title. Each screen is shot for
-    -- review and answered with its own button, as a player would; a tap that
-    -- does not move it on is reported, since a phone player would be stuck.
+    -- pick, and a deck it unlocks) stands between the splash and the title.
+    -- Each screen is shot for review and answered with its own button, as a
+    -- player would; a tap that does not move it on is reported, since a phone
+    -- player would be stuck.
     local deadline = now() + (timeout or 60)
     local shot_for, taps = {}, 0
-    local INTRO_BUTTONS = {'tut_next', 'cry_gameset_confirm', 'cry_mainline'}
+    local INTRO_BUTTONS = {'continue_unlock', 'tut_next', 'cry_gameset_confirm', 'cry_mainline'}
     while not G.MAIN_MENU_UI and now() < deadline do
         local node, button
         for _, b in ipairs(INTRO_BUTTONS) do
