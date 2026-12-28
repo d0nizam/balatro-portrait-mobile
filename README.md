@@ -169,6 +169,14 @@ No. There is no account, no ads and no statistics. The Discord status is off unt
 </details>
 
 <details>
+<summary><b>Why are there two Balatros after an update?</b></summary>
+<br>
+Since 1.0.8-d0nizam.3 the app has a name of its own to Android, <code>com.d0nizam.balatro</code>, and
+installs beside the older one. <a href="docs/SAVE_TRANSFER.md#from-version-108-d0nizam2-or-older">Take
+your saves along</a>, then uninstall the old one.
+</details>
+
+<details>
 <summary><b>Android says the package conflicts</b></summary>
 <br>
 The Balatro on the phone was signed with another key, as from an old build. Save your

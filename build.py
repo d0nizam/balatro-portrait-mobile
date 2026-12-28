@@ -74,6 +74,8 @@ MOD_VERSION = _read_mod_version()
 CONFIG_FILE = ".buildconfig.json"
 CACHE_FILE  = ".build_cache.json"
 OFFICIAL_ANDROID_PACKAGE = "com.playstack.balatro.android"
+# Ours. Another one is another app to Android, with saves of its own inside.
+APP_PACKAGE = "com.d0nizam.balatro"
 LAUNCHER_APK = "balatro-launcher.apk"
 DEFAULT_BUILD_CONFIG = {
     # Legacy key name kept for saved .buildconfig.json files: "crt": True
@@ -1002,7 +1004,7 @@ def patch_manifest_gate(manifest, launcher=False, discord=False):
     if launcher:
         activities += (f'        <activity{screen} android:exported="false" android:name="{LAUNCHER_ACTIVITY}"'
                        ' android:process=":launcher" android:theme="@android:style/Theme.Material.NoActionBar"/>\n')
-    anchor = '        <provider android:authorities="com.unofficial.balatro.saves"'
+    anchor = f'        <provider android:authorities="{APP_PACKAGE}.saves"'
     if anchor not in manifest:
         raise RuntimeError("manifest: saves provider anchor not found")
     return manifest.replace(anchor, activities + anchor, 1)
@@ -1176,7 +1178,7 @@ def build_apk(profiler=None, launcher=False, steamodded=None, discord=True):
 
         with open(manifest_path) as f:
             m = f.read()
-        m = m.replace("systems.shorty.lmm", "com.unofficial.balatro")
+        m = m.replace("systems.shorty.lmm", APP_PACKAGE)
         m = re.sub(r'android:label="[^"]+"',         'android:label="Balatro"',          m)
         m = re.sub(r'android:versionCode="[^"]+"',   f'android:versionCode="{int(time.time())}"', m)
         m = re.sub(r'android:versionName="[^"]+"',   f'android:versionName="{MOD_VERSION}-lovely"', m)

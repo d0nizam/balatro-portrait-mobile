@@ -17,7 +17,7 @@ import build  # noqa: E402
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 MANIFEST = """<?xml version="1.0" encoding="utf-8" standalone="no"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.unofficial.balatro">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.d0nizam.balatro">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:maxSdkVersion="18" android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
@@ -32,7 +32,7 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8" standalone="no"?>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/>
             </intent-filter>
         </activity>
-        <provider android:authorities="com.unofficial.balatro.saves" android:name="org.love2d.android.LoveDocumentsProvider">
+        <provider android:authorities="com.d0nizam.balatro.saves" android:name="org.love2d.android.LoveDocumentsProvider">
         </provider>
     </application>
 </manifest>
