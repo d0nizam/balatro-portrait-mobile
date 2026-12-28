@@ -107,7 +107,7 @@
 +-- A tap on a card outside the hand leaves its description open, with the finger off
 +-- it. In the hand a tap selects the card, and the description is for a held finger.
 +local function portrait_keeps_description(self, node)
-+    if not (G.F_PORTRAIT and G.SETTINGS.tap_descriptions and self.HID.touch and node and node.is and node:is(Card)) then return false end
++    if not (G.F_MOBILE_UI and G.SETTINGS.tap_descriptions and self.HID.touch and node and node.is and node:is(Card)) then return false end
 +    local kind = node.area and node.area.config and node.area.config.type
 +    return kind and kind ~= 'hand' and kind ~= 'deck' and kind ~= 'discard'
 +end

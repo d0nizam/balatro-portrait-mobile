@@ -4,13 +4,41 @@ All notable changes to Balatro Portrait Mobile.
 
 ## v1.0.8-d0nizam.3
 
+- **Options → Settings → Accessibility**, with four sizes set by a slider, from 80 to 200, apart
+  for portrait and landscape: menus, descriptions, buttons, and the score panel with the shop and
+  the blinds. A phone starts with larger ones than a computer. What would leave the screen grows
+  only as far as there is room, and mods' own menus and descriptions are sized too, and what
+  Jimbo says. The new settings have names in every language of the game, and in Bulgarian.
+- **No more small print.** A line has a lowest height, whatever the game or a mod made it, as far
+  as its page has room. A text too long for its place goes on in a second line instead of being
+  shrunk into it. Languages whose letters are smaller than the English ones (Bulgarian, Russian)
+  get them as large, and the name of a poker hand is no longer half as large in them.
+- **Buy, use and sell by dragging** a card to a strip, beside the buttons or instead of them:
+  Settings → Game → Buy, Use and Sell. The strips are read off the buttons a card has, so those of
+  mods have one too.
+- **Readabletro is a switch in the game** (Accessibility). The launchers' option says how the game
+  starts. Its font now has the size of the game's own: it left a third more room over the letters,
+  and everything was shrunk to make up for it. The CRT effect's option works the same way with
+  the slider in Graphics, and now also with Steamodded.
+- **The shop is as large as the screen allows**, its sign too, and in Focus it has the words
+  beside it. So are the blinds, the cards in a pack and the round's end.
+- **Sell, Use and Buy are as wide as their word**, on the side of the card that has room, and lie
+  over the deck. In Bulgarian and German the word was a millimetre high.
+- **Descriptions open with a tap in landscape too.** With Steamodded they hung beside a card
+  in the shop, over its "Buy and Use"; upright they are above or below it.
+- **One finger plays.** A second one, or the palm of the hand that holds the phone, moved the
+  first one's card.
+- **Cards go back into the deck at their own size.** In Swipe Only the last ones of a hand
+  stayed 15% larger and stuck out of it.
+- Settings show only what works: the place of Run Info and Options in Classic, the one of Play
+  and Discard where there is one, no mipmaps on a phone.
 - **The Wheel says "1 in 7" again during the round.** With Steamodded the panel read "11 in 7", in
   every layout: the game writes the 1 beside the text and Steamodded into it.
 - **The music comes back with the game.** Android takes the audio stream away from an app in the
   background. The game never asked for a new one, so it stayed silent until it was closed and
   opened again.
-- **Quit, in Options**, on the title and during a run. It writes what was waiting to be saved and
-  ends the app for good. On Android the game had no such button, because leaving that way broke the
+- **Quit, under Collection on the title.** It writes what was waiting to be saved and ends the
+  app for good. On Android the game had no such button, because leaving that way broke the
   next start.
 - The Patreon button is gone from Options.
 

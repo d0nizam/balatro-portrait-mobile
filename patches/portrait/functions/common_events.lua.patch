@@ -155,7 +155,7 @@
              G.GAME.blind:juice_up()
              G.E_MANAGER:add_event(Event({trigger = 'after', delay = 0.06*G.SETTINGS.GAMESPEED, blockable = false, blocking = false, func = function()
                  play_sound('tarot2', 0.76, 0.4);return true end}))
-@@ -751,24 +838,77 @@
+@@ -751,24 +838,79 @@
  end
  
  function set_main_menu_UI()
@@ -227,6 +227,7 @@
 -                return true
 +                    definition = create_UIBox_profile_button(),
 +                    config = {align="bli", offset = {x=-10,y=corner_y_offset}, major = G.ROOM_ATTACH, bond = 'Weak'}}
++                portrait_size_corner(G.PROFILE_BUTTON)
 +                G.PROFILE_BUTTON.alignment.offset.x = fitted_offset(G.PROFILE_BUTTON, false)
 +                G.PROFILE_BUTTON:align_to_major()
              end
@@ -234,6 +235,7 @@
 +                G.LANGUAGE_BUTTON = UIBox{
 +                    definition = create_UIBox_language_button(),
 +                    config = {align="bri", offset = {x=10,y=corner_y_offset}, major = G.ROOM_ATTACH, bond = 'Weak'}}
++                portrait_size_corner(G.LANGUAGE_BUTTON)
 +                G.LANGUAGE_BUTTON.alignment.offset.x = -fitted_offset(G.LANGUAGE_BUTTON, true)
 +                G.LANGUAGE_BUTTON:align_to_major()
 +            end
@@ -241,10 +243,12 @@
          end)
        }))
  
-@@ -929,6 +1069,19 @@
+@@ -928,7 +1070,20 @@
+     local config = config or {}
      local width = G.round_eval.T.w - 0.51
      local num_dollars = config.dollars or 1
-     local scale = 0.9
+-    local scale = 0.9
++    local scale = 0.9 * portrait_eval_size()
 +    local function center_round_eval()
 +        if G.F_PORTRAIT and G.round_eval and G.ROOM and G.ROOM.T then
 +            local x = (G.ROOM.T.w - G.round_eval.T.w)/2
@@ -261,7 +265,7 @@
  
      if config.name ~= 'bottom' then
          if config.name ~= 'blind1' then
-@@ -940,6 +1093,7 @@
+@@ -940,6 +1095,7 @@
                              {n=G.UIT.O, config={object = DynaText({string = {'......................................'}, colours = {G.C.WHITE},shadow = true, float = true, y_offset = -30, scale = 0.45, spacing = 13.5, font = G.LANGUAGES['en-us'].font, pop_in = 0})}}
                          }}
                          G.round_eval:add_child(spacer,G.round_eval:get_UIE_by_ID(config.bonus and 'bonus_round_eval' or 'base_round_eval'))
@@ -269,7 +273,7 @@
                          return true
                      end
                  }))
-@@ -1012,6 +1166,8 @@
+@@ -1012,6 +1168,8 @@
                      G.GAME.blind:juice_up()
                  end
                  G.round_eval:add_child(full_row,G.round_eval:get_UIE_by_ID(config.bonus and 'bonus_round_eval' or 'base_round_eval'))
@@ -278,7 +282,7 @@
                  play_sound('cancel', config.pitch or 1)
                  play_sound('highlight1',( 1.5*config.pitch) or 1, 0.2)
                  if config.card then config.card:juice_up(0.7, 0.46) end
-@@ -1029,6 +1185,7 @@
+@@ -1029,6 +1187,7 @@
                                  {n=G.UIT.O, config={object = DynaText({string = {localize('$')..num_dollars}, colours = {G.C.MONEY}, shadow = true, pop_in = 0, scale = 0.65, float = true})}}
                              }},
                              G.round_eval:get_UIE_by_ID('dollar_'..config.name))
@@ -286,7 +290,7 @@
  
                      play_sound('coin3', 0.9+0.2*math.random(), 0.7)
                      play_sound('coin6', 1.3, 0.8)
-@@ -1044,6 +1201,7 @@
+@@ -1044,6 +1203,7 @@
                              G.round_eval:add_child(
                                  {n=G.UIT.R, config={align = "cm", id = 'dollar_row_'..(dollar_row+1)..'_'..config.name}, nodes={}},
                                  G.round_eval:get_UIE_by_ID('dollar_'..config.name))
@@ -294,7 +298,7 @@
                                  dollar_row = dollar_row+1
                          end
  
-@@ -1055,6 +1213,7 @@
+@@ -1055,6 +1215,7 @@
                          end
  
                          G.round_eval:add_child(r,G.round_eval:get_UIE_by_ID('dollar_row_'..(dollar_row)..'_'..config.name))
@@ -302,7 +306,7 @@
                          G.VIBRATION = G.VIBRATION + 0.4
                          return true
                      end
-@@ -1066,17 +1225,24 @@
+@@ -1066,17 +1227,24 @@
          G.E_MANAGER:add_event(Event({
              trigger = 'before',delay = 0.5,
              func = function()
@@ -338,7 +342,7 @@
  
                  --local left_text = {n=G.UIT.R, config={id = 'cash_out_button', align = "cm", padding = 0.1, minw = 2, r = 0.15, colour = G.C.ORANGE, shadow = true, hover = true, one_press = true, button = 'cash_out', focus_args = {snap_to = true}}, nodes={
                  --    {n=G.UIT.T, config={text = localize('b_cash_out')..": ", scale = 1, colour = G.C.UI.TEXT_LIGHT, shadow = true}},
-@@ -1149,7 +1315,11 @@
+@@ -1149,7 +1317,11 @@
      G.CURR_VIBRATION = math.min(1, G.CURR_VIBRATION + G.VIBRATION + G.JIGGLE_VIBRATION*0.2)
      G.VIBRATION = 0
      G.CURR_VIBRATION = (1-15*dt)*G.CURR_VIBRATION
@@ -351,7 +355,7 @@
      if G.CONTROLLER.GAMEPAD.object and G.F_RUMBLE then G.CONTROLLER.GAMEPAD.object:setVibration(G.CURR_VIBRATION*0.4*G.F_RUMBLE, G.CURR_VIBRATION*0.4*G.F_RUMBLE) end
  end
  
-@@ -2201,7 +2371,23 @@
+@@ -2201,7 +2373,23 @@
      local row_dollars_chips = G.HUD:get_UIE_by_ID('row_dollars_chips')
      local align = args.align or "tm"
      local step = args.step or 1
@@ -376,7 +380,7 @@
      local pos = args.pos or {x=attach.major.T.x + attach.major.T.w/2, y=attach.major.T.y + attach.major.T.h/2}
      local button = args.button or {button = localize('b_next'), func = 'tut_next'}
      args.highlight = args.highlight or {}
-@@ -2233,7 +2419,16 @@
+@@ -2233,7 +2421,16 @@
                      args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.content
                  end
                  if args.button_listen then G.OVERLAY_TUTORIAL.button_listen = args.button_listen end

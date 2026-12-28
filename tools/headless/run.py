@@ -31,7 +31,8 @@ import time
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path[:0] = [os.path.join(ROOT, "tools"), ROOT]
+import build  # noqa: E402
 from patches import find_balatro  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(ROOT, ".headless")
@@ -61,6 +62,7 @@ DEVICES = {
     "iphone15":   ((393, 852), "iOS", (59, 34)),    # Dynamic Island
     "iphone-max": ((430, 932), "iOS", (59, 34)),
     "desktop":    ((1280, 720), None, None),        # landscape Windows: the vanilla layout
+    "landscape":  ((1170, 540), "Android", None),   # a phone lying down
 }
 
 # What love.exe needs next to it. luasteam/steam_api are left out on purpose,
@@ -181,6 +183,9 @@ def stage_game(source, balatro_exe=None):
                      "       builds it from your Balatro copy and patches/portrait/.")
         game_dir = os.path.join(STAGE_DIR, "game" if source == "src" else "alt")
         n = _sync_tree(src_dir, game_dir)
+        # The build puts Readabletro beside the game, for its switch in the settings.
+        with open(os.path.join(game_dir, build.READABLETRO_ZIP), "wb") as f:
+            f.write(build.readabletro_zip())
         print(f"  stage: src/ -> .headless/stage/game ({n} files updated)")
     else:
         love_file = os.path.join(ROOT, "Game.love")

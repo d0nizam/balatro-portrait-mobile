@@ -765,10 +765,23 @@ function portrait_hook_smods_run_select()
         end
     end
 
+    -- Each of these shrinks its words into the width it has on a desktop, beside the
+    -- others. Here they stand in rows of their own.
+    local WIDER = {random_type = 1.5, run_select_quick_start = 1.6, run_select_paste_seed = 1.6}
+    local function widen_buttons(node, by)
+        if type(node) ~= 'table' then return end
+        local c = node.config or {}
+        by = by or WIDER[c.button]
+        if by and c.minw then c.minw = c.minw * by end
+        if by and c.maxw then c.maxw = c.maxw * by end
+        for _, child in pairs(node.nodes or {}) do widen_buttons(child, by) end
+    end
+
     local create_page = F.create_page
     F.create_page = function(key, ...)
         fit_grid(SMODS.RunSelect.Pages[key])
         local t = create_page(key, ...)
+        if G.F_PORTRAIT then widen_buttons(t) end
         if G.F_PORTRAIT and t and t.nodes and #t.nodes == 2 then
             t.config = t.config or {}
             t.config.align = 'tm'
@@ -792,6 +805,7 @@ function portrait_hook_smods_run_select()
     F.nav_bar = function(...)
         local t = nav_bar(...)
         if not (G.F_PORTRAIT and t and t.nodes) then return t end
+        widen_buttons(t)
         local pager, rest = {}, {}
         for _, child in ipairs(t.nodes) do
             local is_pager = holds(child, function(c)
@@ -1004,9 +1018,9 @@ end
 function get_hand_base_offset()
     local layout = PORTRAIT_CONFIG.layouts and PORTRAIT_CONFIG.layouts[portrait_layout()]
     if G and G.F_SWIPE_ONLY and PORTRAIT_CONFIG.swipe_only then
-        return layout and layout.swipe_hand_base_offset or PORTRAIT_CONFIG.swipe_only.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset
+        return (layout and layout.swipe_hand_base_offset or PORTRAIT_CONFIG.swipe_only.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset) + portrait_bar_growth()
     end
-    return layout and layout.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset
+    return (layout and layout.hand_base_offset or PORTRAIT_CONFIG.hand_base_offset) + portrait_bar_growth()
 end
 
 --How much larger the hand's cards are drawn: Swipe Only gives them the room
@@ -1152,17 +1166,47 @@ local function stack_widest_row(box)
     return row
 end
 
+--The game sizes some names by their length in bytes: in Cyrillic or Japanese they came
+--out at half the size of the English ones.
+function portrait_letters(str)
+    return select(2, str:gsub('[^\128-\191]', ''))
+end
+
+function portrait_text_width(text, scale, lang)
+    local font = (lang or G.LANG).font
+    return font.FONT:getWidth(text)*font.squish*scale*font.FONTSCALE/G.TILESIZE
+end
+
+--The largest size at which each of these words fits into w.
+function portrait_scale_for(words, w)
+    local scale = 10
+    for _, word in ipairs(words) do
+        local one = portrait_text_width(word, 1)
+        if one > 0 then scale = math.min(scale, w/one) end
+    end
+    return scale
+end
+
+--Another size for a text that is up already. Made again, its letters forget that
+--they were typing themselves out, and those not out yet never came: a description's
+--title stayed empty.
+function portrait_rescale_text(text, scale)
+    local pop_in, created = text.config.pop_in, text.created_time
+    text.scale = scale
+    text:update_text(true)
+    text.config.pop_in, text.created_time = pop_in, created
+    text.T.w, text.T.h = text.config.W, text.config.H
+    text:align_letters()
+end
+
 --All the text in a box, down by f: the last resort for what no layout can fit.
-local function shrink_text(root, f)
+function portrait_shrink_text(root, f)
     each_overlay_node(root, function(node)
         local obj = node.UIT == G.UIT.O and node.config.object
         if node.UIT == G.UIT.T and node.config.scale then
             node.config.scale = node.config.scale*f
         elseif obj and obj.is and obj:is(DynaText) and obj.scale then
-            obj.scale = obj.scale*f
-            obj:update_text(true)
-            obj.T.w, obj.T.h = obj.config.W, obj.config.H
-            obj:align_letters()
+            portrait_rescale_text(obj, obj.scale*f)
         end
     end)
 end
@@ -1176,7 +1220,7 @@ fit_popup_width = function(box)
     local room = G.ROOM.T.w - 2*padding
     for _ = 1, 3 do
         if box.T.w <= room then return end
-        shrink_text(box.UIRoot, room/box.T.w)
+        portrait_shrink_text(box.UIRoot, room/box.T.w)
         box:recalculate()
     end
 end
@@ -1251,7 +1295,7 @@ local function fit_overlay_width(box)
     squeeze()
     for _ = 1, 3 do
         if over() <= 0.01 then break end
-        shrink_text(box.UIRoot, avail/(avail + over()))
+        portrait_shrink_text(box.UIRoot, avail/(avail + over()))
         recalculate_overlay(box)
     end
 end
@@ -1334,7 +1378,7 @@ end
 function portrait_fit_overlay(box)
     if not (G and G.F_PORTRAIT and box and box.UIRoot and G.TILESCALE and G.TILESIZE) then return end
     portrait_restack_smods_deck(box)
-    fit_overlay_width(box)
+    fit_overlay_width(portrait_menu_inside(box))
     lift_overlay(box)
 end
 

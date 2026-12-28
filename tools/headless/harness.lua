@@ -221,6 +221,12 @@ local function node_visible(node)
     return true
 end
 
+-- The game draws "Buy and Use" only with its card picked.
+local function put_away(box)
+    local card = box.config and box.config.parent
+    return card and card.children and card.children.buy_and_use_button == box and not card.highlighted
+end
+
 -- Every UI element on screen: G.I.NODE only holds bare Nodes, the buttons live
 -- in the element trees under each UIBox.
 local function each_ui_element(fn)
@@ -235,7 +241,7 @@ local function each_ui_element(fn)
     end
     for _, kind in ipairs({'UIBOX', 'POPUP', 'ALERT'}) do
         for _, box in pairs(G.I[kind] or {}) do
-            if box.states and box.states.visible then walk(box.UIRoot) end
+            if box.states and box.states.visible and not put_away(box) then walk(box.UIRoot) end
         end
     end
 end
@@ -799,7 +805,7 @@ function api.hover_all(tag)
         end
     end
     for _, box in pairs(G.I.UIBOX or {}) do
-        if box.UIRoot and not box.REMOVED and box.states and box.states.visible
+        if box.UIRoot and not box.REMOVED and box.states and box.states.visible and not put_away(box)
             and not (G.SETTINGS.paused and not box.created_on_pause) then
             walk(box.UIRoot)
         end

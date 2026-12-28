@@ -1,17 +1,20 @@
 --- a/cardarea.lua
 +++ b/cardarea.lua
-@@ -64,6 +64,10 @@
- end
- 
- function CardArea:remove_card(card, discarded_only)
-+    if card and card.portrait_grown and self == G.hand then
+@@ -86,6 +86,13 @@
+             break
+         end
+     end
++    -- Whichever card it was: at the round's end the game does not name one, and the
++    -- last of the hand went back into the deck as large as Swipe Only had made them,
++    -- their edges showing around the pile.
++    if card and card.portrait_grown then
 +        card.T.scale = 0.95
 +        card.portrait_grown = nil
 +    end
-     if not self.cards then return end
-     local _cards = discarded_only and {} or self.cards
-     if discarded_only then 
-@@ -111,7 +115,7 @@
+     self:set_ranks()
+     if self == G.deck then check_for_unlock({type = 'modify_deck', deck = self}) end
+     return card
+@@ -111,7 +118,7 @@
  end
  
  function CardArea:can_highlight(card)
@@ -20,7 +23,7 @@
          if  self.config.type == 'hand'
          then
                  return true
-@@ -192,9 +196,7 @@
+@@ -192,9 +199,7 @@
              break
          end
      end
@@ -31,7 +34,15 @@
      if self == G.hand and G.STATE == G.STATES.SELECTING_HAND then
          self:parse_highlighted()
      end
-@@ -221,11 +223,7 @@
+@@ -214,6 +219,7 @@
+ end
+ 
+ function CardArea:set_ranks()
++    portrait_size_pack(self)
+     for k, card in ipairs(self.cards) do
+         card.rank = k
+         card.states.collide.can = true
+@@ -221,29 +227,67 @@
              card.states.drag.can = false 
              card.states.collide.can = false 
          elseif self.config.type == 'play' or self.config.type == 'shop' or self.config.type == 'consumeable' then 
@@ -40,11 +51,14 @@
 -            else
 -                card.states.drag.can = false
 -            end
-+            card.states.drag.can = false
++            card.states.drag.can = portrait_can_drag(card)
          else
              card.states.drag.can = true
          end
-@@ -235,15 +233,56 @@
++        portrait_size_card(card, self.portrait_card_size or 1)
+     end
+ end
+ 
  function CardArea:move(dt)
      --Set sliding up/down for the hand area
      if self == G.hand then 
@@ -104,7 +118,7 @@
  end
  
  function CardArea:update(dt)
-@@ -285,12 +324,24 @@
+@@ -285,12 +329,24 @@
          (self.config.type == 'deck' and self ~= G.deck) or
          (self.config.type == 'shop' and self ~= G.shop_vouchers) then
      else
@@ -133,10 +147,11 @@
                      {n=G.UIT.B, config={w = 0.1,h=0.1}}
                  }} or nil
  
-@@ -315,10 +366,41 @@
+@@ -315,10 +371,42 @@
                          }},
                      config = { align = 'cm', offset = {x=0,y=0}, major = self, parent = self}
                  }
++                portrait_size_count(self.children.area_uibox)
 +                self.children.area_uibox.portrait_made_at = {x = self.T.x, y = self.T.y, w = self.T.w}
              end
          self.children.area_uibox:draw()
@@ -175,7 +190,7 @@
      self:draw_boundingrect()
      add_to_drawhash(self)
  
-@@ -342,7 +424,7 @@
+@@ -342,7 +430,7 @@
                      end
                  end
              end
@@ -184,7 +199,7 @@
                  if self.cards[i] ~= G.CONTROLLER.focused.target then
                      if self.cards[i].highlighted then
                          if G.CONTROLLER.dragging.target ~= self.cards[i] then self.cards[i]:draw(v) end
-@@ -408,13 +490,22 @@
+@@ -408,13 +496,22 @@
              }
              self.children.view_deck.states.collide.can = false
          end
@@ -208,7 +223,7 @@
      if self.config.type == 'deck' then
              local deck_height = (self.config.deck_height or 0.15)/52
              for k, card in ipairs(self.cards) do
-@@ -439,15 +530,31 @@
+@@ -439,15 +536,31 @@
              end
          end
      end
@@ -242,7 +257,7 @@
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
          end
-@@ -459,11 +566,12 @@
+@@ -459,11 +572,12 @@
              if not card.states.drag.is then 
                  card.T.r = 0.2*(-#self.cards/2 - 0.5 + k)/(#self.cards)+ (G.SETTINGS.reduced_motion and 0 or 1)*0.02*math.sin(2*G.TIMERS.REAL+card.T.x)
                  local max_cards = math.max(#self.cards, self.config.temp_limit)
@@ -256,7 +271,7 @@
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
          end
-@@ -505,7 +613,13 @@
+@@ -505,7 +619,13 @@
                  local max_cards = math.max(#self.cards, self.config.temp_limit)
                  card.T.x = self.T.x + (self.T.w-self.card_w)*((k-1)/math.max(max_cards-1, 1) - 0.5*(#self.cards-max_cards)/math.max(max_cards-1, 1)) + 0.5*(self.card_w - card.T.w) + (self.config.card_limit == 1 and 0.5*(self.T.w - card.T.w) or 0)
                  local highlight_height = G.HIGHLIGHT_H
@@ -271,7 +286,7 @@
                  card.T.y = self.T.y + self.T.h/2 - card.T.h/2 - highlight_height
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
-@@ -515,10 +629,24 @@
+@@ -515,10 +635,24 @@
      if self.config.type == 'joker' or self.config.type == 'title_2' then
          for k, card in ipairs(self.cards) do
              if not card.states.drag.is then 
@@ -298,7 +313,7 @@
                      card.T.x = self.T.x + (self.T.w-self.card_w)*((k-1)/(#self.cards-1)) + 0.5*(self.card_w - card.T.w)
                  elseif #self.cards > 1 and self ~= G.consumeables then
                      card.T.x = self.T.x + (self.T.w-self.card_w)*((k - 0.5)/(#self.cards)) + 0.5*(self.card_w - card.T.w)
-@@ -542,7 +670,14 @@
+@@ -542,7 +676,14 @@
                      card.T.x = self.T.x + self.T.w/2 - self.card_w/2 + 0.5*(self.card_w - card.T.w)
                  end
                  local highlight_height = G.HIGHLIGHT_H

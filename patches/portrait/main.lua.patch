@@ -1,6 +1,6 @@
 --- a/main.lua
 +++ b/main.lua
-@@ -1,7 +1,59 @@
+@@ -1,7 +1,60 @@
  if (love.system.getOS() == 'OS X' ) and (jit.arch == 'arm64' or jit.arch == 'arm') then jit.off() end
 +
 +-- LÖVE turns the phone by the window it is asked for: wider than high is landscape.
@@ -57,19 +57,27 @@
  require "bit"
  require "engine/string_packer"
 +require "portrait_config"
++require "portrait_text"
  require "engine/controller"
  require "back"
  require "tag"
-@@ -18,6 +70,8 @@
+@@ -18,10 +71,15 @@
  require "functions/state_events"
  require "functions/common_events"
  require "functions/button_callbacks"
 +require "portrait_layouts"
++require "portrait_sizes"
++require "portrait_readable"
 +require "portrait_discord"
  require "functions/misc_functions"
  require "functions/test_functions"
  require "card"
-@@ -30,47 +84,78 @@
+ require "cardarea"
++require "portrait_drag"
+ require "blind"
+ require "card_character"
+ require "engine/particles"
+@@ -30,47 +88,93 @@
  
  math.randomseed( G.SEED )
  
@@ -99,6 +107,7 @@
  	local dt = 0
  	local dt_smooth = 1/100
  	local run_time = 0
++	local finger
  
 -	-- Main loop time.
  	return function()
@@ -110,16 +119,31 @@
 +			local input_events = {}
 +			local native_touch_mouse_events = {}
  			for name, a,b,c,d,e,f in love.event.poll() do
++				-- One finger plays, as in the game's own phone version: the first one
++				-- down, until it is lifted. Every finger used to be the mouse, so a
++				-- second one, or the edge of the palm, let go of the card under the first.
++				-- One the phone never says was lifted, as when a call comes in, is let go of
++				-- off the screen, where that is no tap on what is under it.
++				if finger and (name == 'focus' and not a or name == 'touchpressed' and #love.touch.getTouches() == 1) then
++					finger = nil
++					input_events[#input_events + 1] = {'mousereleased', -1000, -1000, 1, true, nil, nil, true}
++				end
++				if name == 'touchpressed' and not finger then finger = a end
++				local other_finger = name:sub(1, 5) == 'touch' and a ~= finger
++				if name == 'touchreleased' and a == finger then finger = nil end
  				if name == "quit" then
  					if not love.quit or not love.quit() then
 +						if a ~= 'restart' and love.system.getOS() == 'Android' then _end_process() end
  						return a or 0
  					end
  				end
- 				if name == 'touchpressed' then
+-				if name == 'touchpressed' then
 -					touched = true
 -				elseif name == 'mousepressed' then 
 -					_n,_a,_b,_c,_d,_e,_f = name,a,b,c,d,e,f
++				if other_finger then
++					-- not ours
++				elseif name == 'touchpressed' then
 +					native_touch_mouse_events.mousepressed = true
 +					local tx, ty = _normalize_touch_coords(b, c)
 +					input_events[#input_events + 1] = {'mousepressed', tx, ty, 1, true, nil, nil, true}
@@ -160,7 +184,7 @@
  
  		if love.graphics and love.graphics.isActive() then
  			if love.draw then love.draw() end
-@@ -78,19 +163,208 @@
+@@ -78,19 +182,208 @@
  		end
  
  		run_time = math.min(love.timer.getTime() - run_time, 0.1)
@@ -376,7 +400,7 @@
  			local dir = love.filesystem.getSourceBaseDirectory()
  			local old_cpath = package.cpath
  			package.cpath = package.cpath .. ';' .. dir .. '/?.so'
-@@ -108,34 +382,77 @@
+@@ -108,34 +401,77 @@
  		if not (st.init and st:init()) then
  			love.event.quit()
  		end
@@ -459,7 +483,7 @@
  	if not _RELEASE_MODE and G.keybind_mapping[key] then love.gamepadpressed(G.CONTROLLER.keyboard_controller, G.keybind_mapping[key])
  	else
  		G.CONTROLLER:set_HID_flags('mouse')
-@@ -151,6 +468,22 @@
+@@ -151,6 +487,22 @@
  	end
  end
  
@@ -482,7 +506,7 @@
  function love.gamepadpressed(joystick, button)
  	button = G.button_mapping[button] or button
  	G.CONTROLLER:set_gamepad(joystick)
-@@ -165,9 +498,43 @@
+@@ -165,9 +517,43 @@
      G.CONTROLLER:button_release(button)
  end
  
@@ -527,7 +551,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -176,20 +543,114 @@
+@@ -176,20 +562,114 @@
  end
  
  
@@ -645,7 +669,7 @@
  		G.CONTROLLER:set_gamepad(joystick)
          G.CONTROLLER:set_HID_flags('axis')
      end
-@@ -199,13 +660,32 @@
+@@ -199,13 +679,32 @@
  	if G.F_NO_ERROR_HAND then return end
  	msg = tostring(msg)
  
@@ -680,7 +704,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -221,7 +701,6 @@
+@@ -221,7 +720,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -688,7 +712,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -239,7 +718,7 @@
+@@ -239,7 +737,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -697,7 +721,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -258,39 +737,61 @@
+@@ -258,39 +756,56 @@
  		end
  	end
  
@@ -720,13 +744,8 @@
 -	love.graphics.clear(G.C.BLACK)
 +	local font = nil
 +	pcall(function()
-+		font = love.graphics.setNewFont("resources/fonts/TypoQuik-Bold.ttf", 18)
++		font = love.graphics.setNewFont("resources/fonts/m6x11plus.ttf", 18)
 +	end)
-+	if not font then
-+		pcall(function()
-+			font = love.graphics.setNewFont("resources/fonts/m6x11plus.ttf", 18)
-+		end)
-+	end
 +	if not font then
 +		font = love.graphics.newFont(18)
 +	end
@@ -771,7 +790,7 @@
  	end
  
  	while true do
-@@ -299,16 +800,15 @@
+@@ -299,16 +814,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -795,7 +814,7 @@
  			end
  		end
  
-@@ -322,44 +822,119 @@
+@@ -322,44 +836,119 @@
  end
  
  function love.resize(w, h)
@@ -940,7 +959,7 @@
  		h = G.TILE_H+2*G.ROOM_PADDING_H,
  		real_window_w = w,
  		real_window_h = h
-@@ -367,7 +942,7 @@
+@@ -367,7 +956,7 @@
  
  	G.CANV_SCALE = 1
  
@@ -949,7 +968,7 @@
  		local render_w, render_h = love.window.getDesktopDimensions(G.SETTINGS.WINDOW.selcted_display)
  		local unscaled_dims = love.window.getFullscreenModes(G.SETTINGS.WINDOW.selcted_display)[1]
  
-@@ -383,6 +958,26 @@
+@@ -383,6 +972,26 @@
  		end
  	end
  

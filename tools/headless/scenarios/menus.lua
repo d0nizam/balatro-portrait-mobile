@@ -45,10 +45,8 @@ step('options', function()
     end)
 
     step('quit', function()
-        if not G.OVERLAY_MENU then
-            tap_ui({button = 'options'})
-            settle_ui()
-        end
+        if G.OVERLAY_MENU then back() end
+        settle_ui()
         check_on_screen({button = 'quit'}, 'Quit button')
         -- Only asked for: the run goes on.
         local asked
@@ -57,7 +55,7 @@ step('options', function()
         tap_ui({button = 'quit'})
         wait(0.2)
         love.event.quit = quit
-        check(asked, 'Quit in Options closes the game')
+        check(asked, 'Quit on the title closes the game')
         milestone('quit')
     end)
 

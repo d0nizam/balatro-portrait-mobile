@@ -56,6 +56,9 @@ each through a hand, Cash Out and the shop, then switched live), `stress`
 (each style with 12 jokers, 6 consumables, a 12-card hand, 8 tags, a long
 boss, money in the billions and a naneinf score, through to the shop; with
 `--lang` it covers the longest labels and other fonts).
+`drag` buys, uses and sells by dragging, `fingers` plays with a second finger
+or a palm on the screen, `readable` turns Readabletro on and off in the game, and
+`shop_cards` saves and continues in the shop.
 
 Devices: `phone`, `narrow`, `tall`, `tablet` run the Android code paths;
 `iphone-se`, `iphone15`, `iphone-max` the iOS ones with that phone's
