@@ -73,6 +73,17 @@ All notable changes to Balatro Portrait Mobile.
   room beside it.
 - All of the app's own settings have Bulgarian names, which the Bulgarian mod carried until now. A long
   word is cut where a syllable begins.
+- **Cartomancer plays as well as on a computer.** Upright its settings and its pages of blinds have
+  their tabs over the page, two in a row, where a column of them left half of it empty. Hide and
+  Zoom over many jokers were a fifth of a finger: they are twice as large, clear of the deck and the
+  counts, with the slider under them, and lying down beside the table. Its switch for sorting and
+  the best and last hand under the round's score are now in all three layouts, and in the deck the
+  cards take the width of the page, so that the count of each stack can be read.
+- **Amulet's "Calculating" page is in the middle**, with its numbers whole; it was off to the
+  right. A huge ante no longer shrinks its tile and the word in it.
+- What a mod lays out wider than the screen no longer makes its whole menu smaller, and a mod's
+  switch is never smaller than the game's own. The changes are for any mod; nothing of these two is
+  in the app.
 - The vibration is set in landscape too.
 - Long names of card designs fit their button in Customize Deck, long lines of mods' pages go on
   in a second one, the rows of Game Over are even and Jimbo's bubble is beside him, tags are

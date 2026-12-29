@@ -117,7 +117,7 @@ end
 local function strip()
   if G.F_PORTRAIT then return end
   local right, bottom = portrait_screen_edges()
-  local x, y = G.consumeables.T.x + G.consumeables.T.w + 0.25, G.consumeables.T.y + G.consumeables.T.h + 0.6
+  local x, y = G.consumeables.T.x + G.consumeables.T.w + 0.25, portrait_controls_bottom() + 0.6
   for _, tag in ipairs(G.HUD_tags or {}) do bottom = math.min(bottom, tag.T.y) end
   local w = math.min(3.6, right - x - 0.15)
   if w >= 2.6 then return {x = x, y = y, w = w, h = bottom - y - 0.2} end

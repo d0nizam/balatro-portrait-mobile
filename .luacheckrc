@@ -37,7 +37,7 @@ globals = {
 }
 
 read_globals = {
-    "Card_Character", "DynaText", "Event", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical",
+    "Card_Character", "Cartomancer", "DynaText", "Event", "Moveable", "create_UIBox_HUD_blind", "create_UIBox_HUD_vertical", "portrait_sort_label",
     "adjust_alpha", "darken", "get_stake_sprite", "localize", "prep_draw",
     "scale_number", "utf8",
     "create_option_cycle", "create_slider", "create_toggle", "number_format", "play_sound", "portrait_make_shop_sign",

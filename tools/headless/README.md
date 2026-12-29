@@ -70,6 +70,8 @@ over another. `tutorial` plays the game's own to its end and `deck_hold` holds a
 the edge of a panel or off the screen. `settings` presses every setting on
 its page and measures what it changes (run it with `--gamespeed 1`), and `continue_run`
 saves with New Run open and continues. `fold` opens and closes a foldable on every screen.
+`cartomancer` and `amulet` try what these two mods put on the screen, with a finger; give them the
+mod with `--mods`.
 
 Devices: `phone`, `narrow`, `tall`, `tablet` run the Android code paths;
 `iphone-se`, `iphone15`, `iphone-max` the iOS ones with that phone's

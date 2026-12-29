@@ -139,6 +139,28 @@ local function fit_dynatext(e)
 end
 G.FUNCS.portrait_fit_text = fit_dynatext
 
+--A mod that changes a counter lays the panel out itself, before the counter is fitted (Amulet's
+--ante of 1e9), and the game then made the whole tile smaller, for good.
+local recalculate = UIBox.recalculate
+function UIBox:recalculate()
+  if self == G.HUD and G.F_PORTRAIT then
+    local function fit(node)
+      if node.config.fit_w then fit_dynatext(node) end
+      for _, child in ipairs(node.children) do fit(child) end
+    end
+    fit(self.UIRoot)
+  end
+  local w, h = self.T.w, self.T.h
+  recalculate(self)
+  -- A menu is laid out from its corner. Amulet's, up while it counts, is made larger and then grows
+  -- with its numbers: it was off to the right, and nothing else moves until the count is over.
+  local x, y = (w - self.T.w) / 2, (h - self.T.h) / 2
+  if self == G.OVERLAY_MENU and self.alignment.type == 'cm' and math.abs(x) + math.abs(y) > 0.01 then
+    for _, at in ipairs({self.T, self.VT, self.role.offset}) do at.x, at.y = at.x + x, at.y + y end
+    recalculate(self)
+  end
+end
+
 --The game's own counter funcs size their text on every change; these run
 --them first and fit what they made.
 --With fixed, the text keeps its own size and only the fit shrinks it. The
@@ -399,6 +421,44 @@ local function label_rows(str, w, scale, colour)
   return rows
 end
 
+--The box of a switch, w wide, and the mark in it.
+function portrait_size_switch(box, w)
+  local mark = box.nodes[1].config.object
+  box.config.minw, box.config.minh = w, w
+  mark.T.w, mark.T.h = 1.1 * w, 1.1 * w
+end
+
+--The switch a mod may have put in place of "Sort Hand" (Cartomancer's), of a finger's size.
+local function sort_switch()
+  local function button_in(node)
+    if node.config and node.config.button then return node end
+    for _, child in pairs(node.nodes or {}) do
+      local found = button_in(child)
+      if found then return found end
+    end
+  end
+  local switch = button_in(portrait_sort_label(L))
+  if switch then portrait_size_switch(switch, 0.55) end
+  return switch
+end
+
+--"Sort Hand", with that switch beside it.
+local function sort_label(w, scale, switch)
+  local words = localize('b_sort_hand')
+  switch = switch or sort_switch()
+  if not switch then return label_rows(words, w, scale) end
+  return {{n=G.UIT.R, config={align = "cm"}, nodes={
+    {n=G.UIT.C, config={align = "cm"}, nodes=label_rows(words, w - 0.75, scale)}, {n=G.UIT.C, config={minw = 0.1}, nodes={}}, switch,
+  }}}
+end
+
+--With Cartomancer a touch of the round score shows the best hand and the last one.
+local function score_row(config)
+  config.cart_hover_func = Cartomancer and Cartomancer.score_hover
+  config.hover_align, config.hover_offset = 'bm', {x = 0, y = 0.1}
+  return config
+end
+
 local LINE_H = 0.4 -- x T
 
 --Label over value, in the blind colour. A row of tiles shares one height:
@@ -439,9 +499,9 @@ local function money_text(scale, maxw)
   return {n=G.UIT.O, config={id = 'dollar_text_UI', func = 'portrait_fit_text', fit_w = maxw, object = DynaText({string = {{ref_table = G.GAME, ref_value = 'dollars', prefix = localize('$')}}, maxw = maxw, colours = {G.C.MONEY}, font = en_font(), shadow = true, spacing = 2, bump = true, scale = scale})}}
 end
 
-local function ante_nodes()
+local function ante_nodes(w)
   return {
-    count_text(G.GAME.round_resets, 'ante', G.C.IMPORTANT, V, 'ante_UI_count', nil, 0.7),
+    count_text(G.GAME.round_resets, G.GAME.round_resets.ante_disp and 'ante_disp' or 'ante', G.C.IMPORTANT, V, 'ante_UI_count', nil, math.max(0.7, w - 0.3 - text_w('/'..G.GAME.win_ante, L))),
     {n=G.UIT.T, config={text = "/", scale = L, colour = light(), shadow = true}},
     {n=G.UIT.T, config={ref_table = G.GAME, ref_value = 'win_ante', scale = L, colour = light(), shadow = true}},
   }
@@ -452,7 +512,7 @@ local function round_score(w, align)
   local label = localize('k_round')..' '..localize('k_lower_score')
   local label_w = 0
   for _, line in ipairs(portrait_label_lines(label, w * 0.45, L)) do label_w = math.max(label_w, text_w(line, L)) end
-  return {n=G.UIT.R, config={id = 'row_dollars_chips', align = align or "cm", minw = w}, nodes={
+  return {n=G.UIT.R, config=score_row({id = 'row_dollars_chips', align = align or "cm", minw = w}), nodes={
     {n=G.UIT.C, config={align = "cm", padding = 0.04}, nodes=label_rows(label, w * 0.45, L)},
     {n=G.UIT.C, config={align = "cm", minh = 0.75, padding = 0.04}, nodes={
       stake_icon(0.5),
@@ -665,7 +725,7 @@ local function stats_row(inner)
     tile('hud_hands', labels[1], {count_text(G.GAME.current_round, 'hands_left', G.C.BLUE, V, 'hand_UI_count')}, ws[1], h, nil, lines), hgap(0.08),
     tile('hud_discards', labels[2], {count_text(G.GAME.current_round, 'discards_left', G.C.RED, V, 'discard_UI_count')}, ws[2], h, nil, lines), hgap(0.08),
     tile(nil, nil, {money_text(V, money_w - 0.2)}, money_w, h), hgap(0.08),
-    tile('hud_ante', labels[3], ante_nodes(), ws[3], h, nil, lines), hgap(0.08),
+    tile('hud_ante', labels[3], ante_nodes(ws[3]), ws[3], h, nil, lines), hgap(0.08),
     tile('hud_round', labels[4], {count_text(G.GAME, 'round', G.C.IMPORTANT, V, 'round_UI_count')}, ws[4], h, 'row_round_text', lines),
   }}
 end
@@ -788,7 +848,7 @@ local function create_UIBox_HUD_thumb()
       hgap(0.1),
       {n=G.UIT.C, config={align = "cm", minw = right_w, minh = BLIND_H * T + portrait_badge_room(), r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={
         {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(localize('k_round')..' '..localize('k_lower_score'), right_w - 0.2, L)}}},
-        {n=G.UIT.R, config={id = 'row_dollars_chips', align = "cm", minh = 0.9}, nodes={
+        {n=G.UIT.R, config=score_row({id = 'row_dollars_chips', align = "cm", minh = 0.9}), nodes={
           stake_icon(0.55),
           hgap(0.08),
           {n=G.UIT.T, config={ref_table = G.GAME, ref_value = 'chips_text', lang = G.LANGUAGES['en-us'], scale = 1.15, colour = light(), id = 'chip_UI_count', func = 'portrait_chip_UI_set', scale_mult = 1.45, fit_w = right_w - 0.9, shadow = true}},
@@ -797,7 +857,7 @@ local function create_UIBox_HUD_thumb()
     }},
     vgap(0.08),
     {n=G.UIT.R, config={align = "cm"}, nodes={
-      tile('hud_ante', localize('k_ante'), ante_nodes(), tw, stats_h, nil, lines), hgap(0.08),
+      tile('hud_ante', localize('k_ante'), ante_nodes(tw), tw, stats_h, nil, lines), hgap(0.08),
       tile('hud_round', localize('k_round'), {count_text(G.GAME, 'round', G.C.IMPORTANT, V, 'round_UI_count')}, tw, stats_h, 'row_round_text', lines), hgap(0.08),
       tile(nil, nil, {money_text(V, money_w - 0.25)}, money_w, stats_h), hgap(0.08),
       {n=G.UIT.C, config={align = "cm"}, nodes={run_info_button(info_w, stats_h)}},
@@ -1094,13 +1154,15 @@ function create_UIBox_buttons_layout(layout, swipe)
     local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, discard_w, h, localize('b_discard'), 0.6 * K, 'y', 'discard')
     -- Play sits under the thumb: the outer edge on the hand it is held in.
     local right_handed = (G.SETTINGS.play_main_hand or 2) == 2
-    local pw = (inner - 0.2) / 3
+    local switch = sort_switch()
+    local pw = (inner - 0.2 - (switch and 0.85 or 0)) / 3
     local menu = pill('thumb_menu_button', localize('b_options'), 'options', pw, G.C.GREY)
     menu.config.focus_args = {button = 'start', orientation = 'bm'}
     local small_row = {n=G.UIT.R, config={align = "cm"}, nodes={
       menu, hgap(0.1),
       pill(nil, localize('k_rank'), 'sort_hand_value', pw, G.C.ORANGE), hgap(0.1),
       pill(nil, localize('k_suit'), 'sort_hand_suit', pw, G.C.ORANGE),
+      switch and hgap(0.15), switch,
     }}
     local rows = swipe and {portrait_swipe_hint_row(inner, right_handed), small_row} or {
       {n=G.UIT.R, config={align = "cm"}, nodes=right_handed and {discard, hgap(0.1), play} or {play, hgap(0.1), discard}},
@@ -1114,14 +1176,13 @@ function create_UIBox_buttons_layout(layout, swipe)
 
   if layout == 'classic' then
     -- Discard | Sort, with Rank over Suit | Play, one row, one height.
-    local label = localize('b_sort_hand')
     local pills = {pill(nil, localize('k_rank'), 'sort_hand_value', 2.4, G.C.ORANGE), pill(nil, localize('k_suit'), 'sort_hand_suit', 2.4, G.C.ORANGE)}
     if swipe then
-      local label_w = math.min(text_w(label, B), inner - 5.1)
+      local label_w = math.min(text_w(localize('b_sort_hand'), B) + 0.75, inner - 5.1)
       return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
         portrait_swipe_hint_row(inner, G.SETTINGS.play_button_pos == 1),
         {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes={
-          {n=G.UIT.C, config={align = "cm"}, nodes=label_rows(label, label_w, B)},
+          {n=G.UIT.C, config={align = "cm"}, nodes=sort_label(label_w, B)},
           hgap(0.15), pills[1], hgap(0.1), pills[2],
         }},
       }}
@@ -1132,7 +1193,7 @@ function create_UIBox_buttons_layout(layout, swipe)
     local play = action('play_button', 'play_cards_from_highlighted', 'can_play', G.C.BLUE, side_w, h, localize('b_play_hand'), 0.7 * K, 'x', 'play')
     local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, side_w, h, localize('b_discard'), 0.7 * K, 'y', 'discard')
     local sort = {n=G.UIT.C, config={align = "cm", minw = sort_w, maxw = sort_w, minh = h, r = 0.14, colour = G.C.DYN_UI.BOSS_DARK, emboss = 0.05}, nodes={
-      {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(label, sort_w - 0.2, B * 0.85)}}},
+      {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=sort_label(sort_w - 0.2, B * 0.85)}}},
       vgap(0.05 * K),
       {n=G.UIT.R, config={align = "cm"}, nodes={pill(nil, localize('k_rank'), 'sort_hand_value', sort_w - 0.2, G.C.ORANGE, 0.6)}},
       vgap(0.08 * K),
@@ -1145,16 +1206,25 @@ function create_UIBox_buttons_layout(layout, swipe)
   end
 
   -- Focus: Discard | sort toggle | Play, one row, one height.
+  -- All of the middle is the button, unless a mod's switch is in it.
   PORTRAIT_SORT_STATE.label = PORTRAIT_SORT_STATE.next == 'suit' and localize('k_suit') or localize('k_rank')
+  local switch = sort_switch()
+  local function middle(w, h, nodes)
+    return {n=G.UIT.C, config={id = 'focus_sort_button', align = "cm", minw = w, maxw = w, minh = h, padding = 0.06, r = 0.14, hover = not switch, colour = G.C.DYN_UI.BOSS_DARK, button = not switch and 'portrait_sort_toggle' or nil, shadow = true}, nodes=nodes}
+  end
+  local function by(w)
+    local node = {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = switch and B or V, colour = switch and light() or G.C.ORANGE, shadow = true}}
+    return switch and {n=G.UIT.C, config={align = "cm", minw = w, minh = 0.65 * K, r = 0.1, hover = true, colour = G.C.ORANGE, button = 'portrait_sort_toggle', shadow = true}, nodes={node}} or node
+  end
   if swipe then
     return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
       portrait_swipe_hint_row(inner, G.SETTINGS.play_button_pos == 1),
       {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes={
-        {n=G.UIT.C, config={id = 'focus_sort_button', align = "cm", minw = inner, maxw = inner, minh = 0.72 * K, padding = 0.06, r = 0.14, hover = true, colour = G.C.DYN_UI.BOSS_DARK, button = 'portrait_sort_toggle', shadow = true}, nodes={
-          text(localize('b_sort_hand'), B),
+        middle(inner, 0.72 * K, {
+          {n=G.UIT.C, config={align = "cm"}, nodes=sort_label(inner * 0.6, B, switch)},
           hgap(0.2),
-          {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = V, colour = G.C.ORANGE, shadow = true}},
-        }},
+          by(2.6),
+        }),
       }},
     }}
   end
@@ -1164,12 +1234,10 @@ function create_UIBox_buttons_layout(layout, swipe)
   local side_w = (inner - sort_w - 0.2) / 2
   local play = action('play_button', 'play_cards_from_highlighted', 'can_play', G.C.BLUE, side_w, h, localize('b_play_hand'), 0.65 * K, 'x', 'play')
   local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, side_w, h, localize('b_discard'), 0.65 * K, 'y', 'discard')
-  local sort = {n=G.UIT.C, config={id = 'focus_sort_button', align = "cm", minw = sort_w, maxw = sort_w, minh = h, padding = 0.06, r = 0.14, hover = true, colour = G.C.DYN_UI.BOSS_DARK, button = 'portrait_sort_toggle', shadow = true}, nodes={
-    {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(localize('b_sort_hand'), sort_w - 0.2, B)}}},
-    {n=G.UIT.R, config={align = "cm", maxw = sort_w - 0.15}, nodes={
-      {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = V, colour = G.C.ORANGE, shadow = true}}
-    }},
-  }}
+  local sort = middle(sort_w, h, {
+    {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=sort_label(sort_w - 0.2, B, switch)}}},
+    {n=G.UIT.R, config={align = "cm", maxw = sort_w - 0.15}, nodes={by(sort_w - 0.2)}},
+  })
   local row = G.SETTINGS.play_button_pos == 1 and {discard, hgap(0.1), sort, hgap(0.1), play} or {play, hgap(0.1), sort, hgap(0.1), discard}
   return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
     {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes=row},

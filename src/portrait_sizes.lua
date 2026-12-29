@@ -689,6 +689,8 @@ local function put_right(def, widest)
   end
   local c = def.config
   if c and c.button and c.align == 'tm' then c.align = 'cm' end
+  -- A mod's switch can be a third of the game's own (the one of Cartomancer over Rank and Suit).
+  if c and c.button == 'toggle_button' and c.minw < 0.4 then portrait_size_switch(def, 0.4) end
   if not G.F_PORTRAIT then
     share_width(def)
     if c and c.id == 'hand_level' then c.scale = 1.25 * c.scale end
@@ -699,9 +701,161 @@ local function put_right(def, widest)
   if c and c.button then high_enough(def) end
 end
 
+-- ===========================================================================
+-- What mods lay out for a wide screen
+-- ===========================================================================
+
+--Upright there is no room for a page beside a column of its tabs (Cartomancer has its settings
+--so, and its pages of blinds). They go in rows over it, and names written up the side across.
+local function tabs_above(def, room)
+  local column, page = def.nodes and def.nodes[1], def.nodes and def.nodes[2]
+  if not (column and page) or def.nodes[3] or column.n ~= G.UIT.C or page.n ~= G.UIT.C then return end
+  local tabs, widest = {}, 0
+  for k, row in ipairs(column.nodes or {}) do
+    local tab = row.n == G.UIT.R and row.nodes and not row.nodes[2] and row.nodes[1]
+    local button = tab and tab.n == G.UIT.C and tab.nodes and tab.nodes[1]
+    local c = button and button.config
+    local label = button and button.nodes and button.nodes[1] and button.nodes[1].config
+    if not (c and c.button and c.choice and c.minh and label and label.minw) then return end
+    if c.minh > label.minw then
+      local w = c.minh
+      c.minh = label.minw
+      for _, line in ipairs(button.nodes) do
+        line.config.minw, line.config.maxw = w, w - 0.2
+        for _, name in ipairs(line.nodes) do name.config.vert = nil end
+      end
+    end
+    tabs[k], widest = tab, math.max(widest, label.minw)
+  end
+  if not tabs[2] then return end
+  local beside, rows = math.max(2, math.floor(room / (widest + 0.4))), {}
+  for k, tab in ipairs(tabs) do
+    local at = math.ceil(k / beside)
+    -- The mark of the open one is on its left.
+    rows[at] = rows[at] or {n = G.UIT.R, config = {align = 'cm', padding = 0.05}, nodes = {}}
+    table.insert(rows[at].nodes, {n = G.UIT.C, config = {minw = 0.25}, nodes = {}})
+    table.insert(rows[at].nodes, tab)
+  end
+  page.n, page.config.align = G.UIT.R, 'tm'
+  rows[#rows + 1] = page
+  def.nodes = {{n = G.UIT.C, config = {align = 'cm'}, nodes = rows}}
+end
+
+--A page made for a wide screen asks for its width whatever is in it, and all of the menu was made
+--smaller for that. What is in it still gets what it needs.
+local function no_wider(def, room)
+  tabs_above(def, room)
+  local c, sum, flame = def.config, 0, 0
+  -- The darkness behind a menu is five screens wide.
+  if c and c.minw and not c.button and c.minw < 2 * G.ROOM.T.w then c.minw = math.min(c.minw, room) end
+  for _, node in pairs(def.nodes or {}) do
+    no_wider(node, room)
+    if node.n == G.UIT.C and node.config and node.config.minw then sum = sum + node.config.minw end
+    for _, part in pairs(node.nodes or {}) do
+      if part.config and part.config.func == 'flame_handler' then flame = part.config._h end
+    end
+  end
+  -- Its flames were over what is above, now that it is under it and not beside it.
+  if flame > 0 then c.minh, c.align = (c.minh or 0) + flame / 2, 'bm' end
+  if sum <= room then return end
+  for _, node in pairs(def.nodes) do
+    if node.n == G.UIT.C and node.config and node.config.minw then node.config.minw = node.config.minw * room / sum end
+  end
+end
+
+--Buttons a mod hangs over the row of jokers (Hide and Zoom of Cartomancer, over many) were a
+--fifth of a finger. Upright they are as large as the gap between the deck and the consumables, lying
+--down as the strip beside the table. A slider among them gets a row of its own; upright that is
+--under them, between the counts, and it is there for it with no slider too: they stay in one place.
+local SLIDER_ROW = 1
+local function slider_below(def)
+  for _, row in ipairs(def.nodes or {}) do
+    local kept, slider = {}, nil
+    for k = 1, table.maxn(row.nodes or {}) do
+      local node = row.nodes[k]
+      local bar = node and node.nodes and node.nodes[1]
+      if bar and bar.config and bar.config.func == 'slider' then slider = node else kept[#kept + 1] = node or nil end
+    end
+    if slider and kept[1] then
+      row.nodes = kept
+      table.insert(def.nodes, {n = G.UIT.R, config = {align = 'cm'}, nodes = {slider}})
+      return
+    end
+  end
+end
+
+local function seat_controls(box)
+  local x, room, long
+  if G.F_PORTRAIT then
+    local left, right = G.deck, G.consumeables
+    if left.T.x > right.T.x then left, right = right, left end
+    x = left.T.x + left.T.w + 0.1
+    room, long = right.T.x - x, right.T.x + right.T.w - x
+    each_node(right.children.area_uibox and right.children.area_uibox.UIRoot, function(node)
+      if node.UIT == G.UIT.T then long = math.min(long, node.T.x - 0.15 - x) end
+    end)
+  else
+    x = G.consumeables.T.x + G.consumeables.T.w + 0.25
+    room = math.min(3.6, portrait_screen_edges() - x - 0.15)
+    long = room
+  end
+  if room < 2.6 then return end
+  local rows = box.UIRoot.children
+  local from, to = math.huge, 0
+  for _, button in ipairs(rows[1].children) do
+    from, to = math.min(from, button.T.x), math.max(to, button.T.x + button.T.w)
+  end
+  local size = math.min(2, room / (to - from))
+  rows[1].config.align = 'cl'
+  local slider = rows[2] and rows[2].children[1]
+  if slider then
+    local bar, fill = slider.children[1], slider.children[1].children[1].config
+    local w = long / size - 0.2
+    fill.w = fill.w * w / fill.ref_table.w
+    slider.config.minw, bar.config.minw, fill.ref_table.w = w, w, w
+  end
+  apply(box, size, 1, 1, lowest_line('buttons'))
+  local y = G.jokers.T.h + 0.35
+  if G.F_PORTRAIT then y = -box.T.h - (slider and 0 or SLIDER_ROW) end
+  box:set_alignment({type = 'tli', offset = {x = x - G.jokers.T.x, y = y}})
+  settle(box)
+end
+
+--Under them, lying down, is where the card buttons of the app begin.
+function portrait_controls_bottom()
+  local bottom = G.consumeables.T.y + G.consumeables.T.h
+  for _, box in pairs(G.jokers.children) do
+    if box.portrait_controls and not box.REMOVED then bottom = math.max(bottom, box.T.y + box.T.h - 0.3) end
+  end
+  return bottom
+end
+
+--The page a menu opens at is made before the menu.
+local first_page = false
+local tabs_of = create_tabs
+function create_tabs(args)
+  local before = first_page
+  first_page = true
+  local tabs = tabs_of(args)
+  first_page = before
+  return tabs
+end
+
+--The game does without a config in what a mod writes; what is above looks into all of them.
+local function with_configs(def)
+  def.config = def.config or {}
+  for _, node in pairs(def.nodes or {}) do with_configs(node) end
+end
+
 local box_init = UIBox.init
 function UIBox:init(args)
   local c = args.config
+  if args.definition then with_configs(args.definition) end
+  if G.F_PORTRAIT and G.ROOM and (first_page or G.OVERLAY_MENU == true or G.OVERLAY_MENU and c and not c.major) then
+    no_wider(args.definition, (G.ROOM.T.w - 1.5) / portrait_size('menus'))
+  end
+  local on_jokers = (G.F_PORTRAIT or G.F_MOBILE_UI) and c and c.parent and c.parent == G.jokers and not c.major
+  if on_jokers then slider_below(args.definition) end
   if (G.F_PORTRAIT or G.F_MOBILE_UI) and c and c.parent and c.parent.is and Card and c.parent:is(Card) and c.instance_type ~= 'POPUP' then
     let_words_be(args.definition)
   elseif (G.F_PORTRAIT or G.F_MOBILE_UI) and args.definition and G.LANG then
@@ -711,7 +865,10 @@ function UIBox:init(args)
   box_init(self, args)
   if not (c and G.SETTINGS and G.ROOM and G.ROOM.T and self.UIRoot) then return end
   local parent = c.parent
-  if c.instance_type == 'POPUP' then
+  if on_jokers and has_button(self.UIRoot) then
+    self.portrait_controls = true
+    seat_controls(self)
+  elseif c.instance_type == 'POPUP' then
     size_description(self)
   elseif parent and parent.UIBox and parent.UIBox.portrait_sized and parent.UIBox.config and parent.UIBox.config.instance_type == 'POPUP' then
     -- What else a description explains, beside it.
@@ -817,7 +974,8 @@ function portrait_deck_preview(def)
   -- Under them, why the numbers can be other ones.
   for k = 2, 3 do
     local note = panel.nodes[k] and panel.nodes[k].nodes
-    if note then larger(note[2], 1.45) end
+    -- Lying down there is no height for a second line.
+    if note then larger(note[2], G.F_PORTRAIT and 1.45 or 1.2) end
   end
   return def
 end
