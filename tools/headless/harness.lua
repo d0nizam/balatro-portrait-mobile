@@ -799,9 +799,9 @@ function api.text_audit(tag)
     local s = unit_px()
     local screen = {x = -G.ROOM.T.x, y = -G.ROOM.T.y, w = love.graphics.getWidth() / s, h = love.graphics.getHeight() / s}
     local out, nested = {texts = {}, panels = {}}, {}
-    -- The hand's count waits with it, undrawn, in the states CardArea:draw has.
+    -- The hand's count waits with it, undrawn, in the states CardArea:draw has, and Steamodded.
     local undrawn
-    for _, state in ipairs({'SHOP', 'TAROT_PACK', 'SPECTRAL_PACK', 'STANDARD_PACK', 'BUFFOON_PACK', 'PLANET_PACK', 'ROUND_EVAL', 'BLIND_SELECT'}) do
+    for _, state in ipairs({'SHOP', 'TAROT_PACK', 'SPECTRAL_PACK', 'STANDARD_PACK', 'BUFFOON_PACK', 'PLANET_PACK', 'ROUND_EVAL', 'BLIND_SELECT', 'SMODS_BOOSTER_OPENED'}) do
         if G.STATE == G.STATES[state] then undrawn = G.hand and G.hand.children.area_uibox end
     end
     local function usable(box)

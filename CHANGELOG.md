@@ -79,6 +79,8 @@ All notable changes to Balatro Portrait Mobile.
   larger, and with Pokermon the opening has one card in the middle, not two.
 - Settings show only what works: the place of Run Info and Options in Classic, the one of Play
   and Discard where there is one, no mipmaps on a phone.
+- **The Discord status asks for its pictures by their ids**, not by their names, which showed none on a
+  phone.
 - **The Wheel says "1 in 7" again during the round.** With Steamodded the panel read "11 in 7", in
   every layout: the game writes the 1 beside the text and Steamodded into it.
 - **The music comes back with the game.** Android takes the audio stream away from an app in the
