@@ -1,6 +1,6 @@
 --- a/engine/node.lua
 +++ b/engine/node.lua
-@@ -268,12 +268,21 @@
+@@ -268,12 +268,26 @@
      if self.config and self.config.h_popup then
          if not self.children.h_popup then 
              self.config.h_popup_config.instance_type = 'POPUP'
@@ -16,6 +16,11 @@
 +            -- Portrait: tooltips are not dragged (the line above stays vanilla:
 +            -- Steamodded hooks its infotip fix in after it).
 +            if G.F_PORTRAIT then self.children.h_popup.states.drag.can = false end
++            -- Which side of a card has room for it is known only now that it has its size.
++            if G.F_PORTRAIT and self.align_h_popup then
++                self.children.h_popup:set_alignment(self:align_h_popup())
++                self.children.h_popup.alignment.prev_type = nil
++            end
 +            if prepare_portrait_popup_fit then
 +                prepare_portrait_popup_fit(self.children.h_popup)
 +            end

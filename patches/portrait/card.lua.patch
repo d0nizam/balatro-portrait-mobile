@@ -19,7 +19,7 @@
      end
  end
  
-@@ -4277,30 +4285,88 @@
+@@ -4277,30 +4285,57 @@
          local popup_direction = (self.children.buy_button or (self.area and self.area.config.view_deck) or (self.area and self.area.config.type == 'shop')) and 'cl' or 
                                  (self.T.y < G.CARD_H*0.8) and 'bm' or
                                  'tm'
@@ -32,40 +32,9 @@
 +                    -0.05
 +
 +        if G.F_PORTRAIT then
-+            local room_w = G.ROOM and G.ROOM.T and G.ROOM.T.w or 20
-+            local room_h = G.ROOM and G.ROOM.T and G.ROOM.T.h or 20
-+            local card_cx = self.T.x + self.T.w / 2
-+            local card_cy = self.T.y + self.T.h / 2
-+            -- Margin large enough for typical popup half-width (~2 tiles) so the tooltip stays inside the screen
-+            local edge_margin = 2.5
-+
-+            -- The popup sits clear of the card by a fixed gap. A thumb resting on
-+            -- the card covers a good deal around it, and a tooltip printed right
-+            -- against the card edge ends up under the hand that opened it. The gap
-+            -- is a constant rather than something measured off the touch point, so
-+            -- the tooltip holds its place instead of sliding about while you hold
-+            -- (#44). Tune it with PORTRAIT_CONFIG.tooltip_card_gap.
-+            local touch_gap = (PORTRAIT_CONFIG and PORTRAIT_CONFIG.tooltip_card_gap) or 0.9
-+
-+            -- A held card sways a little. Once on a side, the popup stays there until the
-+            -- card is well past the line, or it jumps between the two on the line itself.
-+            local side = self.children.h_popup and self.children.h_popup.alignment.type
-+            if card_cy > room_h * (side == 'tm' and 0.53 or side == 'bm' and 0.57 or 0.55) then
-+                popup_direction = 'tm'
-+                offset_y_tm = (focused_ui and -0.15 or -0.2) - touch_gap
-+            else
-+                popup_direction = 'bm'
-+                offset_y_bm = (focused_ui and 0.15 or 0.2) + touch_gap
-+            end
-+
-+            -- Push popup back into screen when card is near edges (room_w/2 is screen center)
-+            if card_cx < edge_margin then
-+                offset_x = edge_margin - card_cx + 0.2
-+            elseif card_cx > room_w - edge_margin then
-+                offset_x = (room_w - edge_margin) - card_cx - 0.2
-+            else
-+                offset_x = 0
-+            end
++            local tag
++            popup_direction, tag = portrait_description_side(self)
++            offset_x, offset_y_tm = 0, offset_y_tm - tag
 +        end
 +
          return {
@@ -118,7 +87,7 @@
  end
  
  function Card:hover()
-@@ -4382,6 +4448,7 @@
+@@ -4382,6 +4417,7 @@
              self.tilt_var.my = ((0.5 + 0.5*self.ambient_tilt*math.sin(tilt_angle))*self.VT.h+self.VT.y+G.ROOM.T.y)*G.TILESIZE*G.TILESCALE
              self.tilt_var.amt = self.ambient_tilt*(0.5+math.cos(tilt_angle))*tilt_factor
          end
@@ -126,7 +95,7 @@
          --Any particles
          if self.children.particles then self.children.particles:draw() end
  
-@@ -4564,7 +4631,7 @@
+@@ -4564,7 +4600,7 @@
              if k ~= 'focused_ui' and k ~= "front" and k ~= "back" and k ~= "soul_parts" and k ~= "center" and k ~= 'floating_sprite' and k~= "shadow" and k~= "use_button" and k ~= 'buy_button' and k ~= 'buy_and_use_button' and k~= "debuff" and k ~= 'price' and k~= 'particles' and k ~= 'h_popup' then v:draw() end
          end
  
@@ -135,7 +104,7 @@
              if self.children.focused_ui then self.children.focused_ui:draw() end
          end
  
-@@ -4581,19 +4648,36 @@
+@@ -4581,19 +4617,36 @@
  
  function Card:highlight(is_higlighted)
      self.highlighted = is_higlighted
