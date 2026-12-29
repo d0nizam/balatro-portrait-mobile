@@ -11,7 +11,7 @@ local APPLICATION_ID = 1584301502133051394ULL
 -- Its pictures, by their ids in the Developer Portal: that is what a status carries. Their names
 -- are something the Discord app has to look up, and on a phone none of them showed.
 -- One without an id here is not uploaded yet, and the joker stands in for it.
-local PICTURES = {balatro_logo = '1585855456327499797', icon_joker = '1584508456302547004'}
+local PICTURES = {balatro_logo = '1587545836160680126', icon_joker = '1584508456302547004'}
 local FIELD_LIMIT = 128     -- bytes Discord takes in one field
 local INTERVAL = 5          -- seconds between looks at the game
 local REFRESH = 60          -- the same status again, for a Discord opened after the game
