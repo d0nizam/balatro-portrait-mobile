@@ -30,7 +30,6 @@
 
 local L_BASE, V_BASE = 0.44, 0.62
 local L, V = L_BASE, V_BASE
-local EN_K = 1 -- see fit_label_scale
 --The player's sizes (portrait_sizes.lua): T for the panels' text and what
 --holds it, B the label size of the button bar. Widths stay the frame's.
 local T, B = 1, L_BASE
@@ -41,21 +40,20 @@ local DOCK_GAP = 0.95 -- room for a selected card's lift between hand and score 
 --Labels are sized for the English font. A language whose font draws a
 --shorter line (Russian's Noto: a tenth shorter) gets its labels grown to
 --match, never shrunk.
---The sizes themselves are set for the game's pixel font (m6x11, whose line
---is as tall as its point size). Readabletro swaps in TypoQuik, whose letters and
---line are a tenth taller (portrait_readable.lua): labels, values and the score
---line's text (EN_K) are scaled back to the pixel font's line, so the HUD keeps
---the height it was laid out for (on a tablet the taller HUD pushed the joker
---shelf onto the score line).
-PORTRAIT_PIXEL_LINE = 1.0 * 0.83 -- m6x11: height per point x its TEXT_HEIGHT_SCALE
 
 --A short room (a tablet, an opened foldable) has the width for larger text but
 --not the height: there the panels and the bar stop growing earlier. From the height
 --where a layout fits only as it is, to the one where it can grow whole.
+--A language whose words need a second line can need more: what does not fit once it is
+--placed gives up some of that growth (portrait_place_areas).
 local GROWS_FROM, GROWS_WHOLE = {classic = 20, one_thumb = 22.3, focus = 20.8}, 26
+local growth, growth_for = 1, nil
 local function room_for(size, most)
   local h, least = G.ROOM and G.ROOM.T and G.ROOM.T.h or 27, GROWS_FROM[portrait_layout()]
-  return math.min(size, 1 + (most - 1) * math.max(0, math.min(1, (h - least) / (GROWS_WHOLE - least))))
+  local sizes = portrait_sizes()
+  local now = table.concat({portrait_layout(), h, G.SETTINGS.language, sizes.table, sizes.buttons, tostring(G.F_SWIPE_ONLY)}, ' ')
+  if now ~= growth_for then growth_for, growth = now, 1 end
+  return math.min(size, 1 + growth * (most - 1) * math.max(0, math.min(1, (h - least) / (GROWS_WHOLE - least))))
 end
 
 --Play and Discard of each bar, with the row under them in One-Thumb.
@@ -64,27 +62,34 @@ function portrait_button_size()
   return room_for(portrait_size('buttons'), 1.6)
 end
 
+--The panels' size, as far as the layout has height for it.
+function portrait_table_size()
+  return G.F_PORTRAIT and room_for(portrait_size('table'), 1.25) or math.min(portrait_size('table'), 1.25)
+end
+
 local function fit_label_scale()
   local en, font = G.LANGUAGES['en-us'].font, G.LANG and G.LANG.font
   if not (font and font.FONT and en and en.FONT) then return end
   local function line(f) return f.FONT:getHeight() * f.FONTSCALE * f.TEXT_HEIGHT_SCALE end
-  EN_K = 1
-  if en.render_scale and en.render_scale > 0 then
-    local per_point = en.FONT:getHeight() / en.render_scale * en.TEXT_HEIGHT_SCALE
-    -- Only a clearly taller font; the pixel font itself stays at exactly 1.
-    if per_point > PORTRAIT_PIXEL_LINE * 1.05 then EN_K = math.max(0.75, PORTRAIT_PIXEL_LINE / per_point) end
-  end
-  local label = L_BASE * EN_K * math.max(1, math.min(1.2, line(en) / line(font)))
-  T = room_for(portrait_size('table'), 1.25)
-  L, V = label * T, V_BASE * EN_K * T
+  local label = L_BASE * math.max(1, math.min(1.2, line(en) / line(font)))
+  T = portrait_table_size()
+  L, V = label * T, V_BASE * T
   B = label * portrait_button_size()
 end
 
---How much taller than normal the bar is, which the hand moves up by.
+--How far under the hand its bar starts: past the count, "8/8". Swipe Only's row begins with
+--its cue, level with the count.
+local BAR_GAP = 0.3
+function portrait_bar_gap()
+  if G.F_PORTRAIT and G.F_SWIPE_ONLY then return 0.02 end
+  return (G.F_PORTRAIT or G.F_MOBILE_UI) and math.max(BAR_GAP, portrait_count_height()) or BAR_GAP
+end
+
+--How much taller than normal the bar is, with the count over it. The hand moves up by that.
 function portrait_bar_growth()
   local h = BAR_H[portrait_layout()]
-  if G.F_SWIPE_ONLY then h = 0.72 end
-  return h * (portrait_button_size() - 1)
+  if G.F_SWIPE_ONLY then return 0.72 * (portrait_button_size() - 1) end
+  return h * (portrait_button_size() - 1) + portrait_bar_gap() - BAR_GAP
 end
 
 --Where every builder starts: the frame, and the label size for the language.
@@ -134,6 +139,28 @@ local function fit_dynatext(e)
 end
 G.FUNCS.portrait_fit_text = fit_dynatext
 
+--A mod that changes a counter lays the panel out itself, before the counter is fitted (Amulet's
+--ante of 1e9), and the game then made the whole tile smaller, for good.
+local recalculate = UIBox.recalculate
+function UIBox:recalculate()
+  if self == G.HUD and G.F_PORTRAIT then
+    local function fit(node)
+      if node.config.fit_w then fit_dynatext(node) end
+      for _, child in ipairs(node.children) do fit(child) end
+    end
+    fit(self.UIRoot)
+  end
+  local w, h = self.T.w, self.T.h
+  recalculate(self)
+  -- A menu is laid out from its corner. Amulet's, up while it counts, is made larger and then grows
+  -- with its numbers: it was off to the right, and nothing else moves until the count is over.
+  local x, y = (w - self.T.w) / 2, (h - self.T.h) / 2
+  if self == G.OVERLAY_MENU and self.alignment.type == 'cm' and math.abs(x) + math.abs(y) > 0.01 then
+    for _, at in ipairs({self.T, self.VT, self.role.offset}) do at.x, at.y = at.x + x, at.y + y end
+    recalculate(self)
+  end
+end
+
 --The game's own counter funcs size their text on every change; these run
 --them first and fit what they made.
 --With fixed, the text keeps its own size and only the fit shrinks it. The
@@ -162,7 +189,7 @@ G.FUNCS.portrait_chip_UI_set = function(e)
   local before = G.GAME.chips_text
   G.FUNCS.chip_UI_set(e)
   if G.GAME.chips_text ~= before or not e.config.scaled then
-    local scale = math.min(0.8, scale_number(G.GAME.chips, 1.1)) * (e.config.scale_mult or 1) * EN_K
+    local scale = math.min(0.8, scale_number(G.GAME.chips, 1.1)) * (e.config.scale_mult or 1)
     if e.config.fit_w then
       local font = (e.config.lang or G.LANG).font
       local w = font.FONT:getWidth(tostring(G.GAME.chips_text)) * font.squish * font.FONTSCALE / G.TILESIZE
@@ -394,6 +421,44 @@ local function label_rows(str, w, scale, colour)
   return rows
 end
 
+--The box of a switch, w wide, and the mark in it.
+function portrait_size_switch(box, w)
+  local mark = box.nodes[1].config.object
+  box.config.minw, box.config.minh = w, w
+  mark.T.w, mark.T.h = 1.1 * w, 1.1 * w
+end
+
+--The switch a mod may have put in place of "Sort Hand" (Cartomancer's), of a finger's size.
+local function sort_switch()
+  local function button_in(node)
+    if node.config and node.config.button then return node end
+    for _, child in pairs(node.nodes or {}) do
+      local found = button_in(child)
+      if found then return found end
+    end
+  end
+  local switch = button_in(portrait_sort_label(L))
+  if switch then portrait_size_switch(switch, 0.55) end
+  return switch
+end
+
+--"Sort Hand", with that switch beside it.
+local function sort_label(w, scale, switch)
+  local words = localize('b_sort_hand')
+  switch = switch or sort_switch()
+  if not switch then return label_rows(words, w, scale) end
+  return {{n=G.UIT.R, config={align = "cm"}, nodes={
+    {n=G.UIT.C, config={align = "cm"}, nodes=label_rows(words, w - 0.75, scale)}, {n=G.UIT.C, config={minw = 0.1}, nodes={}}, switch,
+  }}}
+end
+
+--With Cartomancer a touch of the round score shows the best hand and the last one.
+local function score_row(config)
+  config.cart_hover_func = Cartomancer and Cartomancer.score_hover
+  config.hover_align, config.hover_offset = 'bm', {x = 0, y = 0.1}
+  return config
+end
+
 local LINE_H = 0.4 -- x T
 
 --Label over value, in the blind colour. A row of tiles shares one height:
@@ -434,9 +499,9 @@ local function money_text(scale, maxw)
   return {n=G.UIT.O, config={id = 'dollar_text_UI', func = 'portrait_fit_text', fit_w = maxw, object = DynaText({string = {{ref_table = G.GAME, ref_value = 'dollars', prefix = localize('$')}}, maxw = maxw, colours = {G.C.MONEY}, font = en_font(), shadow = true, spacing = 2, bump = true, scale = scale})}}
 end
 
-local function ante_nodes()
+local function ante_nodes(w)
   return {
-    count_text(G.GAME.round_resets, 'ante', G.C.IMPORTANT, V, 'ante_UI_count', nil, 0.7),
+    count_text(G.GAME.round_resets, G.GAME.round_resets.ante_disp and 'ante_disp' or 'ante', G.C.IMPORTANT, V, 'ante_UI_count', nil, math.max(0.7, w - 0.3 - text_w('/'..G.GAME.win_ante, L))),
     {n=G.UIT.T, config={text = "/", scale = L, colour = light(), shadow = true}},
     {n=G.UIT.T, config={ref_table = G.GAME, ref_value = 'win_ante', scale = L, colour = light(), shadow = true}},
   }
@@ -447,7 +512,7 @@ local function round_score(w, align)
   local label = localize('k_round')..' '..localize('k_lower_score')
   local label_w = 0
   for _, line in ipairs(portrait_label_lines(label, w * 0.45, L)) do label_w = math.max(label_w, text_w(line, L)) end
-  return {n=G.UIT.R, config={id = 'row_dollars_chips', align = align or "cm", minw = w}, nodes={
+  return {n=G.UIT.R, config=score_row({id = 'row_dollars_chips', align = align or "cm", minw = w}), nodes={
     {n=G.UIT.C, config={align = "cm", padding = 0.04}, nodes=label_rows(label, w * 0.45, L)},
     {n=G.UIT.C, config={align = "cm", minh = 0.75, padding = 0.04}, nodes={
       stake_icon(0.5),
@@ -465,14 +530,14 @@ local function hand_row(meter_w, name_w, stacked, compact, large)
   local ch = G.GAME.current_round.current_hand
   local function meter(side, colour, ref_value, id, area_id, func, flame_id)
     local flame = {n=G.UIT.O, config={func = 'flame_handler', no_role = true, id = flame_id, object = Moveable(0,0,0,0), w = 0, h = 0, _w = 2.5, _h = 2.5}}
-    local value = {n=G.UIT.O, config={id = id, func = func, fit_w = meter_w - 0.25, object = DynaText({string = {{ref_table = ch, ref_value = ref_value}}, colours = {light()}, font = en_font(), shadow = true, float = true, scale = (compact and 0.7 or 0.9) * EN_K * T})}}
+    local value = {n=G.UIT.O, config={id = id, func = func, fit_w = meter_w - 0.25, object = DynaText({string = {{ref_table = ch, ref_value = ref_value}}, colours = {light()}, font = en_font(), shadow = true, float = true, scale = (compact and 0.7 or 0.9) * T})}}
     local pad = {n=G.UIT.B, config={w = 0.1, h = 0.1}}
     return {n=G.UIT.C, config={align = side, minw = meter_w, minh = (compact and 0.6 or 0.8) * T, r = 0.1, colour = colour, id = area_id, emboss = 0.05}, nodes=
       side == "cr" and {flame, value, pad} or {flame, pad, value}}
   end
   -- The level ("lvl.99", "niveau 99") keeps its room beside the name.
   local name_fit = name_w - 0.2 - (large and 0 or text_w(' '..localize('k_lvl')..'99', L))
-  local name_scale = (large and 0.8 or 0.6) * EN_K * T
+  local name_scale = (large and 0.8 or 0.6) * T
   local level = {n=G.UIT.T, config={ref_table = ch, ref_value = 'hand_level', scale = L, colour = light(), id = 'hand_level', shadow = true}}
   local name = {n=G.UIT.C, config={align = "cm", minw = name_w, maxw = name_w, minh = stacked and (compact and 0.42 or large and 0.68 or 0.5) * T or nil}, nodes={
     {n=G.UIT.O, config={id = 'hand_name', func = 'portrait_hand_text_UI_set', fit_w = name_fit, object = DynaText({string = {{ref_table = ch, ref_value = "handname_text"}}, colours = {light()}, shadow = true, float = true, scale = name_scale})}},
@@ -482,7 +547,7 @@ local function hand_row(meter_w, name_w, stacked, compact, large)
   local meters = {
     meter("cr", G.C.UI_CHIPS, 'chip_text', 'hand_chips', 'hand_chip_area', 'portrait_hand_chip_UI_set', 'flame_chips'),
     {n=G.UIT.C, config={align = "cm", padding = 0.05}, nodes={
-      {n=G.UIT.T, config={text = "X", lang = G.LANGUAGES['en-us'], scale = 0.8 * EN_K * T, colour = G.C.UI_MULT, shadow = true}},
+      {n=G.UIT.T, config={text = "X", lang = G.LANGUAGES['en-us'], scale = 0.8 * T, colour = G.C.UI_MULT, shadow = true}},
     }},
     meter("cl", G.C.UI_MULT, 'mult_text', 'hand_mult', 'hand_mult_area', 'portrait_hand_mult_UI_set', 'flame_mult'),
   }
@@ -503,7 +568,7 @@ end
 function create_UIBox_hand_preview()
   local ch = G.GAME.current_round.current_hand
   local _, W = portrait_frame()
-  local number = 0.62 * EN_K * T
+  local number = 0.62 * T
   local function moving(id, value, scale, fit_w, font)
     return {n=G.UIT.O, config={id = id, func = 'portrait_fit_text', fit_w = fit_w, object = DynaText({string = {{ref_table = ch, ref_value = value}}, colours = {light()}, font = font, shadow = true, float = true, scale = scale})}}
   end
@@ -513,7 +578,7 @@ function create_UIBox_hand_preview()
   local name_w = W - 0.6 - text_w(localize('k_lvl')..'99', L) - 2 * 1.7 - text_w(' X ', number)
   return {n=G.UIT.ROOT, config={align = "cm", padding = 0.02, colour = G.C.CLEAR, func = 'hand_preview_visibility', id = 'hand_preview_root'}, nodes={
     {n=G.UIT.R, config={id = 'hand_preview_pill', align = "cm", padding = 0.07, r = 0.12, colour = darken(G.C.BLACK, 0.1), emboss = 0.05, outline = 1.2, outline_colour = adjust_alpha(G.C.WHITE, 0.12)}, nodes={
-      moving('hand_preview_name', 'handname_text', 0.72 * EN_K * T, name_w),
+      moving('hand_preview_name', 'handname_text', 0.72 * T, name_w),
       hgap(0.12),
       {n=G.UIT.T, config={ref_table = ch, ref_value = 'hand_level', scale = L, colour = light(), shadow = true}},
       hgap(0.18),
@@ -522,6 +587,38 @@ function create_UIBox_hand_preview()
       meter('hand_preview_mult', 'mult_text', G.C.UI_MULT),
     }}
   }}
+end
+
+--A text element's words in lines, one under another in its middle.
+function portrait_set_lines(c)
+  if not c.portrait_lines then return end
+  local font = c.lang.font
+  font.FONT:setLineHeight(font.TEXT_HEIGHT_SCALE)
+  c.text_drawable:setf({G.C.WHITE, c.text}, font.FONT:getWidth(c.text), 'center')
+end
+
+--A boss's rule, in the panel's two lines. Where one is too long for its width ("the cards are
+--drawn face down" was a millimetre high), the words go into three lower ones.
+local THREE = 0.92
+local rule, rule_of = {'', '', scale = 1}, nil
+function portrait_blind_rule(room, scale)
+  local lines = G.GAME.blind and G.GAME.blind.loc_debuff_lines or {}
+  local first, second = portrait_flatten_blind_line(lines[1], lines.vars), portrait_flatten_blind_line(lines[2], lines.vars)
+  local of = table.concat({first, second, tostring(room), scale, G.SETTINGS.language}, '|')
+  if of ~= rule_of then
+    rule_of, rule = of, {first, second, scale = 1}
+    if room and THREE * math.max(text_w(first, scale), text_w(second, scale)) > room then
+      -- As even as they go into three.
+      for part = 0.6, 1, 0.05 do
+        local three = portrait_wrap_text(first .. ' ' .. second, THREE * scale, part * room)
+        if #three == 3 then
+          rule = {three[1], three[2] .. '\n' .. three[3], scale = THREE, lines = 2}
+          break
+        end
+      end
+    end
+  end
+  return rule
 end
 
 --Plain-text mirror of the boss debuff lines, as in create_UIBox_HUD_blind.
@@ -628,7 +725,7 @@ local function stats_row(inner)
     tile('hud_hands', labels[1], {count_text(G.GAME.current_round, 'hands_left', G.C.BLUE, V, 'hand_UI_count')}, ws[1], h, nil, lines), hgap(0.08),
     tile('hud_discards', labels[2], {count_text(G.GAME.current_round, 'discards_left', G.C.RED, V, 'discard_UI_count')}, ws[2], h, nil, lines), hgap(0.08),
     tile(nil, nil, {money_text(V, money_w - 0.2)}, money_w, h), hgap(0.08),
-    tile('hud_ante', labels[3], ante_nodes(), ws[3], h, nil, lines), hgap(0.08),
+    tile('hud_ante', labels[3], ante_nodes(ws[3]), ws[3], h, nil, lines), hgap(0.08),
     tile('hud_round', labels[4], {count_text(G.GAME, 'round', G.C.IMPORTANT, V, 'round_UI_count')}, ws[4], h, 'row_round_text', lines),
   }}
 end
@@ -708,7 +805,7 @@ local function create_UIBox_HUD_classic()
         {n=G.UIT.R, config={align = "cm", minw = right_w, minh = SCORE_H * T, r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={round_score(right_w - 0.12)}},
         vgap(0.08),
         {n=G.UIT.R, config={id = 'hand_text_area', align = "cm", minw = right_w, minh = (BLIND_H - SCORE_H) * T - 0.08 + portrait_badge_room(), r = 0.1, colour = darken(G.C.BLACK, 0.1)}, nodes={
-          hand_row((right_w - 0.12 - 0.12 - 0.1 - text_w('X', 0.8 * EN_K * T)) / 2, right_w - 0.12, true, false, true),
+          hand_row((right_w - 0.12 - 0.12 - 0.1 - text_w('X', 0.8 * T)) / 2, right_w - 0.12, true, false, true),
         }},
       }},
     }},
@@ -751,7 +848,7 @@ local function create_UIBox_HUD_thumb()
       hgap(0.1),
       {n=G.UIT.C, config={align = "cm", minw = right_w, minh = BLIND_H * T + portrait_badge_room(), r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={
         {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(localize('k_round')..' '..localize('k_lower_score'), right_w - 0.2, L)}}},
-        {n=G.UIT.R, config={id = 'row_dollars_chips', align = "cm", minh = 0.9}, nodes={
+        {n=G.UIT.R, config=score_row({id = 'row_dollars_chips', align = "cm", minh = 0.9}), nodes={
           stake_icon(0.55),
           hgap(0.08),
           {n=G.UIT.T, config={ref_table = G.GAME, ref_value = 'chips_text', lang = G.LANGUAGES['en-us'], scale = 1.15, colour = light(), id = 'chip_UI_count', func = 'portrait_chip_UI_set', scale_mult = 1.45, fit_w = right_w - 0.9, shadow = true}},
@@ -760,7 +857,7 @@ local function create_UIBox_HUD_thumb()
     }},
     vgap(0.08),
     {n=G.UIT.R, config={align = "cm"}, nodes={
-      tile('hud_ante', localize('k_ante'), ante_nodes(), tw, stats_h, nil, lines), hgap(0.08),
+      tile('hud_ante', localize('k_ante'), ante_nodes(tw), tw, stats_h, nil, lines), hgap(0.08),
       tile('hud_round', localize('k_round'), {count_text(G.GAME, 'round', G.C.IMPORTANT, V, 'round_UI_count')}, tw, stats_h, 'row_round_text', lines), hgap(0.08),
       tile(nil, nil, {money_text(V, money_w - 0.25)}, money_w, stats_h), hgap(0.08),
       {n=G.UIT.C, config={align = "cm"}, nodes={run_info_button(info_w, stats_h)}},
@@ -1057,13 +1154,15 @@ function create_UIBox_buttons_layout(layout, swipe)
     local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, discard_w, h, localize('b_discard'), 0.6 * K, 'y', 'discard')
     -- Play sits under the thumb: the outer edge on the hand it is held in.
     local right_handed = (G.SETTINGS.play_main_hand or 2) == 2
-    local pw = (inner - 0.2) / 3
+    local switch = sort_switch()
+    local pw = (inner - 0.2 - (switch and 0.85 or 0)) / 3
     local menu = pill('thumb_menu_button', localize('b_options'), 'options', pw, G.C.GREY)
     menu.config.focus_args = {button = 'start', orientation = 'bm'}
     local small_row = {n=G.UIT.R, config={align = "cm"}, nodes={
       menu, hgap(0.1),
       pill(nil, localize('k_rank'), 'sort_hand_value', pw, G.C.ORANGE), hgap(0.1),
       pill(nil, localize('k_suit'), 'sort_hand_suit', pw, G.C.ORANGE),
+      switch and hgap(0.15), switch,
     }}
     local rows = swipe and {portrait_swipe_hint_row(inner, right_handed), small_row} or {
       {n=G.UIT.R, config={align = "cm"}, nodes=right_handed and {discard, hgap(0.1), play} or {play, hgap(0.1), discard}},
@@ -1077,14 +1176,13 @@ function create_UIBox_buttons_layout(layout, swipe)
 
   if layout == 'classic' then
     -- Discard | Sort, with Rank over Suit | Play, one row, one height.
-    local label = localize('b_sort_hand')
     local pills = {pill(nil, localize('k_rank'), 'sort_hand_value', 2.4, G.C.ORANGE), pill(nil, localize('k_suit'), 'sort_hand_suit', 2.4, G.C.ORANGE)}
     if swipe then
-      local label_w = math.min(text_w(label, B), inner - 5.1)
+      local label_w = math.min(text_w(localize('b_sort_hand'), B) + 0.75, inner - 5.1)
       return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
         portrait_swipe_hint_row(inner, G.SETTINGS.play_button_pos == 1),
         {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes={
-          {n=G.UIT.C, config={align = "cm"}, nodes=label_rows(label, label_w, B)},
+          {n=G.UIT.C, config={align = "cm"}, nodes=sort_label(label_w, B)},
           hgap(0.15), pills[1], hgap(0.1), pills[2],
         }},
       }}
@@ -1095,7 +1193,7 @@ function create_UIBox_buttons_layout(layout, swipe)
     local play = action('play_button', 'play_cards_from_highlighted', 'can_play', G.C.BLUE, side_w, h, localize('b_play_hand'), 0.7 * K, 'x', 'play')
     local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, side_w, h, localize('b_discard'), 0.7 * K, 'y', 'discard')
     local sort = {n=G.UIT.C, config={align = "cm", minw = sort_w, maxw = sort_w, minh = h, r = 0.14, colour = G.C.DYN_UI.BOSS_DARK, emboss = 0.05}, nodes={
-      {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(label, sort_w - 0.2, B * 0.85)}}},
+      {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=sort_label(sort_w - 0.2, B * 0.85)}}},
       vgap(0.05 * K),
       {n=G.UIT.R, config={align = "cm"}, nodes={pill(nil, localize('k_rank'), 'sort_hand_value', sort_w - 0.2, G.C.ORANGE, 0.6)}},
       vgap(0.08 * K),
@@ -1108,16 +1206,25 @@ function create_UIBox_buttons_layout(layout, swipe)
   end
 
   -- Focus: Discard | sort toggle | Play, one row, one height.
+  -- All of the middle is the button, unless a mod's switch is in it.
   PORTRAIT_SORT_STATE.label = PORTRAIT_SORT_STATE.next == 'suit' and localize('k_suit') or localize('k_rank')
+  local switch = sort_switch()
+  local function middle(w, h, nodes)
+    return {n=G.UIT.C, config={id = 'focus_sort_button', align = "cm", minw = w, maxw = w, minh = h, padding = 0.06, r = 0.14, hover = not switch, colour = G.C.DYN_UI.BOSS_DARK, button = not switch and 'portrait_sort_toggle' or nil, shadow = true}, nodes=nodes}
+  end
+  local function by(w)
+    local node = {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = switch and B or V, colour = switch and light() or G.C.ORANGE, shadow = true}}
+    return switch and {n=G.UIT.C, config={align = "cm", minw = w, minh = 0.65 * K, r = 0.1, hover = true, colour = G.C.ORANGE, button = 'portrait_sort_toggle', shadow = true}, nodes={node}} or node
+  end
   if swipe then
     return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
       portrait_swipe_hint_row(inner, G.SETTINGS.play_button_pos == 1),
       {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes={
-        {n=G.UIT.C, config={id = 'focus_sort_button', align = "cm", minw = inner, maxw = inner, minh = 0.72 * K, padding = 0.06, r = 0.14, hover = true, colour = G.C.DYN_UI.BOSS_DARK, button = 'portrait_sort_toggle', shadow = true}, nodes={
-          text(localize('b_sort_hand'), B),
+        middle(inner, 0.72 * K, {
+          {n=G.UIT.C, config={align = "cm"}, nodes=sort_label(inner * 0.6, B, switch)},
           hgap(0.2),
-          {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = V, colour = G.C.ORANGE, shadow = true}},
-        }},
+          by(2.6),
+        }),
       }},
     }}
   end
@@ -1127,12 +1234,10 @@ function create_UIBox_buttons_layout(layout, swipe)
   local side_w = (inner - sort_w - 0.2) / 2
   local play = action('play_button', 'play_cards_from_highlighted', 'can_play', G.C.BLUE, side_w, h, localize('b_play_hand'), 0.65 * K, 'x', 'play')
   local discard = action('discard_button', 'discard_cards_from_highlighted', 'can_discard', G.C.RED, side_w, h, localize('b_discard'), 0.65 * K, 'y', 'discard')
-  local sort = {n=G.UIT.C, config={id = 'focus_sort_button', align = "cm", minw = sort_w, maxw = sort_w, minh = h, padding = 0.06, r = 0.14, hover = true, colour = G.C.DYN_UI.BOSS_DARK, button = 'portrait_sort_toggle', shadow = true}, nodes={
-    {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=label_rows(localize('b_sort_hand'), sort_w - 0.2, B)}}},
-    {n=G.UIT.R, config={align = "cm", maxw = sort_w - 0.15}, nodes={
-      {n=G.UIT.T, config={ref_table = PORTRAIT_SORT_STATE, ref_value = 'label', scale = V, colour = G.C.ORANGE, shadow = true}}
-    }},
-  }}
+  local sort = middle(sort_w, h, {
+    {n=G.UIT.R, config={align = "cm"}, nodes={{n=G.UIT.C, config={align = "cm"}, nodes=sort_label(sort_w - 0.2, B, switch)}}},
+    {n=G.UIT.R, config={align = "cm", maxw = sort_w - 0.15}, nodes={by(sort_w - 0.2)}},
+  })
   local row = G.SETTINGS.play_button_pos == 1 and {discard, hgap(0.1), sort, hgap(0.1), play} or {play, hgap(0.1), sort, hgap(0.1), discard}
   return {n=G.UIT.ROOT, config={align = "cm", padding = 0, colour = G.C.CLEAR}, nodes={
     {n=G.UIT.R, config={align = "cm", minw = W, padding = 0.05}, nodes=row},
@@ -1142,8 +1247,6 @@ end
 -- ===========================================================================
 -- Placing the card areas
 -- ===========================================================================
-
-local AREA_LABEL_H = 0.4 -- the "0/5" counters under the shelves
 
 --Moveable:align_to_major works out a box's offset from its major once, when
 --the alignment changes, not when the major is resized. After the areas
@@ -1184,6 +1287,11 @@ function portrait_set_hand_height()
   end
 end
 
+--While cards are chosen the hand stands higher, by as much as is free over it. On a short screen
+--it goes down further while they are scored, into the place of the buttons, which are away then:
+--the played cards had no room between it and the jokers.
+local RISES, rises, sinks = 3, 3, 0
+
 --Card areas in the frame: consumables and deck on one shelf, jokers on the
 --next, the stage for played cards, then the hand with what hangs off it. The
 --spare height is shared evenly between the gaps.
@@ -1208,13 +1316,30 @@ function portrait_place_areas()
   end
   local stage_bottom = G.hand.T.y - above_hand - 0.15
   local hud_bottom = (G.HUD and not G.HUD.REMOVED and G.HUD.T) and (G.HUD.T.y + G.HUD.T.h) or 4
-  local shelf_h = G.consumeables.T.h + AREA_LABEL_H
-  local jokers_h = G.jokers.T.h + AREA_LABEL_H
+  local count_h = math.max(0.4, portrait_count_height())
+  local shelf_h = G.consumeables.T.h + count_h
+  local jokers_h = G.jokers.T.h + count_h
   -- Even gaps, up to a point: past it the shelves stay with the HUD and the
   -- stage takes the middle of what is left, so the screen reads as two
   -- groups (what you have, what you play) rather than loose rows.
   local spare = stage_bottom - hud_bottom - shelf_h - jokers_h - G.play.T.h
-  local gap = math.max(0.1, math.min(0.75, spare / 4))
+  sinks = G.F_SWIPE_ONLY and 0 or math.max(0, math.min(0.4 - spare, get_hand_base_offset() - count_h - 0.3))
+  stage_bottom, spare = stage_bottom + sinks, spare + sinks
+  -- Over a hand that is up are One-Thumb's score line or Classic's strip; under it, its bar.
+  local up = portrait_layout() == 'classic' and 1.9 or above_hand
+  local over_hand = G.hand.T.y + pc.bottom_margin - up - hud_bottom - shelf_h - jokers_h - 0.2
+  local K = portrait_button_size()
+  local bar = portrait_bar_gap() + (G.F_SWIPE_ONLY and 0.46 + 0.72 * K or BAR_H[portrait_layout()] * K) + 0.1
+  if G.SETTINGS.portrait_picker then bar = bar + 1.4 end
+  local least = math.max(0.4, room_h - get_hand_base_offset() + bar + 0.15 - portrait_screen_bottom())
+  rises = math.max(math.min(least, RISES), math.min(over_hand, RISES))
+  if math.min(spare, over_hand - rises) < -0.02 and growth > 0 and G.STAGE == G.STAGES.RUN and G.HUD_blind and G.buttons and G.GAME.blind then
+    growth = math.max(0, growth - 0.25)
+    portrait_rebuild_HUD()
+    rebuild_buttons_uibox()
+    return portrait_place_areas()
+  end
+  local gap = math.max(0.1, math.min(0.75, spare / 4, 0.1 + (over_hand - rises) / 2))
   local stage_gap = math.max(gap, (spare - 2 * gap) / 2)
 
   local y = hud_bottom + gap
@@ -1344,29 +1469,28 @@ function portrait_screen_bottom()
   return love.graphics.getHeight() / (G.TILESCALE * G.TILESIZE) - G.ROOM.T.y
 end
 
---The shop's place under the hand: its top kept under the joker shelf. On a
---short room (a tablet in Focus) that left its packs off the bottom of the
---screen, so there the gap under the shelf gives up to 0.3 first.
+--The shop's place under the hand: at the bottom, its top under the joker shelf.
 function portrait_shop_offset()
-  local floor_y = portrait_shelf_floor()
-  local y = math.max(-5.3 + portrait_panel_drop(), floor_y and (floor_y - G.hand.T.y) or -99)
-  if G.shop and G.shop.T and G.ROOM and floor_y then
-    local fits = portrait_screen_bottom() - 0.05 - G.shop.T.h - G.hand.T.y
-    y = math.min(y, math.max(fits, floor_y - 0.3 - G.hand.T.y))
+  if not G.F_PORTRAIT then return -5.3 end -- the game's own
+  local floor_y = portrait_shelf_floor() - G.hand.T.y
+  local y = math.max(-5.3 + portrait_panel_drop(), floor_y)
+  if G.shop and G.shop.T then
+    y = math.min(y, math.max(portrait_screen_bottom() - 0.05 - G.shop.T.h - G.hand.T.y, floor_y))
   end
   return y
 end
 
 --Blind select's place: its top a little under the joker shelf, so Select stays
---tappable, and, like the shop, its bottom on the screen (Japanese text, taller,
---took it 12 px past a tablet's edge). It is bottom-aligned in the hand.
+--tappable, where its last line is still on the screen. It is bottom-aligned in the
+--hand, and its columns run on under the screen.
 function portrait_blind_select_offset()
-  if not G.F_PORTRAIT then return 0.8 - (G.hand.T.y - G.jokers.T.y) + G.blind_select.T.h end -- the game's own
-  local box = G.blind_select
-  local hand_bottom = G.hand.T.y + G.hand.T.h
-  local under_shelf = portrait_shelf_floor() - hand_bottom + box.T.h
-  local fits = portrait_screen_bottom() - hand_bottom
-  return math.min(under_shelf + 0.3, math.max(fits, under_shelf - 0.25))
+  if not G.F_PORTRAIT then
+    -- The game's own; on a phone the count under the jokers is larger.
+    return 0.8 - (G.hand.T.y - G.jokers.T.y) + G.blind_select.T.h + (G.F_MOBILE_UI and math.max(0, portrait_count_height() - 0.3) or 0)
+  end
+  local box, floor_y = G.blind_select, portrait_shelf_floor()
+  local top = math.min(floor_y + 0.3, math.max(floor_y, portrait_screen_bottom() - 0.1 - portrait_panel_height(box)))
+  return top + box.T.h - G.hand.T.y - G.hand.T.h
 end
 
 --How tall a blind's column may be. Its background runs down off the bottom of the
@@ -1395,8 +1519,8 @@ end
 --Where the hand comes to rest in the current state.
 function portrait_hand_rest_y()
   local room_h = (G.ROOM and G.ROOM.T and G.ROOM.T.h) or G.TILE_H or 10
-  local slide_offset = 3*((not G.deck_preview and (G.STATE == G.STATES.SELECTING_HAND or G.STATE == G.STATES.DRAW_TO_HAND)) and 1 or 0)
-  return room_h - G.hand.T.h - get_hand_base_offset() - slide_offset
+  local slide_offset = rises*((not G.deck_preview and (G.STATE == G.STATES.SELECTING_HAND or G.STATE == G.STATES.DRAW_TO_HAND)) and 1 or 0)
+  return room_h - G.hand.T.h - get_hand_base_offset() - slide_offset + (G.STATE == G.STATES.HAND_PLAYED and sinks or 0)
 end
 
 --After a style switch the hand has moved; put an open shop or blind select
@@ -1535,6 +1659,18 @@ end
 --character back by that much. Worked out from the step's own place every frame, so
 --a longer bubble or the next step starts afresh.
 local TUTORIAL_MARGIN = 0.3
+--Lying down Skip is at the end of a row as wide as the table, where it lay under the last of the
+--blinds: on a phone it goes on into the empty strip beside the table.
+function portrait_tutorial_width()
+  local past = G.F_PORTRAIT and 0 or portrait_screen_edges() - 0.3 - G.ROOM.T.w
+  return G.ROOM.T.w + (G.F_MOBILE_UI and 2 * math.max(0, past) or 0)
+end
+function portrait_tutorial_skip(size)
+  local label, scale = localize('b_skip') .. ' >', 0.5 * size
+  return UIBox_button{label = {label}, button = 'skip_tutorial_section', scale = scale, minh = 0.9 * size, colour = G.C.GREY, shadow = true,
+    minw = portrait_text_width(label, scale) * portrait_small_letters() + 0.6}
+end
+
 local function keep_tutorial_on_screen(ot)
   local J = ot.Jimbo
   local a, major = J and J.alignment, J and J.role and J.role.major
@@ -1548,7 +1684,7 @@ local function keep_tutorial_on_screen(ot)
 
   -- The whole of it, measured from the character.
   local x1, y1, x2, y2 = 0, 0, J.T.w, J.T.h
-  for _, box in pairs({J.children.speech_bubble or false, J.children.button or false, ot.content or false}) do
+  for _, box in pairs({J.children.speech_bubble or false, J.children.button or false, J.children.skip or false, ot.content or false}) do
     local x, y, at = 0, 0, box
     while at and at ~= J and at.role do
       x, y, at = x + at.role.offset.x, y + at.role.offset.y, at.role.major
@@ -1585,8 +1721,8 @@ function Game:update(dt)
       ot.UIRoot.config.minw = math.max(ot.T.w, G.ROOM.T.w + 4)
       ot:recalculate()
     end
-    -- The game's own holds Skip in a row as wide as the room: flush with the edge
-    -- of the screen, where the CRT curve took its end.
+    -- A mod's Skip in a row as wide as the room is flush with the edge of the screen,
+    -- where the CRT curve took its end.
     local row = ot.UIRoot.children[1]
     if row and row.config.minw == G.ROOM.T.w then
       row.config.minw = G.ROOM.T.w - 2*TUTORIAL_MARGIN
@@ -1785,9 +1921,17 @@ local function count_read(bytes)
 end
 
 local function read_when_shown(inject, atlas)
-  local newImageData, newImage = image.newImageData, graphics.newImage
-  local picture
+  local newFileData, newImageData, newImage = NFS.newFileData, image.newImageData, graphics.newImage
+  local own, picture
+  -- Only the atlas's own file waits: another mod may read or make a picture meanwhile. A file
+  -- from a zipped mod has another name than the path it is asked for by.
+  NFS.newFileData = function(path, ...)
+    local file, err = newFileData(path, ...)
+    if path == atlas.full_path then own = file end
+    return file, err
+  end
   image.newImageData = function(file, ...)
+    if file ~= own then return newImageData(file, ...) end
     local w, h = png_size(file)
     local bytes = w and w * h * 4 or 0
     if bytes <= SMALL or (at_start + bytes <= READ_AT_START and not too_wide(w, h)) then
@@ -1804,7 +1948,7 @@ local function read_when_shown(inject, atlas)
     return picture
   end
   local ok, err = pcall(inject, atlas)
-  image.newImageData, graphics.newImage = newImageData, newImage
+  NFS.newFileData, image.newImageData, graphics.newImage = newFileData, newImageData, newImage
   if not ok then error(err, 0) end
   atlas.portrait_picture = picture
   if not picture then return end

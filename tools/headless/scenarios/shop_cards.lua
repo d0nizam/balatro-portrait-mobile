@@ -1,5 +1,6 @@
 -- The shop saved and continued: what is for sale is drawn larger than on its shelf, and must
--- come back so, and become a card like the others when it is bought.
+-- come back so, and become a card like the others when it is bought. Its button hangs under it
+-- whenever it was made, also while the shop was still below the screen.
 wait_title()
 unlock_all()
 G.SETTINGS.portrait_layout = tonumber(os.getenv('BPM_HL_LAYOUT') or 2)
@@ -46,9 +47,23 @@ local function sizes()
     end
     return table.concat(o, ' ')
 end
+local function buttons_under(when)
+    for _, area in ipairs({ G.shop_jokers, G.shop_vouchers, G.shop_booster }) do
+        for _, card in ipairs(area.cards) do
+            tap_node(card)
+            wait(1)
+            local button = card.children.buy_button.VT
+            local gap = button.y - card.VT.y - card.VT.h
+            check(card.highlighted and gap > -1.2 and gap < 0.1, when .. ', the button is under its card: ' .. gap)
+            tap_node(card)
+            wait(0.5)
+        end
+    end
+end
 local before = sizes()
 log('BEFORE', before)
 screen_check('shop')
+buttons_under('at first')
 save_run()
 wait(2)
 G.FUNCS.go_to_menu()
@@ -71,6 +86,7 @@ for n in after:gmatch('%d+%.%d+') do
     same = same and was[k] and math.abs(was[k] - tonumber(n)) < 0.03
 end
 check(same and k == #was, 'the shop comes back with cards of the same size')
+buttons_under('continued')
 tap_node(G.shop_jokers.cards[1])
 wait(1.5)
 tap_ui({ button = 'buy_from_shop' })
@@ -107,6 +123,7 @@ wait_until(function()
 end, 30, 'pack')
 wait(4)
 screen_check('pack')
+portrait_sizes_changed()
 wait_until(function()
     return find({ button = 'skip_booster' })
 end, 10, 'skip')
@@ -114,4 +131,5 @@ tap_ui({ button = 'skip_booster' })
 shop()
 log('BACK  ', sizes())
 screen_check('shop_back')
+buttons_under('back from a pack')
 done()

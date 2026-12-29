@@ -1,7 +1,8 @@
--- Swipe Only mode (Options > Settings > Game) in each layout style: no Play or
+-- Playing and discarding by swiping alone (Options > Settings > Game) in each layout style: no Play or
 -- Discard button, what each bar keeps still on screen and working, a hand
 -- discarded and played by swipe, then Cash Out, the shop and blind select in
--- the hand's lower place. Finally the mode is switched off and on live.
+-- the hand's lower place. Then the mode is switched off and on live, and with the
+-- buttons alone a swipe over the hand does nothing.
 
 local SEED = os.getenv('BPM_HL_SEED') or 'BPMTEST1'
 
@@ -16,8 +17,7 @@ local function card_center(card)
 end
 
 local function set_swipe(on)
-    G.SETTINGS.swipe_only_mode = on
-    on_swipe_only_setting_changed(on)
+    G.FUNCS.change_portrait_hand_actions({ to_key = on and 3 or 1 })
 end
 
 local function bar_check(name)
@@ -189,6 +189,22 @@ for i, name in ipairs(PORTRAIT_LAYOUT_NAMES) do
         set_swipe(true)
         wait(1)
         bar_check(name .. ' mode on again')
+
+        G.FUNCS.change_portrait_hand_actions({to_key = 2})
+        wait(1)
+        local hands_left, left = G.GAME.current_round.hands_left, G.GAME.current_round.discards_left
+        for _, way in ipairs({160, -170}) do
+            pick({G.hand.cards[1], G.hand.cards[2]})
+            x, y = card_center(G.hand.highlighted[1])
+            swipe(x, y, x, y + way, 0.15)
+            wait(1.5)
+        end
+        check(G.STATE == G.STATES.SELECTING_HAND and G.GAME.current_round.hands_left == hands_left and G.GAME.current_round.discards_left == left, name .. ': with the buttons alone a swipe neither plays nor discards')
+        check(find({id = 'play_button'}) and find({id = 'discard_button'}), name .. ': and the buttons are there')
         set_swipe(false)
+        pick({G.hand.cards[1], G.hand.cards[2]})
+        x, y = card_center(G.hand.highlighted[1])
+        swipe(x, y, x, y + 160, 0.15)
+        wait_until(function() return G.GAME.current_round.discards_left < left end, 10, 'a swipe discards again')
     end)
 end

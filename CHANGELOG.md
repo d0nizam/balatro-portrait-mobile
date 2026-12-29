@@ -21,19 +21,25 @@ All notable changes to Balatro Portrait Mobile.
 - **Buy, use and sell by dragging** a card to a strip, beside the buttons or instead of them:
   Settings → Game → Buy, Use and Sell. The strips are read off the buttons a card has, so those of
   mods have one too.
+- **Play and discard by swiping, with the buttons, or either**: Settings → Game → Play and Discard,
+  in place of the Swipe Only switch, which has to be chosen again. Swiping was always on beside the
+  buttons, and a swipe over chosen cards threw them away.
 - **Card Buttons** (Accessibility, off at first): a card to the left, a card to the right, choose it
   or put it back, and move it, when the arrows carry it along. Upright they are at the bottom of the
   screen, under the thumb, and in landscape in the empty strip to the right of the table. An arrow
   held goes on by itself. With a large hand a card shows only a strip of its edge, too narrow for a
-  finger; the one the buttons are on is whole, over the others, in a frame. With many jokers or
+  finger; the one the buttons are on is whole, over the others, in a frame, and only a chosen one
+  stands out of the row. With many jokers or
   consumables a tap somewhere on the row brings them for it, in the shop too.
 - **Steamodded's New Run is made for a finger.** Its stakes were chips a fingertip wide, eight in a
   row across a box for thirty-two: now they are as large as their number allows. Its buttons are as
   wide as their words, and the two lines of a name or a button have one size.
 - **Readabletro is a switch in the game** (Accessibility). The launchers' option says how the game
   starts. On, it brings its smooth jokers, cards, packs, blinds, tags and chips along with its font;
-  off, all of them are the game's own again. The pictures of mods stay over both. Its font now has the size of the game's own: it left a third more room over the letters,
-  and everything was shrunk to make up for it. The CRT effect's option works the same way with
+  off, all of them are the game's own again. The pictures of mods stay over both. Its font now has
+  the size of the game's own: it left a third more room over the letters, and everything was shrunk
+  to make up for it. It has no Cyrillic, so in Bulgarian the switch changed only the pictures: now
+  the text turns to Sofia Sans Condensed. The CRT effect's option works the same way with
   the slider in Graphics, and now also with Steamodded.
 - **The shop is as large as the screen allows**, its sign too, and in Focus it has the words
   beside it. So are the blinds, the cards in a pack and the round's end.
@@ -67,12 +73,25 @@ All notable changes to Balatro Portrait Mobile.
   room beside it.
 - All of the app's own settings have Bulgarian names, which the Bulgarian mod carried until now. A long
   word is cut where a syllable begins.
+- **Cartomancer plays as well as on a computer.** Upright its settings and its pages of blinds have
+  their tabs over the page, two in a row, where a column of them left half of it empty. Hide and
+  Zoom over many jokers were too small for a finger: they are up to twice as large, clear of the deck and the
+  counts, with the slider under them, and lying down beside the table. Its switch for sorting and
+  the best and last hand under the round's score are now in all three layouts, and in the deck the
+  cards take the width of the page, so that the count of each stack can be read.
+- **Amulet's "Calculating" page is in the middle**, with its numbers whole; it was off to the
+  right. A huge ante no longer shrinks its tile and the word in it.
+- What a mod lays out wider than the screen no longer makes its whole menu smaller, and a mod's
+  switch is never smaller than the game's own. The changes are for any mod; nothing of these two is
+  in the app.
 - The vibration is set in landscape too.
 - Long names of card designs fit their button in Customize Deck, long lines of mods' pages go on
   in a second one, the rows of Game Over are even and Jimbo's bubble is beside him, tags are
   larger, and with Pokermon the opening has one card in the middle, not two.
 - Settings show only what works: the place of Run Info and Options in Classic, the one of Play
   and Discard where there is one, no mipmaps on a phone.
+- **The Discord status asks for its pictures by their ids**, not by their names, which showed none on a
+  phone.
 - **The Wheel says "1 in 7" again during the round.** With Steamodded the panel read "11 in 7", in
   every layout: the game writes the 1 beside the text and Steamodded into it.
 - **The music comes back with the game.** Android takes the audio stream away from an app in the
@@ -87,6 +106,22 @@ All notable changes to Balatro Portrait Mobile.
 - A consumable bought in the shop no longer keeps "Buy and Use" over its Sell and Use.
 - The shop's sign is made again when the layout is changed in the shop. Focus's wide one stayed
   in the narrower place of the other two, and in Bulgarian it ran off the screen.
+- Packs lie inside their box in the shop and the prices inside its frame.
+- Buy, Open and Redeem hang under their card whatever was changed while the shop was away. A size or
+  Readabletro set with a pack open left them half a screen above it.
+- "8/8", "0/5" and the other counts have a row of their own at every size: with large ones the buttons
+  under the hand and the blinds lay over them.
+- **The window with what is left in the deck**, while a finger is on it, is as wide as the screen, its
+  numbers half as large again, and goes when the finger is lifted. It waits until the finger is held:
+  a tap, which opens the whole deck, showed it too.
+- **Skip in the tutorial is as large as the other buttons**, beside Jimbo and away from Next. It was a
+  small one over Run Info. In landscape it is in the empty strip on the right.
+- A boss's rule is broken into lines as a whole, not each of its lines on its own, which left single
+  words between them, and in the score panel both of its lines have their share.
+- On a tablet One-Thumb's score line no longer lies over the jokers in languages with long words: the
+  hand rises only as far as there is room.
+- Only an atlas's own file waits to be read until a card shows it. Any large picture another mod
+  read in that moment was put off too, and the mod got a stand-in for it.
 - **The app has a package name of its own**, `com.d0nizam.balatro`, no longer the one of the project
   this is a fork of. To Android that is another app: it installs beside the one you have, and with
   access to all files finds the saves and mods in `Documents/Balatro` by itself.

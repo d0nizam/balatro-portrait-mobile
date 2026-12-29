@@ -79,10 +79,9 @@
 +  -- Refresh the plain-text mirror this node reads from. Vanilla keeps strings in
 +  -- loc_debuff_lines, Steamodded keeps parsed tables; flattening here means the
 +  -- node always has text instead of printing "table: 0x..." (#42).
-+  local line_text = ''
-+  if G.GAME.blind and G.GAME.blind.loc_debuff_lines then
-+    line_text = portrait_flatten_blind_line(G.GAME.blind.loc_debuff_lines[e.config.ref_value], G.GAME.blind.loc_debuff_lines.vars)
-+  end
++  local rule = portrait_blind_rule(e.parent.config.maxw, e.config.full_scale or 0.36)
++  local line_text = rule[e.config.ref_value]
++  e.config.portrait_lines = e.config.ref_value == 2 and rule.lines or nil
 +  if e.config.ref_table and e.config.ref_table[e.config.ref_value] ~= line_text then
 +    e.config.ref_table[e.config.ref_value] = line_text
 +  end
@@ -92,9 +91,10 @@
 -      e.parent.config.minh = 0.35
 -      e.config.scale = 0.36
 -      if G.GAME.blind.loc_debuff_lines[e.config.ref_value] == '' then e.config.scale = 0.0; e.parent.config.minh = 0.001 end
-+    if e.parent.config.minh == 0 or e.config.prev_loc ~= G.GAME.blind.loc_debuff_text then
-+      e.config.scale = e.config.full_scale or 0.36
-+      e.parent.config.minh = e.config.scale
++    if e.parent.config.minh == 0 or e.config.prev_loc ~= G.GAME.blind.loc_debuff_text or e.config.prev_rule ~= rule then
++      e.config.prev_rule = rule
++      e.config.scale = (e.config.full_scale or 0.36)*rule.scale
++      e.parent.config.minh = rule.lines and 0.01 or e.config.scale -- three lines are close together
 +      if line_text == '' then e.config.scale = 0.0; e.parent.config.minh = 0.001 end
        e.config.prev_loc = G.GAME.blind.loc_debuff_text
        e.UIBox:recalculate(true)

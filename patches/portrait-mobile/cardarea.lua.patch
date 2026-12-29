@@ -42,7 +42,7 @@
      for k, card in ipairs(self.cards) do
          card.rank = k
          card.states.collide.can = true
-@@ -221,29 +227,67 @@
+@@ -221,29 +227,66 @@
              card.states.drag.can = false 
              card.states.collide.can = false 
          elseif self.config.type == 'play' or self.config.type == 'shop' or self.config.type == 'consumeable' then 
@@ -92,8 +92,7 @@
 +    -- hand visibly moves together before the flick plays/discards it.
 +    -- Horizontal drags are ignored, so drag-to-reorder is unaffected.
 +    if self == G.hand and G.F_PORTRAIT and G.STATE == G.STATES.SELECTING_HAND
-+        and PORTRAIT_CONFIG.gestures
-+        and (PORTRAIT_CONFIG.gestures.enabled or G.F_SWIPE_ONLY)
++        and portrait_swipes_hand()
 +        and (PORTRAIT_CONFIG.gestures.group_follow ~= false) then
 +        local drag = G.CONTROLLER.dragging.target
 +        local gs = G.CONTROLLER.gesture_start
@@ -118,7 +117,7 @@
  end
  
  function CardArea:update(dt)
-@@ -285,12 +329,24 @@
+@@ -285,12 +328,24 @@
          (self.config.type == 'deck' and self ~= G.deck) or
          (self.config.type == 'shop' and self ~= G.shop_vouchers) then
      else
@@ -147,7 +146,7 @@
                      {n=G.UIT.B, config={w = 0.1,h=0.1}}
                  }} or nil
  
-@@ -315,10 +371,42 @@
+@@ -315,10 +370,42 @@
                          }},
                      config = { align = 'cm', offset = {x=0,y=0}, major = self, parent = self}
                  }
@@ -190,7 +189,7 @@
      self:draw_boundingrect()
      add_to_drawhash(self)
  
-@@ -342,7 +430,7 @@
+@@ -342,7 +429,7 @@
                      end
                  end
              end
@@ -199,12 +198,21 @@
                  if self.cards[i] ~= G.CONTROLLER.focused.target then
                      if self.cards[i].highlighted then
                          if G.CONTROLLER.dragging.target ~= self.cards[i] then self.cards[i]:draw(v) end
-@@ -408,13 +496,22 @@
+@@ -400,7 +487,7 @@
+                                 {n=G.UIT.T, config={text = localize('k_view'), scale = 0.48, colour = G.C.WHITE, shadow = true}}
+                             }},
+                             {n=G.UIT.R, config={align = "cm", maxw = 2}, nodes={
+-                                {n=G.UIT.T, config={text = localize('k_deck'), scale = 0.38, colour = G.C.WHITE, shadow = true}}
++                                {n=G.UIT.T, config={text = localize('k_deck'), scale = G.F_MOBILE_UI and 0.48 or 0.38, colour = G.C.WHITE, shadow = true}}
+                             }},
+                         }},
+                     }},
+@@ -408,13 +495,22 @@
              }
              self.children.view_deck.states.collide.can = false
          end
 -    if G.deck_preview or (not self.under_overlay and self.states.collide.is) or (G.buttons and (not G.buttons.under_overlay and G.buttons.states.collide.is) and G.CONTROLLER.HID.controller) then self.children.view_deck:draw() end
-+    if G.deck_preview or self.states.collide.is or (G.buttons and G.buttons.states.collide.is and G.CONTROLLER.HID.controller) then self.children.view_deck:draw() end
++    if G.deck_preview or self.states.collide.is and not portrait_finger_up() or (G.buttons and G.buttons.states.collide.is and G.CONTROLLER.HID.controller) then self.children.view_deck:draw() end
      if self.children.peek_deck then self.children.peek_deck:draw() end
      end
  end
@@ -223,7 +231,7 @@
      if self.config.type == 'deck' then
              local deck_height = (self.config.deck_height or 0.15)/52
              for k, card in ipairs(self.cards) do
-@@ -425,6 +522,13 @@
+@@ -425,6 +521,13 @@
                      card.T.y = self.T.y + 0.5*(self.T.h - card.T.h) + self.shadow_parrallax.y*deck_height*(#self.cards/(self == G.deck and 1 or 2) - k)
                      card.T.r = 0 + 0.3*self.shuffle_amt*(1 + k*0.05)*(k%2 == 1 and 1 or -0)
                      card.T.x = card.T.x + card.shadow_parrallax.x/30
@@ -237,7 +245,7 @@
                  end
              end
      end
-@@ -439,15 +543,31 @@
+@@ -439,15 +542,31 @@
              end
          end
      end
@@ -271,7 +279,7 @@
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
          end
-@@ -459,11 +579,12 @@
+@@ -459,11 +578,12 @@
              if not card.states.drag.is then 
                  card.T.r = 0.2*(-#self.cards/2 - 0.5 + k)/(#self.cards)+ (G.SETTINGS.reduced_motion and 0 or 1)*0.02*math.sin(2*G.TIMERS.REAL+card.T.x)
                  local max_cards = math.max(#self.cards, self.config.temp_limit)
@@ -285,7 +293,7 @@
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
          end
-@@ -505,7 +626,13 @@
+@@ -505,7 +625,13 @@
                  local max_cards = math.max(#self.cards, self.config.temp_limit)
                  card.T.x = self.T.x + (self.T.w-self.card_w)*((k-1)/math.max(max_cards-1, 1) - 0.5*(#self.cards-max_cards)/math.max(max_cards-1, 1)) + 0.5*(self.card_w - card.T.w) + (self.config.card_limit == 1 and 0.5*(self.T.w - card.T.w) or 0)
                  local highlight_height = G.HIGHLIGHT_H
@@ -300,7 +308,7 @@
                  card.T.y = self.T.y + self.T.h/2 - card.T.h/2 - highlight_height
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
-@@ -515,10 +642,24 @@
+@@ -515,10 +641,24 @@
      if self.config.type == 'joker' or self.config.type == 'title_2' then
          for k, card in ipairs(self.cards) do
              if not card.states.drag.is then 
@@ -327,7 +335,7 @@
                      card.T.x = self.T.x + (self.T.w-self.card_w)*((k-1)/(#self.cards-1)) + 0.5*(self.card_w - card.T.w)
                  elseif #self.cards > 1 and self ~= G.consumeables then
                      card.T.x = self.T.x + (self.T.w-self.card_w)*((k - 0.5)/(#self.cards)) + 0.5*(self.card_w - card.T.w)
-@@ -542,7 +683,14 @@
+@@ -542,7 +682,14 @@
                      card.T.x = self.T.x + self.T.w/2 - self.card_w/2 + 0.5*(self.card_w - card.T.w)
                  end
                  local highlight_height = G.HIGHLIGHT_H
@@ -343,7 +351,7 @@
                  card.T.y = self.T.y + self.T.h/2 - card.T.h/2 - highlight_height + (not card.highlighted and (G.SETTINGS.reduced_motion and 0 or 1)*0.05*math.sin(2*1.666*G.TIMERS.REAL+card.T.x) or 0)
                  card.T.x = card.T.x + card.shadow_parrallax.x/30
              end
-@@ -568,6 +716,18 @@
+@@ -568,6 +715,18 @@
      self:hard_set_cards()
  end
  

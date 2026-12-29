@@ -411,27 +411,24 @@
              end
              if string.find(self.config.align, "m") then
                  v:align(0.5*(self.T.w - self.content_dimensions.w),0)
-@@ -618,13 +695,18 @@
+@@ -618,13 +695,15 @@
      if self.config and self.config.text and not self.config.text_drawable then
          self.config.lang = self.config.lang or G.LANG
          self.config.text_drawable = love.graphics.newText(self.config.lang.font.FONT, {G.C.WHITE,self.config.text})
-+        if self.config.portrait_lines then
-+            local font = self.config.lang.font
-+            font.FONT:setLineHeight(font.TEXT_HEIGHT_SCALE)
-+            self.config.text_drawable:setf({G.C.WHITE,self.config.text}, font.FONT:getWidth(self.config.text), 'center')
-+        end
++        portrait_set_lines(self.config)
      end
  
      if self.config.ref_table and self.config.ref_table[self.config.ref_value] ~= self.config.prev_value then
          self.config.text = tostring(self.config.ref_table[self.config.ref_value])
          self.config.text_drawable:set(self.config.text)
++        portrait_set_lines(self.config)
          if not self.config.no_recalc and self.config.prev_value and string.len(self.config.prev_value) ~= string.len(self.config.text) then self.UIBox:recalculate() end
 -        self.config.prev_value = self.config.ref_table[self.config.ref_value] 
 +        self.config.prev_value = self.config.ref_table[self.config.ref_value]
      end
  end
  
-@@ -661,7 +743,7 @@
+@@ -661,7 +740,7 @@
      end
  end
  function UIElement:draw_self()
@@ -440,7 +437,7 @@
          if self.config.force_focus then add_to_drawhash(self) end
          return
      end
-@@ -674,10 +756,10 @@
+@@ -674,10 +753,10 @@
      local parallax_dist = 1.5
      local button_being_pressed = false
  
@@ -453,7 +450,7 @@
          if self.config.button and ((self.last_clicked and self.last_clicked > G.TIMERS.REAL - 0.1) or ((self.config.button and (self.states.hover.is or self.states.drag.is))
              and G.CONTROLLER.is_cursor_down)) then
                  self.layered_parallax.x = self.layered_parallax.x - parallax_dist*self.shadow_parrallax.x/G.TILESIZE*(self.config.button_dist or 1)
-@@ -689,14 +771,20 @@
+@@ -689,14 +768,20 @@
          if self.config.button_UIE and not self.config.button_UIE.config.button then button_active = false end
      end
      if self.config.colour[4] > 0.01 then
@@ -476,7 +473,7 @@
                  if (self.config.shadow or (self.config.button_UIE and button_active)) and G.SETTINGS.GRAPHICS.shadows == 'On' then
                      love.graphics.setColor(0, 0, 0, 0.3*self.config.colour[4])
                      love.graphics.draw(
-@@ -713,6 +801,7 @@
+@@ -713,6 +798,7 @@
  
              prep_draw(self, 1)
              if self.config.vert then love.graphics.translate(0,self.VT.h); love.graphics.rotate(-math.pi/2) end
@@ -484,7 +481,7 @@
              if not button_active then
                  love.graphics.setColor(G.C.UI.TEXT_INACTIVE)
              else
-@@ -734,30 +823,30 @@
+@@ -734,30 +820,30 @@
                  love.graphics.scale(0.98)
                  if self.config.shadow_colour then
                      love.graphics.setColor(self.config.shadow_colour)
@@ -522,7 +519,7 @@
                          love.graphics.setColor(G.C.GREY)
                          self:draw_pixellated_rect('fill', parallax_dist)
                          love.graphics.setColor(v)
-@@ -777,7 +866,7 @@
+@@ -777,7 +863,7 @@
              love.graphics.pop()
          elseif self.UIT == G.UIT.O and self.config.object then
              --Draw the outline for highlighted objext
@@ -531,7 +528,7 @@
                  self.object_focus_timer = self.object_focus_timer or G.TIMERS.REAL
                  local lw = 50*math.max(0, self.object_focus_timer - G.TIMERS.REAL + 0.3)^2
                  prep_draw(self, 1)
-@@ -794,19 +883,19 @@
+@@ -794,19 +880,19 @@
              self.config.object:draw()
          end
      end
@@ -555,7 +552,7 @@
                  self:draw_pixellated_rect('line', parallax_dist)
              else
                  love.graphics.rectangle('line', 0,0, self.VT.w*G.TILESIZE, self.VT.h*G.TILESIZE)
-@@ -815,21 +904,8 @@
+@@ -815,21 +901,8 @@
          end
      end
  
@@ -578,7 +575,7 @@
          self.focus_timer = self.focus_timer or G.TIMERS.REAL
          local lw = 50*math.max(0, self.focus_timer - G.TIMERS.REAL + 0.3)^2
          prep_draw(self, 1)
-@@ -845,7 +921,7 @@
+@@ -845,7 +918,7 @@
      end
  
      --Draw the 'chosen triangle'
@@ -587,7 +584,7 @@
          prep_draw(self, 0.98)
          love.graphics.scale(1/(G.TILESIZE))
          if self.config.shadow and G.SETTINGS.GRAPHICS.shadows == 'On' then
-@@ -872,7 +948,7 @@
+@@ -872,7 +945,7 @@
          self.pixellated_rect.sw ~= self.shadow_parrallax.x or
          self.pixellated_rect.sh ~= self.shadow_parrallax.y or
          self.pixellated_rect.progress ~= (_progress or 1)
@@ -596,7 +593,7 @@
          self.pixellated_rect = {
              w = self.VT.w,
              h = self.VT.h,
-@@ -949,20 +1025,6 @@
+@@ -949,20 +1022,6 @@
  end
  
  function UIElement:update(dt)
@@ -617,7 +614,7 @@
      G.ARGS.FUNC_TRACKER = G.ARGS.FUNC_TRACKER or {}
      if self.config.button_delay then
          self.config.button_temp = self.config.button or self.config.button_temp
-@@ -990,21 +1052,58 @@
+@@ -990,21 +1049,58 @@
  end
  
  function UIElement:click()
@@ -680,7 +677,7 @@
          G.NO_MOD_CURSOR_STACK = nil
  
          if self.config.choice then
-@@ -1039,15 +1138,16 @@
+@@ -1039,15 +1135,16 @@
          self.config.object = nil
      end
  
@@ -701,7 +698,7 @@
      if self.config and self.config.on_demand_tooltip then
          self.config.h_popup = create_popup_UIBox_tooltip(self.config.on_demand_tooltip)
          self.config.h_popup_config ={align=self.T.y > G.ROOM.T.h/2 and 'tm' or 'bm', offset = {x=0,y=self.T.y > G.ROOM.T.h/2 and -0.1 or 0.1}, parent = self}
-@@ -1071,9 +1171,6 @@
+@@ -1071,9 +1168,6 @@
  end
  
  function UIElement:release(other)

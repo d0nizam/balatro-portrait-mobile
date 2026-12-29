@@ -1,5 +1,6 @@
 -- Readabletro switched on and off in Settings > Accessibility, on the title and in a run:
--- its font, its pictures (which mods can draw over) and the game's own after it.
+-- its font, its pictures (which mods can draw over) and the game's own after it. Then the
+-- font of Bulgarian, which a mod brings with the game's font for Russian.
 wait_title()
 unlock_all()
 G.SETTINGS.portrait_layout = tonumber(os.getenv('BPM_HL_LAYOUT') or 2)
@@ -120,4 +121,28 @@ screen_check('hand_pixel')
 tap_node(G.jokers.cards[1])
 wait(2)
 screen_check('joker_pixel')
+tap_node(G.jokers.cards[1])
+wait(0.5)
+
+local russian = G.LANGUAGES.ru
+local function width()
+    return russian.font.FONT:getWidth('Каменни карти')
+end
+local function switch(on)
+    G.SETTINGS.readabletro = on
+    G.FUNCS.portrait_readable_changed(on)
+    wait(1)
+end
+local noto = width()
+G.LANG = russian
+switch(true)
+check(width() == noto, 'Russian keeps its font')
+switch(false)
+G.LANG = setmetatable({ key = 'bg' }, { __index = russian })
+switch(true)
+check(width() < noto, 'Bulgarian has a smooth one: ' .. noto .. ' -> ' .. width())
+check(russian.font.FONT:hasGlyphs('„Ъгъл“ №'), 'with every sign')
+screen_check('bulgarian_clear')
+switch(false)
+check(width() == noto, 'and the old one after it')
 done()

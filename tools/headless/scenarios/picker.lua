@@ -69,11 +69,9 @@ local function each_layout(note)
 end
 each_layout('')
 if G.F_PORTRAIT then
-    G.SETTINGS.swipe_only_mode = true
-    on_swipe_only_setting_changed(true)
+    G.FUNCS.change_portrait_hand_actions({ to_key = 3 })
     each_layout(', swipe only')
-    G.SETTINGS.swipe_only_mode = false
-    on_swipe_only_setting_changed(false)
+    G.FUNCS.change_portrait_hand_actions({ to_key = 1 })
 end
 local sizes = portrait_sizes()
 local usual = { buttons = sizes.buttons, table = sizes.table }
@@ -87,14 +85,20 @@ if G.F_PORTRAIT then
 end
 wait(1)
 
--- The one the buttons are on stands upright; the others are fanned out.
 local function on()
-    for _, card in ipairs(G.hand.cards) do
-        if card.T.r == 0 then
-            return card
+    return G.hand.portrait_picked
+end
+-- Only choosing raises a card.
+local function raised(card)
+    local others, n = 0, 0
+    for _, other in ipairs(G.hand.cards) do
+        if other ~= card and not other.highlighted then
+            others, n = others + other.T.y, n + 1
         end
     end
+    return others / n - card.T.y > 0.3 * G.HIGHLIGHT_H
 end
+check(not raised(on()), 'the card the buttons are on lies in the row')
 local seen, count = {}, 0
 for _ = 1, COUNT do
     tap_node(find({ id = 'portrait_pick_right' }))

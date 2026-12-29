@@ -682,7 +682,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -277,47 +563,149 @@
+@@ -277,47 +563,146 @@
  end
  
  
@@ -692,11 +692,8 @@
 +--(swipe up) or discards (swipe down) the highlighted hand. Uses the same
 +--guards as the Play/Discard buttons (can_play/can_discard).
 +local function _check_swipe_gesture(x, y)
-+    local gz = PORTRAIT_CONFIG and PORTRAIT_CONFIG.gestures
-+    -- Swipe Only mode has no Play/Discard buttons, so gestures stay on there
-+    -- regardless of the gestures.enabled config.
-+    local gestures_on = gz and (gz.enabled or G.F_SWIPE_ONLY)
-+    if not (gestures_on and G.F_PORTRAIT) then return end
++    local gz = PORTRAIT_CONFIG.gestures
++    if not (G.F_PORTRAIT and portrait_swipes_hand()) then return end
 +    local gs = G.CONTROLLER and G.CONTROLLER.gesture_start
 +    if G.CONTROLLER then G.CONTROLLER.gesture_start = nil end
 +    if not gs then return end
@@ -846,7 +843,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -333,7 +721,6 @@
+@@ -333,7 +718,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -854,7 +851,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -351,7 +738,7 @@
+@@ -351,7 +735,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -863,7 +860,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -370,39 +757,56 @@
+@@ -370,39 +754,56 @@
  		end
  	end
  
@@ -932,7 +929,7 @@
  	end
  
  	while true do
-@@ -411,16 +815,15 @@
+@@ -411,16 +812,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -956,7 +953,7 @@
  			end
  		end
  
-@@ -434,51 +837,147 @@
+@@ -434,51 +834,147 @@
  end
  
  function love.resize(w, h)

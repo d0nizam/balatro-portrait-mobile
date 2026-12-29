@@ -74,8 +74,7 @@ for i, name in ipairs(PORTRAIT_LAYOUT_NAMES) do
 end
 
 local function set_swipe(on)
-    G.SETTINGS.swipe_only_mode = on
-    on_swipe_only_setting_changed(on)
+    G.FUNCS.change_portrait_hand_actions({ to_key = on and 3 or 1 })
 end
 
 local function flick(dy)

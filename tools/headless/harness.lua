@@ -163,6 +163,11 @@ local function resize_window(w, h)
     real_setMode(w, h, pinned_flags())
 end
 
+-- What the launchers write into globals.lua for a player who wants Readabletro.
+if os.getenv('BPM_HL_READABLE') and PORTRAIT_LAUNCHER then
+    PORTRAIT_LAUNCHER.readabletro = true
+end
+
 -- The 12 s intro (logo, card flip) is the game's own "Skip splash" setting
 -- away; only the boot scenario, which tests it, keeps it (BPM_HL_SPLASH=1).
 if os.getenv('BPM_HL_SPLASH') ~= '1' and Game and Game.splash_screen then
@@ -571,7 +576,7 @@ function api.offscreen_check(tag)
         local worst = math.max(out_l, out_r, out_t, out_b)
         -- Completely off screen is a parked element, not a clipped one.
         if worst > 2 and x < w and y < h and x + nw > 0 and y + nh > 0 then
-            local what = c.button and ('button ' .. c.button) or ('text "' .. text:sub(1, 30) .. '"')
+            local what = c.button and ('button ' .. c.button) or ('text "' .. text:sub(1, 30):gsub('[\192-\255][\128-\191]*$', '') .. '"')
             local key = (tag or '') .. '|' .. what
             if not issue_seen[key] then
                 issue_seen[key] = true
@@ -625,13 +630,13 @@ end
 -- Every shot walks what is drawn, tooltips and alerts too, and notes text running
 -- out of its panel, across the edge of a panel it does not belong to, into other
 -- text, off the screen, or too small to read. Noted in the report, for
--- tools/headless/audit.py to gather across runs; a note fails nothing by itself.
+-- tools/headless/audit.py to gather across runs and for clean_check to fail on.
 report.audit = {}
 local audit_seen = {}
 local UI_TEXT_MIN_PX = 5.5
 -- A line lower than this, of the short side of the screen, is under a millimetre and a half on a
 -- phone. As it is drawn: the game shrinks what does not fit its place after the size is set.
-local SMALL = 0.0205
+local SMALL = 0.0208
 
 -- A cut that keeps the report valid UTF-8.
 local function audit_cut(s)
@@ -739,28 +744,68 @@ function api.card_buttons_check(tag)
     end
 end
 
--- For the end of a scenario that goes through everything: nothing too small to read on a phone,
--- but for the Credits, the version in the corner, the dollars of a long row, and the longest name of
--- a boss in Focus's one line, which was large on the page before.
-function api.small_text_check()
-    local small = {}
-    for _, note in ipairs(report.audit) do
-        if note.kind == 'small' and not (note.tag:find('credits') or note.text:find('%-FULL') or note.text:find('Steamodded') or note.text:find('^%$+$')
-            or note.tag:find('^focus_hud_bl_final')) then
-            small[#small + 1] = string.format('%s "%s" %s', note.tag, note.text:gsub('\n', ' '), note.detail)
+-- For the end of a scenario that goes through a part of the game: nothing in its pictures too small
+-- to read on a phone, across the edge of a button or a panel it is not in, or off the screen.
+-- What is as it should be, by the picture and the text:
+local FINE = {
+    small = {
+        {'credits'}, {nil, '%-FULL'}, {nil, 'Steamodded'}, {nil, '^%$+$'},
+        -- The longest name of a boss in Focus's one line, which was large on the page before.
+        {'^focus_hud_bl_final'},
+    },
+    cross = {
+        {'attention'}, {'^achievement_'}, {'skipped$'}, -- they fly over the screen
+        {'^option'}, {'^deck_'}, -- the table behind a menu, and behind the deck's window
+        {'_hud_bl_ox'}, {'_hud_bl_wheel'}, -- "-3" beside the count it is taken from
+        {nil, '^%$%d+$'}, -- a price is hung over the edge of its box
+    },
+}
+FINE.offscreen = FINE.cross
+function api.clean_check(kinds)
+    for _, kind in ipairs(kinds or {'small', 'cross', 'offscreen'}) do
+        local found = {}
+        for _, note in ipairs(report.audit) do
+            local fine = note.kind ~= kind
+            for _, by in ipairs(fine and {} or FINE[kind]) do
+                fine = fine or (not by[1] or note.tag:find(by[1])) and (not by[2] or note.text:find(by[2]))
+            end
+            if not fine then found[#found + 1] = string.format('%s "%s" %s', note.tag, note.text:gsub('\n', ' '), note.detail) end
+        end
+        local what = ({small = 'too small to read', cross = 'across an edge', offscreen = 'off the screen'})[kind]
+        api.check(#found == 0, #found .. ' texts ' .. what .. (found[1] and ': ' .. table.concat(found, ', ', 1, math.min(#found, 14)) or ''))
+    end
+end
+
+-- What is for sale lies in its box, and its price in the shop's.
+local function shop_check(tag)
+    if G.STATE ~= G.STATES.SHOP or not (G.shop and G.shop.UIRoot) or math.abs(G.shop.VT.y - G.shop.T.y) > 0.05 then return end
+    for _, name in ipairs({'shop_jokers', 'shop_vouchers', 'shop_booster'}) do
+        local area = G[name]
+        local cell = area and area.parent and area.parent.parent
+        for _, card in ipairs(cell and area.cards or {}) do
+            local a, b, price = card.T, cell.T, card.children.price
+            if not card.highlighted and not card.states.drag.is and (a.y < b.y + 0.08 or a.y + a.h > b.y + b.h - 0.08) then
+                issue_once(string.format('%s: %s in %s is out of its box by %.2f', tag or '?', tostring(card.config.center.key), name, math.max(b.y + 0.08 - a.y, a.y + a.h - b.y - b.h + 0.08)))
+            end
+            if price and not card.highlighted and not card.states.drag.is and price.T.y < G.shop.T.y then issue_once(string.format('%s: the price of %s stands out of the shop', tag or '?', tostring(card.config.center.key))) end
         end
     end
-    api.check(#small == 0, #small .. ' texts too small to read' .. (small[1] and ': ' .. table.concat(small, ', ', 1, math.min(#small, 12)) or ''))
 end
 
 function api.text_audit(tag)
     if not (G and G.I and G.ROOM and G.ROOM.T) then return end
     api.card_buttons_check(tag)
+    shop_check(tag)
     local s = unit_px()
     local screen = {x = -G.ROOM.T.x, y = -G.ROOM.T.y, w = love.graphics.getWidth() / s, h = love.graphics.getHeight() / s}
     local out, nested = {texts = {}, panels = {}}, {}
+    -- The hand's count waits with it, undrawn, in the states CardArea:draw has, and Steamodded.
+    local undrawn
+    for _, state in ipairs({'SHOP', 'TAROT_PACK', 'SPECTRAL_PACK', 'STANDARD_PACK', 'BUFFOON_PACK', 'PLANET_PACK', 'ROUND_EVAL', 'BLIND_SELECT', 'SMODS_BOOSTER_OPENED'}) do
+        if G.STATE == G.STATES[state] then undrawn = G.hand and G.hand.children.area_uibox end
+    end
     local function usable(box)
-        return box.UIRoot and not box.REMOVED and box.states and box.states.visible and box.VT and box.T
+        return box ~= undrawn and box.UIRoot and not box.REMOVED and box.states and box.states.visible and box.VT and box.T
             and math.abs(box.VT.x - box.T.x) < 0.05 and math.abs(box.VT.y - box.T.y) < 0.05
             and not (G.SETTINGS.paused and not box.created_on_pause)
     end
@@ -851,8 +896,10 @@ end
 -- in view. A deck's face-down pile is left out.
 function api.hover_all(tag)
     local targets, seen = {}, {}
+    local bottom = love.graphics.getHeight() / (G.TILESIZE * G.TILESCALE) - G.ROOM.T.y
     local function add(o)
-        if o and not seen[o] and not o.REMOVED then
+        -- The shop waits under the screen while a pack is open.
+        if o and not seen[o] and not o.REMOVED and o.T.y < bottom then
             seen[o] = true
             targets[#targets + 1] = o
         end

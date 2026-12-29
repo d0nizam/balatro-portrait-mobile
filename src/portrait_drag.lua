@@ -258,3 +258,29 @@ G.FUNCS.change_portrait_card_actions = function(args)
     if card.area and card.area ~= G.hand then hide_buttons(card, args.to_key == DRAGGING) end
   end
 end
+
+-- ===========================================================================
+-- Playing and discarding
+-- ===========================================================================
+
+--Upright the chosen cards are played by swiping them up and discarded by swiping them down
+--(main.lua), beside the buttons or instead of them. With swiping alone the buttons go, the hand
+--moves down and the card areas take the room.
+local SWIPING = 3
+function portrait_hand_action_names()
+  return {portrait_text('buttons_swiping'), portrait_text('only_buttons'), portrait_text('swiping')}
+end
+
+function portrait_hand_actions() return G.SETTINGS.portrait_hand_actions or BOTH end
+function portrait_swipes_hand() return portrait_hand_actions() ~= BUTTONS end
+function portrait_swipe_only() return portrait_hand_actions() == SWIPING end
+
+G.FUNCS.change_portrait_hand_actions = function(args)
+  G.SETTINGS.portrait_hand_actions = args.to_key
+  G:save_settings()
+  G.F_SWIPE_ONLY = portrait_swipe_only()
+  if G.hand then portrait_set_hand_height() end
+  if G.buttons then rebuild_buttons_uibox() end
+  pcall(set_screen_positions)
+  if G.STAGE == G.STAGES.RUN then portrait_reflow_panels() end
+end

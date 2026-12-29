@@ -13,6 +13,7 @@ python tools/headless/run.py --scenario boot         # just boot to the title
 python tools/headless/run.py --scenario my_test.lua  # your own scenario
 python tools/headless/run.py --source love           # the built Game.love instead of src/
 python tools/headless/run.py --scenario menus --lang de   # one language
+python tools/headless/run.py --scenario menus --readable  # with Readabletro on from the start
 python tools/headless/sheet.py .headless/out/phone   # contact sheet of a run's screenshots
 python tools/headless/run.py --scenario all --mods smods-26,talisman   # with mods (see below)
 python tools/headless/run.py --scenario mods --mods smods-26 --source vanilla  # unmodded game as a baseline
@@ -64,10 +65,13 @@ the cards of a large hand and of a long row of jokers with the buttons alone. `c
 opens the page of a saved run, `run_select` every page of
 Steamodded's New Run, and `card_buttons` takes every kind of card through every place it can get to:
 every picture of a run checks that a card has only the buttons of its place, on the screen and none
-over another. `hunt_menus` and `hunt_run` go through everything, and fail on a text drawn too small
-to read. `settings` presses every setting on
+over another. `tutorial` plays the game's own to its end and `deck_hold` holds a finger on the deck.
+`hunt_menus` and `hunt_run` go through everything, and fail on a text drawn too small to read, across
+the edge of a panel or off the screen. `settings` presses every setting on
 its page and measures what it changes (run it with `--gamespeed 1`), and `continue_run`
 saves with New Run open and continues. `fold` opens and closes a foldable on every screen.
+`cartomancer` and `amulet` try what these two mods put on the screen, with a finger; give them the
+mod with `--mods`.
 
 Devices: `phone`, `narrow`, `tall`, `tablet` run the Android code paths;
 `iphone-se`, `iphone15`, `iphone-max` the iOS ones with that phone's

@@ -30,7 +30,7 @@
      self.children.speech_bubble = 
      UIBox{
          definition = G.UIDEF.speech_bubble(text_key, loc_vars),
-@@ -89,6 +103,27 @@
+@@ -89,6 +103,37 @@
      self.children.speech_bubble.states.visible = false
  end
  
@@ -55,10 +55,20 @@
 +    end
 +end
 +
++-- The tutorial's Skip, over the end of what he says: in the corner of the screen it lay on Run
++-- Info, and next to Next it would be pressed by mistake.
++function Card_Character:portrait_add_skip()
++    if self.children.skip then return end
++    self.children.skip = UIBox{
++        definition = {n=G.UIT.ROOT, config = {align = "cm", colour = G.C.CLEAR}, nodes={portrait_tutorial_skip(1)}},
++        config = {align = 'cr', offset = {x = 0.4, y = 0}, major = self, parent = self}
++    }
++end
++
  function Card_Character:remove_button()
      if self.children.button then self.children.button:remove(); self.children.button = nil end
  end
-@@ -104,6 +139,7 @@
+@@ -104,6 +149,7 @@
              trigger = 'after',
              delay = 0.1,
              func = function()
@@ -66,3 +76,13 @@
                  if self.children.speech_bubble then self.children.speech_bubble.states.visible = true end
                  self:say_stuff(n, true)
                return true
+@@ -145,6 +191,9 @@
+     if self.children.button and not self.talking then
+         self.children.button:draw()
+     end
++    if self.children.skip then
++        self.children.skip:draw()
++    end
+     if self.children.card then
+         self.children.card:draw()
+     end

@@ -1,5 +1,6 @@
 --Readabletro by bladeSk, a smooth font and smooth pictures (jokers, cards, blinds,
---tags, chips), turned on and off in the game (Settings > Accessibility).
+--tags, chips), turned on and off in the game (Settings > Accessibility), with Sofia
+--Sans Condensed for Bulgarian, which its font has no letters for.
 --portrait_readable.zip holds its files under the names of those they stand in for.
 --While it is on, the zip lies in front of the game's own files, which stay as they
 --are: whatever loads one, a mod too, gets the smooth one.
@@ -16,16 +17,35 @@ local function mount(on)
   end
 end
 
---Its letters are as wide as the game's and a tenth taller, but it leaves much more air
---over them. The line is cut to the letters, or every menu and label grew by a third of
---nothing and was then shrunk to fit.
-local LINE, BASELINE = 0.92, -0.175 -- of the font's size
+--Its two fonts are drawn so that a line is as high as in the game's pixel font (0.83 of a
+--tile at scale 1), and its small letters are too: then nothing on the screen has to know which
+--font it has. size: the letters' points. line: the part of its own line, with much air over the
+--letters, that it needs. y: how far up the letters go in it.
+local LINE = 0.83
+local FONTS = {
+  ['resources/fonts/m6x11plus.ttf'] = {size = 200, line = 0.69, y = -35},
+  --Bulgarian, which a mod brings, takes the game's font for Russian. Sofia's letters are the
+  --Bulgarian ones, so Russian keeps its own. A sign Sofia lacks still comes from that.
+  ['resources/fonts/NotoSans-Bold.ttf'] = {lang = 'bg', file = 'resources/fonts/SofiaSansCondensed-ExtraBold.ttf', size = 184, line = 0.68, y = -29},
+}
+
+--Each font stays the table it is: the language, a mod and the text on the screen hold it.
 local function seat_fonts()
   for _, font in ipairs(G.FONTS or {}) do
-    if font.file == 'resources/fonts/m6x11plus.ttf' then
-      font.portrait_line = font.portrait_line or {TEXT_HEIGHT_SCALE = font.TEXT_HEIGHT_SCALE, TEXT_OFFSET = font.TEXT_OFFSET}
-      font.TEXT_HEIGHT_SCALE = mounted and LINE * font.render_scale / font.FONT:getHeight() or font.portrait_line.TEXT_HEIGHT_SCALE
-      font.TEXT_OFFSET = mounted and {x = 0, y = BASELINE * font.render_scale} or font.portrait_line.TEXT_OFFSET
+    local smooth = mounted and FONTS[font.file]
+    if smooth and smooth.lang and smooth.lang ~= G.LANG.key then smooth = nil end
+    smooth = smooth or nil
+    if smooth ~= font.portrait_smooth then
+      local own = font.portrait_own or {TEXT_HEIGHT_SCALE = font.TEXT_HEIGHT_SCALE, TEXT_OFFSET = font.TEXT_OFFSET, FONTSCALE = font.FONTSCALE}
+      font.portrait_own, font.portrait_smooth = own, smooth
+      font.FONT = love.graphics.newFont(font.file, font.render_scale)
+      font.TEXT_HEIGHT_SCALE, font.TEXT_OFFSET, font.FONTSCALE = own.TEXT_HEIGHT_SCALE, own.TEXT_OFFSET, own.FONTSCALE
+      if smooth then
+        local drawn = love.graphics.newFont(smooth.file or font.file, smooth.size)
+        if smooth.file then drawn:setFallbacks(font.FONT) end
+        font.FONT, font.TEXT_HEIGHT_SCALE, font.TEXT_OFFSET = drawn, smooth.line, {x = 0, y = smooth.y}
+        font.FONTSCALE = LINE * G.TILESIZE / (drawn:getHeight() * smooth.line)
+      end
     end
   end
 end
@@ -67,9 +87,11 @@ local function smods_crt()
   crt.should_apply = function(...) return portrait_crt_on() and should_apply(...) end
 end
 
+--Steamodded has its languages only now, after the game took one.
 local main_menu = Game.main_menu
 function Game:main_menu(...)
   smods_crt()
+  seat_fonts()
   return main_menu(self, ...)
 end
 
@@ -96,9 +118,6 @@ end
 G.FUNCS.portrait_readable_changed = function(on)
   mount(on)
   smoothing_for(on)
-  for _, font in ipairs(G.FONTS) do
-    if font.file == 'resources/fonts/m6x11plus.ttf' then font.FONT = love.graphics.newFont(font.file, font.render_scale) end
-  end
   seat_fonts()
   for _, name in ipairs({'background', 'splash'}) do
     G.SHADERS[name] = love.graphics.newShader('resources/shaders/' .. name .. '.fs')

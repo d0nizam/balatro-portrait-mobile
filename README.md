@@ -87,7 +87,7 @@ With a free Apple ID an app runs for 7 days and then has to be signed again; the
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/images/switch.gif" width="230" alt="Switching layouts mid-hand"/><br><b>Three layouts, any time</b><br><sub>Options → Settings → Game → Layout, even mid-hand</sub></td>
-    <td align="center" width="50%"><img src="docs/images/swipe.gif" width="230" alt="Swiping up to play and down to discard"/><br><b>Swipe to play</b><br><sub>up plays the hand, down discards it</sub></td>
+    <td align="center" width="50%"><img src="docs/images/swipe.gif" width="230" alt="Swiping up to play and down to discard"/><br><b>Swipe to play</b><br><sub>up plays the hand, down discards it, beside the buttons or instead of them</sub></td>
   </tr>
 </table>
 
@@ -115,10 +115,10 @@ are in both launchers and on at first. Put each mod's folder here and restart th
 [Balatro Mod Manager for Android](https://github.com/danitsdev/balatro-mod-manager-android)
 downloads and updates them for you: point it at `Documents/Balatro`.
 
-The launchers bring Steamodded 26.1223.0. Tried with it: JokerDisplay 2.0.8, Amulet 3.6.1 with
-Cryptid 0.5.17d, Aura 0.604.2a, Pokermon 3.9.2, and All in Jest, CardSleeves, Malverk and Handy
-together. Mods with many large pictures no longer run the phone out of memory: a picture is
-read when a card first shows it.
+The launchers bring Steamodded 26.1223.0. Tried with it: JokerDisplay 2.0.8, Cartomancer 4.17.9,
+Amulet 3.6.2, alone and with Cryptid 0.5.17d, Aura 0.604.2a, Pokermon 3.9.2, and All in Jest,
+CardSleeves, Malverk and Handy together. Mods with many large pictures no longer run the phone out
+of memory: a picture is read when a card first shows it.
 
 > [!WARNING]
 > **Paperback 0.9.0 closes the game with Steamodded 26.1223.0**, on a computer too, until it gets
@@ -231,6 +231,7 @@ A fork of **[Balatro Portrait Mobile](https://github.com/LoreanXavier/balatro-po
 **[ethangreen-dev](https://github.com/ethangreen-dev)** for Lovely ·
 **[WilsontheWolf](https://github.com/WilsontheWolf)** for Lovely Mobile Maker ·
 **[bladeSk](https://github.com/bladeSk)** for Readabletro ·
+**[The Sofia Sans Project Authors](https://github.com/lettersoup/Sofia-Sans)** for its letters in Bulgarian ·
 **[blake502](https://github.com/blake502)** for the Balatro APK Maker ·
 **KtourzaJeremy** for pull requests ·
 [Balatro Overhaul](https://github.com/JupiterianSoul/Balatro-Overhaul) for the idea of a launcher on the phone

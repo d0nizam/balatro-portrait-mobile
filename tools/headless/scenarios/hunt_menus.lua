@@ -141,5 +141,5 @@ step('achievements', function()
     end
 end)
 
-small_text_check()
+clean_check()
 done()

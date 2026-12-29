@@ -19,7 +19,6 @@ PORTRAIT_CONFIG = {
     disable_touch_tilt = true, -- kill the cursor-lean tilt on touch (root fix for sheared-card warp)
     score_text_mult = 1.3, -- portrait multiplier for floating score/attention popups
     gestures = {
-        enabled = true,
         min_swipe = 1.4, -- min vertical travel in game units to count as a flick
         max_dx_ratio = 0.6, -- horizontal drift allowed relative to vertical travel
         max_time = 0.45, -- max press-to-release seconds for a flick
@@ -971,13 +970,7 @@ end
 --portrait run.
 function portrait_shelf_floor()
     if not (G and G.F_PORTRAIT and G.jokers and G.jokers.T) then return nil end
-    local floor_y = G.jokers.T.y + G.jokers.T.h + (PORTRAIT_CONFIG.panel_shelf_gap or 0.45)
-    -- The count under the shelf is taller in some languages. Only a little: a count
-    -- box built this frame has not reached the shelf yet, and pushed the blinds off
-    -- a tablet.
-    local count = G.jokers.children and G.jokers.children.area_uibox
-    if count and count.T then floor_y = math.max(floor_y, math.min(count.T.y + count.T.h + 0.02, floor_y + 0.15)) end
-    return floor_y
+    return G.jokers.T.y + G.jokers.T.h + math.max(PORTRAIT_CONFIG.panel_shelf_gap or 0.45, portrait_count_height())
 end
 
 --Layout styles, picked in Options > Settings > Game > Layout and applied on
@@ -1018,6 +1011,19 @@ function portrait_hand_scale()
         return PORTRAIT_CONFIG.swipe_only.hand_card_scale or 1
     end
     return 1
+end
+
+--A finger that was lifted leaves the game's cursor where it was, on the deck: what shows while
+--the deck is held stayed until the next touch.
+function portrait_finger_up()
+    return G.CONTROLLER.HID.touch and not G.CONTROLLER.is_cursor_down
+end
+
+--What is left in the deck shows once a touch is too long for a tap. That opens the whole deck,
+--and until now it showed both.
+function portrait_deck_not_held()
+    local C, top = G.CONTROLLER, G.deck.cards[1]
+    return portrait_finger_up() or C.HID.touch and G.TIMERS.TOTAL - C.cursor_down.time < top.click_timeout*G.SPEEDFACTOR
 end
 
 --How far Swipe Only's cards sit above the middle of their area. The cue and the
@@ -1226,6 +1232,8 @@ end
 function portrait_rescale_text(text, scale)
     local pop_in, created = text.config.pop_in, text.created_time
     text.scale = scale
+    text.text_offset.x = text.font.TEXT_OFFSET.x*scale + (text.config.x_offset or 0)
+    text.text_offset.y = text.font.TEXT_OFFSET.y*scale + (text.config.y_offset or 0)
     text:update_text(true)
     text.config.pop_in, text.created_time = pop_in, created
     text.T.w, text.T.h = text.config.W, text.config.H

@@ -35,5 +35,8 @@ Downloads, for C++), put its `discord_partner_sdk.aar` in `balatro-mobile-maker/
 **The pictures** are not in this repository. They are uploaded to the application the game uses
 (`1584301502133051394`) in the [Developer Portal](https://discord.com/developers/applications/1584301502133051394/rich-presence/assets),
 Rich Presence → Art Assets, under these names: `balatro_logo` (the large one), and the small ones
-`icon_joker` (a run), `icon_daily` (the daily challenge), `icon_win` and `icon_lose`. Without them
-the status has its text and no picture.
+`icon_joker` (a run), `icon_daily` (the daily challenge), `icon_win` and `icon_lose`. The game sends
+their ids, which are in `PICTURES` in `src/portrait_discord.lua`: a picture that is deleted and
+uploaded again gets a new one. The ids can be read at
+<https://discord.com/api/v9/oauth2/applications/1584301502133051394/assets>. One that is not there
+is replaced by the joker.

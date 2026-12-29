@@ -189,6 +189,10 @@ for i, name in ipairs(G.F_PORTRAIT and PORTRAIT_LAYOUT_NAMES or { 'Landscape' })
             card.cost = 0
             G.FUNCS.use_card({config = {ref_table = card}})
             wait_until(function() return state_is(unpack(PACK_STATES)) and G.pack_cards and #G.pack_cards.cards > 0 end, 20, 'pack opened')
+            -- A tarot or a spectral pack deals the hand too, a while after its own cards.
+            if kind:find('arcana') or kind:find('spectral') then
+                wait_until(function() return #G.hand.cards > 0 and #G.hand.cards == G.hand.config.card_limit end, 30, 'hand dealt')
+            end
             settle(1.5)
             shot(tag .. '_open_' .. kind)
             hover_all(tag .. '_open_' .. kind)
@@ -226,5 +230,5 @@ step('winning', function()
     back()
 end)
 
-small_text_check()
+clean_check()
 done()

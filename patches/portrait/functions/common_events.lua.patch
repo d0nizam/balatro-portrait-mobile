@@ -301,6 +301,17 @@
          return true
        end
      }), 'achievement')
+@@ -2185,8 +2296,8 @@
+     ease_value(overlay_colour, 4, 0.6, nil, 'REAL', true,0.4)
+     G.OVERLAY_TUTORIAL = G.OVERLAY_TUTORIAL or UIBox{
+         definition = {n=G.UIT.ROOT, config = {align = "cm", padding = 32.05, r=0.1, colour = overlay_colour, emboss = 0.05}, nodes={
+-            {n=G.UIT.R, config={align = "tr", minh = G.ROOM.T.h, minw = G.ROOM.T.w}, nodes={
+-                UIBox_button{label = {localize('b_skip').." >"}, button = "skip_tutorial_section", minw = 1.3, scale = 0.45, colour = G.C.JOKER_GREY}
++            {n=G.UIT.R, config={align = "tr", minh = G.ROOM.T.h, minw = portrait_tutorial_width()}, nodes={
++                not G.F_PORTRAIT and portrait_tutorial_skip(portrait_size('buttons')) or nil -- upright it is beside Jimbo
+             }}
+         }},
+         config = {
 @@ -2201,7 +2312,23 @@
      local row_dollars_chips = G.HUD:get_UIE_by_ID('row_dollars_chips')
      local align = args.align or "tm"
@@ -326,7 +337,15 @@
      local pos = args.pos or {x=attach.major.T.x + attach.major.T.w/2, y=attach.major.T.y + attach.major.T.h/2}
      local button = args.button or {button = localize('b_next'), func = 'tut_next'}
      args.highlight = args.highlight or {}
-@@ -2233,7 +2360,16 @@
+@@ -2217,6 +2344,7 @@
+                 args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.Jimbo
+                 G.OVERLAY_TUTORIAL.Jimbo:add_speech_bubble(args.text_key, align, args.loc_vars)
+                 G.OVERLAY_TUTORIAL.Jimbo:set_alignment(attach)
++                if G.F_PORTRAIT then G.OVERLAY_TUTORIAL.Jimbo:portrait_add_skip() end
+                 if args.hard_set then G.OVERLAY_TUTORIAL.Jimbo:hard_set_VT() end
+                 G.OVERLAY_TUTORIAL.button_listen = nil
+                 if G.OVERLAY_TUTORIAL.content then G.OVERLAY_TUTORIAL.content:remove() end
+@@ -2233,7 +2361,16 @@
                      args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.content
                  end
                  if args.button_listen then G.OVERLAY_TUTORIAL.button_listen = args.button_listen end
