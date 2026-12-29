@@ -21,9 +21,9 @@ import discord_sdk  # noqa: E402
 ID = "1584301502133051394"
 WANT = [
     "true\tSDK 1.11.25943, loaded",
-    f"{ID} type=0 on=16 start=1766500000|Балатро|Анте 3 · The Hook|1 200/5 000|1585855456327499797|Balatro|1584508456302547004|",
+    f"{ID} type=0 on=16 start=1766500000|Балатро|Анте 3 · The Hook|1 200/5 000|1587545836160680126|Balatro|1584508456302547004|",
     "SDK 1.11.25943, running",
-    f"{ID} type=0 on=16 start=0|Балатро||1 200/5 000|1585855456327499797|Balatro|1584508456302547004|",
+    f"{ID} type=0 on=16 start=0|Балатро||1 200/5 000|1587545836160680126|Balatro|1584508456302547004|",
     "SDK 1.11.25943, Discord is not running",
     "nil",           # after 300 more, all fine: the error is gone
     "clear",
