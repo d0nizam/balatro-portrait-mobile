@@ -782,7 +782,7 @@ local function shop_check(tag)
             if not card.highlighted and not card.states.drag.is and (a.y < b.y + 0.08 or a.y + a.h > b.y + b.h - 0.08) then
                 issue_once(string.format('%s: %s in %s is out of its box by %.2f', tag or '?', tostring(card.config.center.key), name, math.max(b.y + 0.08 - a.y, a.y + a.h - b.y - b.h + 0.08)))
             end
-            if price and not card.states.drag.is and price.T.y < G.shop.T.y then issue_once(string.format('%s: the price of %s stands out of the shop', tag or '?', tostring(card.config.center.key))) end
+            if price and not card.highlighted and not card.states.drag.is and price.T.y < G.shop.T.y then issue_once(string.format('%s: the price of %s stands out of the shop', tag or '?', tostring(card.config.center.key))) end
         end
     end
 end
