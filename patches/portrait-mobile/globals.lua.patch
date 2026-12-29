@@ -81,13 +81,12 @@
      self.SEED = os.time()
      self.TIMERS = {
          TOTAL=0,
-@@ -195,11 +170,17 @@
+@@ -195,11 +170,16 @@
          language = 'en-us',
          screenshake = true,
          run_stake_stickers = false,
 +        haptic_enabled = true,
 +        haptic_level = 3,
-+        swipe_only_mode = false,
 +        tap_descriptions = true,
 +        portrait_layout = 1,
          rumble = self.F_RUMBLE,
@@ -100,7 +99,7 @@
          SOUND = {
              volume = 50,
              music_volume = 100,
-@@ -228,7 +209,7 @@
+@@ -228,7 +208,7 @@
          GRAPHICS = {
              texture_scaling = 2,
              shadows = 'On',
@@ -109,7 +108,7 @@
              bloom = 1
          },
      }
-@@ -307,9 +288,9 @@
+@@ -307,9 +287,9 @@
      --||||||||||||||||||||||||||||||
      self.TILESIZE = 20
      self.TILESCALE = 3.65
@@ -122,7 +121,7 @@
      self.CARD_W = 2.4*35/41
      self.CARD_H = 2.4*47/41
      self.HIGHLIGHT_H = 0.2*self.CARD_H
-@@ -340,18 +321,15 @@
+@@ -340,18 +320,15 @@
          STANDARD_PACK = 17,
          BUFFOON_PACK = 18,
          NEW_ROUND = 19,
@@ -143,7 +142,7 @@
      }
      self.STAGE = self.STAGES.MAIN_MENU
      self.STATE = self.STATES.SPLASH
-@@ -387,7 +365,6 @@
+@@ -387,7 +364,6 @@
      self.DEBUG = false
      self.ANIMATION_FPS = 10
      self.VIBRATION = 0
@@ -151,7 +150,7 @@
      self.CHALLENGE_WINS = 5
  
      --||||||||||||||||||||||||||||||
-@@ -563,3 +540,148 @@
+@@ -563,3 +539,130 @@
  end
  
  G = Game()
@@ -265,24 +264,6 @@
 +        config = {align = 'bm', offset = {x=0, y=portrait_bar_gap()}, major = G.hand, bond = 'Weak'}
 +    }
 +    if not G.F_PORTRAIT then portrait_size_bar(G.buttons) end
-+end
-+
-+--Swipe Only mode: hides the Play Hand/Discard buttons (swipe up = play,
-+--swipe down = discard) in every layout style; the hand moves down and the
-+--card areas take the freed space. Applied on the spot, mid-run too.
-+function on_swipe_only_setting_changed(enabled)
-+    if G and G.save_settings then G:save_settings() end
-+    if not G then return end
-+    --With the global scale boost disabled the toggle is pure layout: swap the
-+    --button row and let set_screen_positions apply the new hand offset. Safe
-+    --to do live from anywhere (menu, shop, mid-run).
-+    G.F_SWIPE_ONLY = not not enabled
-+    if G.F_PORTRAIT and G.hand then portrait_set_hand_height() end
-+    if G.buttons then rebuild_buttons_uibox() end
-+    if G.F_PORTRAIT then
-+        pcall(set_screen_positions)
-+        if G.STAGE == G.STAGES.RUN then portrait_reflow_panels() end
-+    end
 +end
 +
 +function trigger_haptic(pattern_name)

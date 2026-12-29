@@ -69,11 +69,9 @@ local function each_layout(note)
 end
 each_layout('')
 if G.F_PORTRAIT then
-    G.SETTINGS.swipe_only_mode = true
-    on_swipe_only_setting_changed(true)
+    G.FUNCS.change_portrait_hand_actions({ to_key = 3 })
     each_layout(', swipe only')
-    G.SETTINGS.swipe_only_mode = false
-    on_swipe_only_setting_changed(false)
+    G.FUNCS.change_portrait_hand_actions({ to_key = 1 })
 end
 local sizes = portrait_sizes()
 local usual = { buttons = sizes.buttons, table = sizes.table }

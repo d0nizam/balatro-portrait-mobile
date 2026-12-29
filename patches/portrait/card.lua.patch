@@ -139,7 +139,7 @@
  
  function Card:highlight(is_higlighted)
      self.highlighted = is_higlighted
-+    if G.F_PORTRAIT and is_higlighted and self.children.buy_and_use_button then portrait_side_buttons(self.children.buy_and_use_button) end
++    if is_higlighted then portrait_buttons_of_chosen(self) end
      if self.ability.consumeable or self.ability.set == 'Joker' or (self.area and self.area == G.pack_cards) then
          if self.highlighted and self.area and self.area.config.type ~= 'shop' then
              local x_off = (self.ability.consumeable and -0.1 or 0)

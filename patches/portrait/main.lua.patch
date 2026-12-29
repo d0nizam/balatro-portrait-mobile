@@ -552,7 +552,7 @@
  		G.CONTROLLER:queue_L_cursor_press(x, y)
  	end
  	if button == 2 then
-@@ -176,20 +563,114 @@
+@@ -176,20 +563,111 @@
  end
  
  
@@ -562,11 +562,8 @@
 +--(swipe up) or discards (swipe down) the highlighted hand. Uses the same
 +--guards as the Play/Discard buttons (can_play/can_discard).
 +local function _check_swipe_gesture(x, y)
-+    local gz = PORTRAIT_CONFIG and PORTRAIT_CONFIG.gestures
-+    -- Swipe Only mode has no Play/Discard buttons, so gestures stay on there
-+    -- regardless of the gestures.enabled config.
-+    local gestures_on = gz and (gz.enabled or G.F_SWIPE_ONLY)
-+    if not (gestures_on and G.F_PORTRAIT) then return end
++    local gz = PORTRAIT_CONFIG.gestures
++    if not (G.F_PORTRAIT and portrait_swipes_hand()) then return end
 +    local gs = G.CONTROLLER and G.CONTROLLER.gesture_start
 +    if G.CONTROLLER then G.CONTROLLER.gesture_start = nil end
 +    if not gs then return end
@@ -670,7 +667,7 @@
  		G.CONTROLLER:set_gamepad(joystick)
          G.CONTROLLER:set_HID_flags('axis')
      end
-@@ -199,13 +680,32 @@
+@@ -199,13 +677,32 @@
  	if G.F_NO_ERROR_HAND then return end
  	msg = tostring(msg)
  
@@ -705,7 +702,7 @@
  				local request = CHANNEL:demand()
  				if request then
  					https.request(request)
-@@ -221,7 +721,6 @@
+@@ -221,7 +718,6 @@
  			str = str:gsub("\n", "\r\n"):gsub("([^%w _%%%-%.~])", char_to_hex):gsub(" ", "+")
  			return str
  		end
@@ -713,7 +710,7 @@
  
  		local error = msg
  		local file = string.sub(msg, 0,  string.find(msg, ':'))
-@@ -239,7 +738,7 @@
+@@ -239,7 +735,7 @@
  				function_line = string.sub(l, string.find(l, 'in function')+12)..' line:'..function_line
  			end
  
@@ -722,7 +719,7 @@
  				trace = trace..l..'\n'
  			end
  		end
-@@ -258,39 +757,56 @@
+@@ -258,39 +754,56 @@
  		end
  	end
  
@@ -791,7 +788,7 @@
  	end
  
  	while true do
-@@ -299,16 +815,15 @@
+@@ -299,16 +812,15 @@
  		for e, a, b, c in love.event.poll() do
  			if e == "quit" then
  				return
@@ -815,7 +812,7 @@
  			end
  		end
  
-@@ -322,44 +837,119 @@
+@@ -322,44 +834,119 @@
  end
  
  function love.resize(w, h)
@@ -960,7 +957,7 @@
  		h = G.TILE_H+2*G.ROOM_PADDING_H,
  		real_window_w = w,
  		real_window_h = h
-@@ -367,7 +957,7 @@
+@@ -367,7 +954,7 @@
  
  	G.CANV_SCALE = 1
  
@@ -969,7 +966,7 @@
  		local render_w, render_h = love.window.getDesktopDimensions(G.SETTINGS.WINDOW.selcted_display)
  		local unscaled_dims = love.window.getFullscreenModes(G.SETTINGS.WINDOW.selcted_display)[1]
  
-@@ -383,6 +973,11 @@
+@@ -383,6 +970,11 @@
  		end
  	end
  

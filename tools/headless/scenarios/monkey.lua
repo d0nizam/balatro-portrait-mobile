@@ -79,8 +79,7 @@ local acts = {
     end},
     {1, 'swipe mode', function()
         local on = math.random() < 0.5
-        G.SETTINGS.swipe_only_mode = on
-        on_swipe_only_setting_changed(on)
+        G.FUNCS.change_portrait_hand_actions({ to_key = on and 3 or 1 })
     end},
     {1, 'main hand', function()
         G.FUNCS.change_play_main_hand({to_key = math.random(2)})

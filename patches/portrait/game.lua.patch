@@ -18,21 +18,18 @@
                  settings_ver = settings_file.version
              end
              for k, v in pairs(settings_file) do
-@@ -38,6 +38,13 @@
+@@ -38,6 +38,10 @@
      end
      self.SETTINGS.version = settings_ver or G.VERSION
      self.SETTINGS.paused = nil
 +    portrait_take_launcher_choices()
 +    portrait_keep_descriptions()
 +
-+    --Latch Swipe Only mode for this session. The flag is read by layout code
-+    --(portrait scale, hand offset, button row) and must never change while a
-+    --stage is live — mid-session toggles re-latch in prep_stage instead.
-+    self.F_SWIPE_ONLY = not not self.SETTINGS.swipe_only_mode
++    self.F_SWIPE_ONLY = portrait_swipe_only()
  
      local new_colour_proto = self.C["SO_"..(self.SETTINGS.colourblind_option and 2 or 1)]
      self.C.SUITS.Hearts = new_colour_proto.Hearts
-@@ -1151,12 +1158,16 @@
+@@ -1151,12 +1155,16 @@
          if self.blind_select then self.blind_select:remove(); self.blind_select = nil end
          if self.booster_pack then self.booster_pack:remove(); self.booster_pack = nil end
          if self.MAIN_MENU_UI then self.MAIN_MENU_UI:remove(); self.MAIN_MENU_UI = nil end
@@ -49,18 +46,7 @@
          if self.HUD_blind then self.HUD_blind:remove(); self.HUD_blind = nil end
          if self.HUD_tags then
              for k, v in pairs(self.HUD_tags) do
-@@ -1246,6 +1257,10 @@
-     self.STATE_COMPLETE = false
-     self.SETTINGS.paused = false
- 
-+    --Stage transition is the safe moment to apply a Swipe Only toggle made
-+    --mid-run: everything below (ROOM, resize, layouts) is rebuilt from scratch.
-+    self.F_SWIPE_ONLY = not not self.SETTINGS.swipe_only_mode
-+
-     self.ROOM = Node{T={
-         x = self.ROOM_PADDING_W,
-         y = self.ROOM_PADDING_H,
-@@ -1427,10 +1442,19 @@
+@@ -1427,10 +1435,19 @@
                  local SC_scale = 1.2
                  SC = Card(G.ROOM.T.w/2 - SC_scale*G.CARD_W/2, 10. + G.ROOM.T.h/2 - SC_scale*G.CARD_H/2, SC_scale*G.CARD_W, SC_scale*G.CARD_H, G.P_CARDS.empty, G.P_CENTERS['j_joker'])
                  SC.T.y = G.ROOM.T.h/2 - SC_scale*G.CARD_H/2
@@ -80,7 +66,7 @@
                  G.VIBRATION = G.VIBRATION + 2
                  play_sound('whoosh1', 0.7, 0.2)
                  play_sound('introPad1', 0.704, 0.6)
-@@ -1576,10 +1600,14 @@
+@@ -1576,10 +1593,14 @@
          CAI.TITLE_TOP_W,CAI.TITLE_TOP_H,
          {card_limit = 1, type = 'title'})
  
@@ -98,7 +84,7 @@
          G.ASSET_ATLAS["balatro"], {x=0,y=0})
  
      G.SPLASH_LOGO:set_alignment({
-@@ -1595,8 +1623,12 @@
+@@ -1595,8 +1616,12 @@
      G.SPLASH_LOGO.dissolve_colours = {G.C.WHITE, G.C.WHITE}
      G.SPLASH_LOGO.dissolve = 1   
  
@@ -112,7 +98,7 @@
      self.title_top:emplace(replace_card)
  
      replace_card.states.visible = false
-@@ -1703,13 +1735,20 @@
+@@ -1703,13 +1728,20 @@
          end
        }))
  
@@ -134,7 +120,7 @@
      }
  end
  
-@@ -2037,6 +2076,13 @@
+@@ -2037,6 +2069,13 @@
      local selected_back = saveTable and saveTable.BACK.name or (args.challenge and args.challenge.deck and args.challenge.deck.type) or (self.GAME.viewed_back and self.GAME.viewed_back.name) or self.GAME.selected_back and self.GAME.selected_back.name or 'Red Deck'
      selected_back = get_deck_from_name(selected_back)
      self.GAME = saveTable and saveTable.GAME or self:init_game_object()
@@ -148,7 +134,7 @@
      self.GAME.modifiers = self.GAME.modifiers or {}
      self.GAME.stake = args.stake or self.GAME.stake or 1
      self.GAME.STOP_USE = 0
-@@ -2265,7 +2311,12 @@
+@@ -2265,7 +2304,12 @@
  
      set_screen_positions()
  
@@ -162,7 +148,7 @@
      G.SPLASH_BACK:set_alignment({
          major = G.play,
          type = 'cm',
-@@ -2394,15 +2445,45 @@
+@@ -2394,15 +2438,45 @@
      self.deck:hard_set_cards()
      
      self.HUD = UIBox{
@@ -210,7 +196,7 @@
      G.hand_text_area = {
          chips = self.HUD:get_UIE_by_ID('hand_chips'),
          mult = self.HUD:get_UIE_by_ID('hand_mult'),
-@@ -2435,6 +2516,8 @@
+@@ -2435,6 +2509,8 @@
      G.FUNCS.blind_chip_UI_scale(G.hand_text_area.blind_chips)
       
      self.HUD:recalculate()
@@ -219,7 +205,7 @@
  
      G.E_MANAGER:add_event(Event({
          trigger = 'immediate',
-@@ -2809,6 +2892,7 @@
+@@ -2809,6 +2885,7 @@
                  love.graphics.pop()
              end
          end
@@ -227,7 +213,7 @@
  
          for k, v in pairs(self.I.CARD) do
              if (not v.parent and v ~= self.CONTROLLER.dragging.target and v ~= self.CONTROLLER.focused.target) then
-@@ -2843,6 +2927,7 @@
+@@ -2843,6 +2920,7 @@
              love.graphics.pop()
              
              if self.OVERLAY_TUTORIAL.highlights then 
@@ -235,7 +221,7 @@
                  for k, v in ipairs(self.OVERLAY_TUTORIAL.highlights) do
                      love.graphics.push()
                      v:translate_container()
-@@ -2853,6 +2938,7 @@
+@@ -2853,6 +2931,7 @@
                      end
                      love.graphics.pop()
                  end
@@ -243,7 +229,7 @@
              end
          end
      end         
-@@ -2931,9 +3017,10 @@
+@@ -2931,9 +3010,10 @@
  love.graphics.pop()
      
      love.graphics.setCanvas(G.AA_CANVAS)
@@ -255,12 +241,12 @@
          G.ARGS.eased_cursor_pos = G.ARGS.eased_cursor_pos or {x=G.CURSOR.T.x,y=G.CURSOR.T.y, sx = G.CONTROLLER.cursor_position.x, sy = G.CONTROLLER.cursor_position.y}
          G.screenwipe_amt = G.screenwipe_amt and (0.95*G.screenwipe_amt + 0.05*((self.screenwipe and 0.4 or self.screenglitch and 0.4) or 0)) or 1
          G.SETTINGS.GRAPHICS.crt = G.SETTINGS.GRAPHICS.crt*0.3
-@@ -3009,20 +3096,21 @@
+@@ -3009,20 +3089,21 @@
  
  function Game:update_selecting_hand(dt)
      if not self.deck_preview and not G.OVERLAY_MENU and (
 -        (self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and ((not self.deck.cards[1].states.drag.is) or self.CONTROLLER.HID.touch) and (not self.CONTROLLER.HID.controller)) or 
-+        (self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and ((not self.deck.cards[1].states.drag.is) or self.CONTROLLER.HID.touch) and (not self.CONTROLLER.HID.controller) and not portrait_finger_up()) or 
++        (self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and ((not self.deck.cards[1].states.drag.is) or self.CONTROLLER.HID.touch) and (not self.CONTROLLER.HID.controller) and not portrait_deck_not_held()) or 
          G.CONTROLLER.held_buttons.triggerleft) then
          if self.buttons then
              self.buttons.states.visible = false
@@ -276,11 +262,11 @@
              blockable = false,
              func = function()
 -                if self.deck_preview and not (((self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and not self.CONTROLLER.HID.controller)) or G.CONTROLLER.held_buttons.triggerleft) then 
-+                if self.deck_preview and not (((self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and not self.CONTROLLER.HID.controller and not portrait_finger_up())) or G.CONTROLLER.held_buttons.triggerleft) then 
++                if self.deck_preview and not (((self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and not self.CONTROLLER.HID.controller and not portrait_deck_not_held())) or G.CONTROLLER.held_buttons.triggerleft) then 
                      self.deck_preview:remove()
                      self.deck_preview = nil
                      local _card = G.CONTROLLER.focused.target
-@@ -3044,10 +3132,7 @@
+@@ -3044,10 +3125,7 @@
          }))
      end
      if not self.buttons and not self.deck_preview then
@@ -292,21 +278,10 @@
      end
      if self.buttons and not self.buttons.states.visible and not self.deck_preview then
          self.buttons.states.visible = true
-@@ -3072,15 +3157,29 @@
+@@ -3072,15 +3150,18 @@
  function Game:update_shop(dt)
      if not G.STATE_COMPLETE then
          stop_use()
-+
-+        --Shop entry is a safe boundary to apply a pending Swipe Only toggle:
-+        --no cards are mid-animation and the shop UI hasn't been built yet, so
-+        --everything below picks up the new scale/layout. The next hand then
-+        --starts in the new mode without restarting the run.
-+        if G.F_PORTRAIT and G.F_SWIPE_ONLY ~= (not not G.SETTINGS.swipe_only_mode) then
-+            G.F_SWIPE_ONLY = not not G.SETTINGS.swipe_only_mode
-+            pcall(function() love.resize(love.graphics.getDimensions()) end)
-+            if G.HUD and G.ROOM then G.HUD.T.x = (G.ROOM.T.w - G.HUD.T.w)/2 end
-+            rebuild_buttons_uibox()
-+        end
 +
          ease_background_colour_blind(G.STATES.SHOP)
          local shop_exists = not not G.shop
@@ -323,7 +298,7 @@
                      G.shop.alignment.offset.x = 0
                      G.E_MANAGER:add_event(Event({
                          trigger = 'after',
-@@ -3283,7 +3382,10 @@
+@@ -3283,7 +3364,10 @@
                      definition = create_UIBox_blind_select(),
                      config = {align="bmi", offset = {x=0,y=G.ROOM.T.y + 29},major = G.hand, bond = 'Weak'}
                  }
@@ -334,7 +309,7 @@
                  G.ROOM.jiggle = G.ROOM.jiggle + 3
                  G.blind_select.alignment.offset.x = 0
                  G.CONTROLLER.lock_input = false
-@@ -3312,16 +3414,35 @@
+@@ -3312,16 +3396,35 @@
                  G.GAME.facing_blind = nil
                  save_run()
                  ease_background_colour_blind(G.STATES.ROUND_EVAL)

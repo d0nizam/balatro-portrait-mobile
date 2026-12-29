@@ -1,5 +1,6 @@
--- What is left in the deck, which shows while a finger is on the deck: in every layout, at the
--- sizes set and at the largest ones, with the lines it can have under its numbers.
+-- What is left in the deck, which shows while a finger is held on the deck: in every layout, at
+-- the sizes set and at the largest ones, with the lines it can have under its numbers. A tap opens
+-- the whole deck, and that alone.
 wait_title()
 unlock_all()
 G.FUNCS.start_run(nil, { stake = 1, seed = 'BPMTEST1' })
@@ -50,6 +51,23 @@ local function each(note)
     end
 end
 each('')
+x, y, w, h = rect(G.deck.cards[1])
+local px, py, small = x + w / 2, y + h / 2, false
+love.event.push('touchpressed', 992, px, py, 0, 0, 1)
+local pressed = G.TIMERS.TOTAL
+wait_until(function()
+    small = small or G.deck_preview ~= nil
+    return G.TIMERS.TOTAL - pressed > 0.2 * G.SPEEDFACTOR
+end, 5, 'the end of a slow tap')
+love.event.push('touchreleased', 992, px, py, 0, 0, 1)
+wait_until(function()
+    small = small or G.deck_preview ~= nil
+    return G.OVERLAY_MENU
+end, 5, 'the whole deck')
+check(not small, 'a tap on the deck opens the whole deck without the small window')
+settle_ui()
+G.FUNCS.exit_overlay_menu()
+settle_ui()
 portrait_sizes().table = 200
 portrait_sizes_changed()
 each('_large')

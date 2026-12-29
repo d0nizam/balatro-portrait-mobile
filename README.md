@@ -87,7 +87,7 @@ With a free Apple ID an app runs for 7 days and then has to be signed again; the
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/images/switch.gif" width="230" alt="Switching layouts mid-hand"/><br><b>Three layouts, any time</b><br><sub>Options → Settings → Game → Layout, even mid-hand</sub></td>
-    <td align="center" width="50%"><img src="docs/images/swipe.gif" width="230" alt="Swiping up to play and down to discard"/><br><b>Swipe to play</b><br><sub>up plays the hand, down discards it</sub></td>
+    <td align="center" width="50%"><img src="docs/images/swipe.gif" width="230" alt="Swiping up to play and down to discard"/><br><b>Swipe to play</b><br><sub>up plays the hand, down discards it, beside the buttons or instead of them</sub></td>
   </tr>
 </table>
 
@@ -231,6 +231,7 @@ A fork of **[Balatro Portrait Mobile](https://github.com/LoreanXavier/balatro-po
 **[ethangreen-dev](https://github.com/ethangreen-dev)** for Lovely ·
 **[WilsontheWolf](https://github.com/WilsontheWolf)** for Lovely Mobile Maker ·
 **[bladeSk](https://github.com/bladeSk)** for Readabletro ·
+**[The Sofia Sans Project Authors](https://github.com/lettersoup/Sofia-Sans)** for its letters in Bulgarian ·
 **[blake502](https://github.com/blake502)** for the Balatro APK Maker ·
 **KtourzaJeremy** for pull requests ·
 [Balatro Overhaul](https://github.com/JupiterianSoul/Balatro-Overhaul) for the idea of a launcher on the phone

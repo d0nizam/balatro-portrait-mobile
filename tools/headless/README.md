@@ -13,6 +13,7 @@ python tools/headless/run.py --scenario boot         # just boot to the title
 python tools/headless/run.py --scenario my_test.lua  # your own scenario
 python tools/headless/run.py --source love           # the built Game.love instead of src/
 python tools/headless/run.py --scenario menus --lang de   # one language
+python tools/headless/run.py --scenario menus --readable  # with Readabletro on from the start
 python tools/headless/sheet.py .headless/out/phone   # contact sheet of a run's screenshots
 python tools/headless/run.py --scenario all --mods smods-26,talisman   # with mods (see below)
 python tools/headless/run.py --scenario mods --mods smods-26 --source vanilla  # unmodded game as a baseline

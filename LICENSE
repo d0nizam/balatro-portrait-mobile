@@ -37,4 +37,6 @@ copy, remain subject to LocalThunk's copyright and are NOT covered by this
 license. You must own a legal copy of Balatro to use this project.
 
 The bundled Readabletro patch assets (patches/readabletro/) are from the
-Readabletro project by bladeSk and remain under their original terms.
+Readabletro project by bladeSk and remain under their original terms. Beside
+them, SofiaSansCondensed-ExtraBold.ttf is under the SIL Open Font License 1.1
+(patches/readabletro/fonts/SofiaSansCondensed-OFL.txt).

@@ -30,7 +30,6 @@
 
 local L_BASE, V_BASE = 0.44, 0.62
 local L, V = L_BASE, V_BASE
-local EN_K = 1 -- see fit_label_scale
 --The player's sizes (portrait_sizes.lua): T for the panels' text and what
 --holds it, B the label size of the button bar. Widths stay the frame's.
 local T, B = 1, L_BASE
@@ -41,13 +40,6 @@ local DOCK_GAP = 0.95 -- room for a selected card's lift between hand and score 
 --Labels are sized for the English font. A language whose font draws a
 --shorter line (Russian's Noto: a tenth shorter) gets its labels grown to
 --match, never shrunk.
---The sizes themselves are set for the game's pixel font (m6x11, whose line
---is as tall as its point size). Readabletro swaps in TypoQuik, whose letters and
---line are a tenth taller (portrait_readable.lua): labels, values and the score
---line's text (EN_K) are scaled back to the pixel font's line, so the HUD keeps
---the height it was laid out for (on a tablet the taller HUD pushed the joker
---shelf onto the score line).
-PORTRAIT_PIXEL_LINE = 1.0 * 0.83 -- m6x11: height per point x its TEXT_HEIGHT_SCALE
 
 --A short room (a tablet, an opened foldable) has the width for larger text but
 --not the height: there the panels and the bar stop growing earlier. From the height
@@ -79,15 +71,9 @@ local function fit_label_scale()
   local en, font = G.LANGUAGES['en-us'].font, G.LANG and G.LANG.font
   if not (font and font.FONT and en and en.FONT) then return end
   local function line(f) return f.FONT:getHeight() * f.FONTSCALE * f.TEXT_HEIGHT_SCALE end
-  EN_K = 1
-  if en.render_scale and en.render_scale > 0 then
-    local per_point = en.FONT:getHeight() / en.render_scale * en.TEXT_HEIGHT_SCALE
-    -- Only a clearly taller font; the pixel font itself stays at exactly 1.
-    if per_point > PORTRAIT_PIXEL_LINE * 1.05 then EN_K = math.max(0.75, PORTRAIT_PIXEL_LINE / per_point) end
-  end
-  local label = L_BASE * EN_K * math.max(1, math.min(1.2, line(en) / line(font)))
+  local label = L_BASE * math.max(1, math.min(1.2, line(en) / line(font)))
   T = portrait_table_size()
-  L, V = label * T, V_BASE * EN_K * T
+  L, V = label * T, V_BASE * T
   B = label * portrait_button_size()
 end
 
@@ -181,7 +167,7 @@ G.FUNCS.portrait_chip_UI_set = function(e)
   local before = G.GAME.chips_text
   G.FUNCS.chip_UI_set(e)
   if G.GAME.chips_text ~= before or not e.config.scaled then
-    local scale = math.min(0.8, scale_number(G.GAME.chips, 1.1)) * (e.config.scale_mult or 1) * EN_K
+    local scale = math.min(0.8, scale_number(G.GAME.chips, 1.1)) * (e.config.scale_mult or 1)
     if e.config.fit_w then
       local font = (e.config.lang or G.LANG).font
       local w = font.FONT:getWidth(tostring(G.GAME.chips_text)) * font.squish * font.FONTSCALE / G.TILESIZE
@@ -484,14 +470,14 @@ local function hand_row(meter_w, name_w, stacked, compact, large)
   local ch = G.GAME.current_round.current_hand
   local function meter(side, colour, ref_value, id, area_id, func, flame_id)
     local flame = {n=G.UIT.O, config={func = 'flame_handler', no_role = true, id = flame_id, object = Moveable(0,0,0,0), w = 0, h = 0, _w = 2.5, _h = 2.5}}
-    local value = {n=G.UIT.O, config={id = id, func = func, fit_w = meter_w - 0.25, object = DynaText({string = {{ref_table = ch, ref_value = ref_value}}, colours = {light()}, font = en_font(), shadow = true, float = true, scale = (compact and 0.7 or 0.9) * EN_K * T})}}
+    local value = {n=G.UIT.O, config={id = id, func = func, fit_w = meter_w - 0.25, object = DynaText({string = {{ref_table = ch, ref_value = ref_value}}, colours = {light()}, font = en_font(), shadow = true, float = true, scale = (compact and 0.7 or 0.9) * T})}}
     local pad = {n=G.UIT.B, config={w = 0.1, h = 0.1}}
     return {n=G.UIT.C, config={align = side, minw = meter_w, minh = (compact and 0.6 or 0.8) * T, r = 0.1, colour = colour, id = area_id, emboss = 0.05}, nodes=
       side == "cr" and {flame, value, pad} or {flame, pad, value}}
   end
   -- The level ("lvl.99", "niveau 99") keeps its room beside the name.
   local name_fit = name_w - 0.2 - (large and 0 or text_w(' '..localize('k_lvl')..'99', L))
-  local name_scale = (large and 0.8 or 0.6) * EN_K * T
+  local name_scale = (large and 0.8 or 0.6) * T
   local level = {n=G.UIT.T, config={ref_table = ch, ref_value = 'hand_level', scale = L, colour = light(), id = 'hand_level', shadow = true}}
   local name = {n=G.UIT.C, config={align = "cm", minw = name_w, maxw = name_w, minh = stacked and (compact and 0.42 or large and 0.68 or 0.5) * T or nil}, nodes={
     {n=G.UIT.O, config={id = 'hand_name', func = 'portrait_hand_text_UI_set', fit_w = name_fit, object = DynaText({string = {{ref_table = ch, ref_value = "handname_text"}}, colours = {light()}, shadow = true, float = true, scale = name_scale})}},
@@ -501,7 +487,7 @@ local function hand_row(meter_w, name_w, stacked, compact, large)
   local meters = {
     meter("cr", G.C.UI_CHIPS, 'chip_text', 'hand_chips', 'hand_chip_area', 'portrait_hand_chip_UI_set', 'flame_chips'),
     {n=G.UIT.C, config={align = "cm", padding = 0.05}, nodes={
-      {n=G.UIT.T, config={text = "X", lang = G.LANGUAGES['en-us'], scale = 0.8 * EN_K * T, colour = G.C.UI_MULT, shadow = true}},
+      {n=G.UIT.T, config={text = "X", lang = G.LANGUAGES['en-us'], scale = 0.8 * T, colour = G.C.UI_MULT, shadow = true}},
     }},
     meter("cl", G.C.UI_MULT, 'mult_text', 'hand_mult', 'hand_mult_area', 'portrait_hand_mult_UI_set', 'flame_mult'),
   }
@@ -522,7 +508,7 @@ end
 function create_UIBox_hand_preview()
   local ch = G.GAME.current_round.current_hand
   local _, W = portrait_frame()
-  local number = 0.62 * EN_K * T
+  local number = 0.62 * T
   local function moving(id, value, scale, fit_w, font)
     return {n=G.UIT.O, config={id = id, func = 'portrait_fit_text', fit_w = fit_w, object = DynaText({string = {{ref_table = ch, ref_value = value}}, colours = {light()}, font = font, shadow = true, float = true, scale = scale})}}
   end
@@ -532,7 +518,7 @@ function create_UIBox_hand_preview()
   local name_w = W - 0.6 - text_w(localize('k_lvl')..'99', L) - 2 * 1.7 - text_w(' X ', number)
   return {n=G.UIT.ROOT, config={align = "cm", padding = 0.02, colour = G.C.CLEAR, func = 'hand_preview_visibility', id = 'hand_preview_root'}, nodes={
     {n=G.UIT.R, config={id = 'hand_preview_pill', align = "cm", padding = 0.07, r = 0.12, colour = darken(G.C.BLACK, 0.1), emboss = 0.05, outline = 1.2, outline_colour = adjust_alpha(G.C.WHITE, 0.12)}, nodes={
-      moving('hand_preview_name', 'handname_text', 0.72 * EN_K * T, name_w),
+      moving('hand_preview_name', 'handname_text', 0.72 * T, name_w),
       hgap(0.12),
       {n=G.UIT.T, config={ref_table = ch, ref_value = 'hand_level', scale = L, colour = light(), shadow = true}},
       hgap(0.18),
@@ -759,7 +745,7 @@ local function create_UIBox_HUD_classic()
         {n=G.UIT.R, config={align = "cm", minw = right_w, minh = SCORE_H * T, r = 0.1, colour = G.C.DYN_UI.BOSS_MAIN}, nodes={round_score(right_w - 0.12)}},
         vgap(0.08),
         {n=G.UIT.R, config={id = 'hand_text_area', align = "cm", minw = right_w, minh = (BLIND_H - SCORE_H) * T - 0.08 + portrait_badge_room(), r = 0.1, colour = darken(G.C.BLACK, 0.1)}, nodes={
-          hand_row((right_w - 0.12 - 0.12 - 0.1 - text_w('X', 0.8 * EN_K * T)) / 2, right_w - 0.12, true, false, true),
+          hand_row((right_w - 0.12 - 0.12 - 0.1 - text_w('X', 0.8 * T)) / 2, right_w - 0.12, true, false, true),
         }},
       }},
     }},

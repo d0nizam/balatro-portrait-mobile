@@ -163,6 +163,11 @@ local function resize_window(w, h)
     real_setMode(w, h, pinned_flags())
 end
 
+-- What the launchers write into globals.lua for a player who wants Readabletro.
+if os.getenv('BPM_HL_READABLE') and PORTRAIT_LAUNCHER then
+    PORTRAIT_LAUNCHER.readabletro = true
+end
+
 -- The 12 s intro (logo, card flip) is the game's own "Skip splash" setting
 -- away; only the boot scenario, which tests it, keeps it (BPM_HL_SPLASH=1).
 if os.getenv('BPM_HL_SPLASH') ~= '1' and Game and Game.splash_screen then
@@ -891,8 +896,10 @@ end
 -- in view. A deck's face-down pile is left out.
 function api.hover_all(tag)
     local targets, seen = {}, {}
+    local bottom = love.graphics.getHeight() / (G.TILESIZE * G.TILESCALE) - G.ROOM.T.y
     local function add(o)
-        if o and not seen[o] and not o.REMOVED then
+        -- The shop waits under the screen while a pack is open.
+        if o and not seen[o] and not o.REMOVED and o.T.y < bottom then
             seen[o] = true
             targets[#targets + 1] = o
         end

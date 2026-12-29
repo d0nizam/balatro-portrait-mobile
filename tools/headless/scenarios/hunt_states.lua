@@ -52,8 +52,7 @@ local function shake(tag, what)
         end)
         for _, on in ipairs({true, false}) do
             step(tag .. ' swipe ' .. tostring(on), function()
-                G.SETTINGS.swipe_only_mode = on
-                on_swipe_only_setting_changed(on)
+                G.FUNCS.change_portrait_hand_actions({ to_key = on and 3 or 1 })
                 wait(3)
                 key_check(tag .. ' swipe ' .. tostring(on), what)
                 screen_check(tag .. '_swipe')

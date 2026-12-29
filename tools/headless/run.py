@@ -425,6 +425,8 @@ def run_one(love_exe, game_dir, scenario, device, spec, args):
     # starts at the title.
     if args.splash or os.path.basename(args.scenario).split(".")[0] == "boot":
         env["BPM_HL_SPLASH"] = "1"
+    if args.readable:
+        env["BPM_HL_READABLE"] = "1"
 
     # Every run starts from an empty profile, so a run left over from the last
     # test cannot turn "New Run" into "Continue". Never the real Balatro save.
@@ -532,6 +534,7 @@ def main():
     ap.add_argument("--realtime", action="store_true",
                     help="follow the wall clock instead of stepping time frame by frame (slower)")
     ap.add_argument("--splash", action="store_true", help="play the intro instead of skipping it")
+    ap.add_argument("--readable", action="store_true", help="start with Readabletro on, as the launchers do")
     ap.add_argument("--visible", action="store_true", help="put the window on screen to watch it")
     ap.add_argument("--sound", action="store_true", help="keep audio on")
     ap.add_argument("--os", choices=["auto", "Windows", "Android", "iOS"], default="auto",

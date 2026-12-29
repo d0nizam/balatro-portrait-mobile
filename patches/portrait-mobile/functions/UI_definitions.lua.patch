@@ -1456,7 +1456,7 @@
 +      G.F_PORTRAIT and portrait_layout() == 'classic' and create_option_cycle({w = 5, label = portrait_text('run_info'),scale = 0.8, options = portrait_say(ml_runinfo_options_pos_opt), opt_callback = 'change_runinfo_options_position', current_option = (G.SETTINGS.runinfo_options_button_pos)}) or nil,
 +      G.F_RUMBLE and create_toggle({label = localize('b_set_rumble'), ref_table = G.SETTINGS, ref_value = 'rumble'}) or nil,
 +      create_option_cycle({w = 5, label = portrait_text('actions'),scale = 0.8, options = portrait_card_action_names(), opt_callback = 'change_portrait_card_actions', current_option = portrait_card_actions()}),
-+      G.F_PORTRAIT and create_toggle({label = portrait_say('Swipe Only Mode (no Play/Discard buttons)'), ref_table = G.SETTINGS, ref_value = 'swipe_only_mode', callback = on_swipe_only_setting_changed}) or nil,
++      G.F_PORTRAIT and create_option_cycle({w = 5, label = portrait_text('hand_actions'),scale = 0.8, options = portrait_hand_action_names(), opt_callback = 'change_portrait_hand_actions', current_option = portrait_hand_actions()}) or nil,
 +      G.F_MOBILE_UI and create_toggle({label = portrait_tap_descriptions_label(), ref_table = G.SETTINGS, ref_value = 'tap_descriptions'}) or nil,
 +      G.F_HAPTIC and create_option_cycle({w = 5, id = 'haptic_level', label = portrait_say('Haptic Feedback'),scale = 0.8, options = portrait_say(HAPTIC_OPTIONS), opt_callback = 'change_haptic_level', current_option = haptic_option()}) or nil,
        create_slider({label = localize('b_set_screenshake'),w = 4, h = 0.4, ref_table = G.SETTINGS, ref_value = 'screenshake', min = 0, max = 100}),

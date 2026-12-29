@@ -38,8 +38,7 @@ end
 local function small_letters()
   local en, font = G.LANGUAGES and G.LANGUAGES['en-us'].font, G.LANG and G.LANG.font
   if not (en and en.FONT and font and font.FONT) then return 1 end
-  -- Against the game's own font, also while Readabletro's taller one stands in for it.
-  return math.max(1, math.min(1.35, math.min(line_height(en), PORTRAIT_PIXEL_LINE) / line_height(font)))
+  return math.max(1, math.min(1.35, line_height(en) / line_height(font)))
 end
 portrait_small_letters = small_letters
 
@@ -386,7 +385,8 @@ end
 local function size_description(box)
   local want = portrait_size('texts')
   if want == 1 and small_letters() == 1 then return end
-  size_box(box, want, description_past_room, false, lowest_line('texts'))
+  -- Over a card of the Collection there can be less room than the game's own size takes, lying down.
+  size_box(box, want, description_past_room, false, lowest_line('texts'), nil, 0.8)
   settle(box)
 end
 
@@ -467,13 +467,30 @@ function portrait_draw_card_buttons()
   areas_drawn = false
 end
 
---What a card in the shop or a pack has under it or beside it stays on the screen.
-local function keep_on_screen(box)
-  local over = math.max(0, box.T.x + box.T.w - G.ROOM.T.w + 0.12) + math.min(0, box.T.x - 0.12)
-  if math.abs(over) < 0.01 then return end
-  box.alignment.offset.x = box.alignment.offset.x - over
-  UIBox.recalculate(box)
+--What a card in the shop or a pack has under it stays on the screen. Asked for again with each
+--card that is chosen: a button is made, and sized, also while the shop is still below the screen
+--(a pack is open, a run goes on in the shop), and was then lifted by all of that way.
+local function place_under(box)
+  local card, offset = box.config.parent, box.alignment.offset
+  box.portrait_made_at = box.portrait_made_at or {x = offset.x, y = offset.y}
+  offset.x, offset.y = box.portrait_made_at.x, box.portrait_made_at.y
+  if G.F_PORTRAIT then
+    local x = card.T.x + (card.T.w - box.T.w) / 2 + offset.x
+    offset.x = offset.x - math.max(0, x + box.T.w - G.ROOM.T.w + 0.12) - math.min(0, x - 0.12)
+  end
+  local area = card.area
+  if area and area.config.type == 'shop' then -- the packs are the last thing above the screen's edge
+    local lift = G.F_PORTRAIT and 0.45 * card.T.h or G.HIGHLIGHT_H
+    local bottom = area.T.y + (area.T.h + card.T.h) / 2 - lift + offset.y + box.T.h
+    offset.y = offset.y - math.max(0, bottom - (screen_h() - G.ROOM.T.y - 0.15))
+  end
   settle(box)
+end
+
+function portrait_buttons_of_chosen(card)
+  if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return end
+  if card.children.buy_and_use_button and G.F_PORTRAIT then portrait_side_buttons(card.children.buy_and_use_button) end
+  if card.children.buy_button then place_under(card.children.buy_button) end
 end
 
 local function size_card_buttons(box)
@@ -485,13 +502,7 @@ local function size_card_buttons(box)
   if box.alignment.type:find('b') and box.alignment.type:find('i') then
     box.alignment.offset.y = box.alignment.offset.y + box.T.h - h
   end
-  -- The packs are the last thing above the edge of the screen.
-  local card = box.config.parent
-  local lift = G.F_PORTRAIT and 0.45 * card.T.h or G.HIGHLIGHT_H
-  local below = card.area and card.area.config.type == 'shop' and card.T.y + card.T.h - lift + box.alignment.offset.y + box.T.h - (screen_h() - G.ROOM.T.y - 0.15) or 0
-  if below > 0 then box.alignment.offset.y = box.alignment.offset.y - below end
-  settle(box)
-  if G.F_PORTRAIT and card.area and box.alignment.type:find('b') then keep_on_screen(box) end
+  if box.alignment.type:find('b') and box.config.parent.area then place_under(box) else settle(box) end
 end
 
 --How long a line in a menu can be written, to be w wide once the menu is sized.
