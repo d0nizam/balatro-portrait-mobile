@@ -793,7 +793,7 @@ function portrait_deck_preview(def)
   local panel = def.nodes[1]
   local function larger(node, by)
     local c = node.config
-    if node.n == G.UIT.T and c.scale < 0.35 then c.scale = by * c.scale end
+    if node.n == G.UIT.T and c.scale < 0.45 then c.scale = math.min(by * c.scale, 0.54) end
     for _, child in pairs(node.nodes or {}) do larger(child, by) end
   end
   for i, column in ipairs(panel.nodes[1].nodes) do
@@ -813,12 +813,11 @@ end
 function portrait_size_deck_preview(box)
   if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return end
   local want, _, room_w = portrait_size('table'), portrait_frame()
-  local bottom, top = G.hand.T.y - 0.8, G.jokers.T.y + G.jokers.T.h + 0.4
-  if G.F_PORTRAIT then
-    box.alignment.offset.y = -0.35
-    want, bottom, top = 2, portrait_hand_rest_y() - 0.35, portrait_shelf_floor()
-  end
-  apply(box, math.max(1, math.min(want, room_w / box.T.w, (bottom - top) / box.T.h)), 1)
+  -- Between the jokers' count and the hand, which goes down for it.
+  local over, hand_y, top = 0.6, G.TILE_H - G.hand.T.h, G.jokers.T.y + G.jokers.T.h + portrait_count_height() + 0.05
+  if G.F_PORTRAIT then want, over, hand_y, top = 2, 0.35, portrait_hand_rest_y(), portrait_shelf_floor() end
+  box.alignment.offset.y = -over
+  apply(box, math.max(0.9, math.min(want, room_w / box.T.w, (hand_y - over - top) / box.T.h)), 1)
   settle(box)
 end
 

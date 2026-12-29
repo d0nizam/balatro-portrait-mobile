@@ -631,7 +631,7 @@ local audit_seen = {}
 local UI_TEXT_MIN_PX = 5.5
 -- A line lower than this, of the short side of the screen, is under a millimetre and a half on a
 -- phone. As it is drawn: the game shrinks what does not fit its place after the size is set.
-local SMALL = 0.0215
+local SMALL = 0.0208
 
 -- A cut that keeps the report valid UTF-8.
 local function audit_cut(s)

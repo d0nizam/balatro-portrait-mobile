@@ -27,7 +27,7 @@ local function hold(name)
     check(box and not box.REMOVED, name .. ': stays while the finger is there')
     local T, bottom = box.UIRoot.T, G.hand.T.y
     check(T.x >= 0 and T.x + T.w <= G.ROOM.T.w + 0.01, ('%s: on the screen (%.2f..%.2f of %.2f)'):format(name, T.x, T.x + T.w, G.ROOM.T.w))
-    check(T.y + T.h <= bottom and (not G.F_PORTRAIT or T.y > G.deck.T.y + G.deck.T.h), ('%s: between the deck and the hand (%.2f..%.2f)'):format(name, T.y, T.y + T.h))
+    check(T.y + T.h <= bottom and (G.F_PORTRAIT or T.y > G.jokers.T.y + G.jokers.T.h + portrait_count_height()) and (not G.F_PORTRAIT or T.y > G.deck.T.y + G.deck.T.h), ('%s: between the deck and the hand (%.2f..%.2f)'):format(name, T.y, T.y + T.h))
     local columns = box.UIRoot.children[1].children[1].children
     for k = 2, #columns[1].children do
         local suit, row = columns[1].children[k].T, columns[2].children[k].T
