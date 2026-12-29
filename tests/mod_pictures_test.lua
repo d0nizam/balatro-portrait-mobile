@@ -25,7 +25,7 @@ local function u32(n) return string.char(math.floor(n / 2^24), math.floor(n / 65
 love = {
     system = {getOS = function() return os_name end},
     data = {newDataView = function(file, from, size) return {getString = function() return file.bytes:sub(from + 1, from + size) end} end},
-    image = {newImageData = function(file) return data(file.path) end},
+    image = {newImageData = function(file, h) return h and {w = file, h = h} or data(file.path) end},
     graphics = {
         getSystemLimits = function() return {texturesize = 8192} end,
         newImage = function(d, settings)
@@ -102,6 +102,23 @@ check("the size of one that waits", many[1].columns, 10)
 check("LÖVE gets its functions back", love.image.newImageData == new_image_data and love.graphics.newImage == new_image)
 check("the pixels a mod asks for are the picture's", drawn_on.pixels.path, "mod/assets/2x/drawn_on.png")
 check("and its own picture stays", rawget(drawn_on, "image") ~= nil)
+
+-- A mod that reads a large sheet of its own, and makes an empty one, while an atlas is loaded.
+files["other/sheet.png"] = {w = 2840, h = 3800}
+local theirs, empty
+local new_file_data = NFS.newFileData
+NFS.newFileData = function(path)
+    if path:find("many6") and not theirs then
+        theirs, empty = false, love.image.newImageData(8, 8)
+        theirs = love.image.newImageData(NFS.newFileData("other/sheet.png"))
+    end
+    return new_file_data(path)
+end
+many[6]:inject()
+NFS.newFileData = new_file_data
+check("another mod's picture read meanwhile is a real one", theirs.path, "other/sheet.png")
+check("and so is one it makes", empty.w, 8)
+check("the atlas still waits for its own", many[6].portrait_picture and many[6].portrait_picture.path, "mod/assets/2x/many6.png")
 
 decoded = {}
 local shown = many[1].image

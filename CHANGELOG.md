@@ -25,7 +25,8 @@ All notable changes to Balatro Portrait Mobile.
   or put it back, and move it, when the arrows carry it along. Upright they are at the bottom of the
   screen, under the thumb, and in landscape in the empty strip to the right of the table. An arrow
   held goes on by itself. With a large hand a card shows only a strip of its edge, too narrow for a
-  finger; the one the buttons are on is whole, over the others, in a frame. With many jokers or
+  finger; the one the buttons are on is whole, over the others, in a frame, and only a chosen one
+  stands out of the row. With many jokers or
   consumables a tap somewhere on the row brings them for it, in the shop too.
 - **Steamodded's New Run is made for a finger.** Its stakes were chips a fingertip wide, eight in a
   row across a box for thirty-two: now they are as large as their number allows. Its buttons are as
@@ -87,6 +88,19 @@ All notable changes to Balatro Portrait Mobile.
 - A consumable bought in the shop no longer keeps "Buy and Use" over its Sell and Use.
 - The shop's sign is made again when the layout is changed in the shop. Focus's wide one stayed
   in the narrower place of the other two, and in Bulgarian it ran off the screen.
+- Packs lie inside their box in the shop and the prices inside its frame.
+- "8/8", "0/5" and the other counts have a row of their own at every size: with large ones the buttons
+  under the hand and the blinds lay over them.
+- **The window with what is left in the deck**, while a finger is on it, is as wide as the screen, its
+  numbers half as large again, and goes when the finger is lifted.
+- **Skip in the tutorial is as large as the other buttons**, beside Jimbo and away from Next. It was a
+  small one over Run Info. In landscape it is in the empty strip on the right.
+- A boss's rule is broken into lines as a whole, not each of its lines on its own, which left single
+  words between them, and in the score panel both of its lines have their share.
+- On a tablet One-Thumb's score line no longer lies over the jokers in languages with long words: the
+  hand rises only as far as there is room.
+- Only an atlas's own file waits to be read until a card shows it. Any large picture another mod
+  read in that moment was put off too, and the mod got a stand-in for it.
 - **The app has a package name of its own**, `com.d0nizam.balatro`, no longer the one of the project
   this is a fork of. To Android that is another app: it installs beside the one you have, and with
   access to all files finds the saves and mods in `Documents/Balatro` by itself.

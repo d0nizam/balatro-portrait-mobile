@@ -446,8 +446,8 @@
 -                }}
 -
 -                --UIBox_button{label = {localize('b_skip').." >"}, focus_args = {button = 'b', orientation = 'bmi', offset = {x = 0, y = 0.1}}, func = 'set_button_pip', button = "skip_tutorial_section", align = 'tm', minw = 1.6, minh = 1.5, scale = 0.45, colour = G.C.JOKER_GREY}
-+            {n=G.UIT.R, config={align = "tr", minh = G.ROOM.T.h, minw = G.ROOM.T.w}, nodes={
-+                UIBox_button{label = {localize('b_skip').." >"}, button = "skip_tutorial_section", minw = 1.3, scale = 0.45, colour = G.C.JOKER_GREY}
++            {n=G.UIT.R, config={align = "tr", minh = G.ROOM.T.h, minw = portrait_tutorial_width()}, nodes={
++                not G.F_PORTRAIT and portrait_tutorial_skip(portrait_size('buttons')) or nil -- upright it is beside Jimbo
              }}
          }},
          config = {
@@ -482,7 +482,7 @@
      local pos = args.pos or {x=attach.major.T.x + attach.major.T.w/2, y=attach.major.T.y + attach.major.T.h/2}
      local button = args.button or {button = localize('b_next'), func = 'tut_next'}
      args.highlight = args.highlight or {}
-@@ -2258,7 +2338,6 @@
+@@ -2258,13 +2338,13 @@
          func = function()
              if G.OVERLAY_TUTORIAL and G.OVERLAY_TUTORIAL.step == step and
              not G.OVERLAY_TUTORIAL.step_complete then
@@ -490,7 +490,14 @@
                  G.CONTROLLER.interrupt.focus = true
                  G.OVERLAY_TUTORIAL.Jimbo = G.OVERLAY_TUTORIAL.Jimbo or Card_Character(pos)
                  if type(args.highlight) == 'function' then args.highlight = args.highlight() end
-@@ -2280,9 +2359,17 @@
+                 args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.Jimbo
+                 G.OVERLAY_TUTORIAL.Jimbo:add_speech_bubble(args.text_key, align, args.loc_vars)
+                 G.OVERLAY_TUTORIAL.Jimbo:set_alignment(attach)
++                if G.F_PORTRAIT then G.OVERLAY_TUTORIAL.Jimbo:portrait_add_skip() end
+                 if args.hard_set then G.OVERLAY_TUTORIAL.Jimbo:hard_set_VT() end
+                 G.OVERLAY_TUTORIAL.button_listen = nil
+                 if G.OVERLAY_TUTORIAL.content then G.OVERLAY_TUTORIAL.content:remove() end
+@@ -2280,9 +2360,17 @@
                        }
                      args.highlight[#args.highlight+1] = G.OVERLAY_TUTORIAL.content
                  end
@@ -510,7 +517,7 @@
                  G.OVERLAY_TUTORIAL.Jimbo:say_stuff(2*(#(G.localization.misc.tutorial[args.text_key] or {}))+1)
                  if args.snap_to then
                      G.E_MANAGER:add_event(Event({
-@@ -2385,10 +2472,8 @@
+@@ -2385,10 +2473,8 @@
  end
  
  function get_new_boss()
@@ -521,7 +528,7 @@
      if G.GAME.perscribed_bosses and G.GAME.perscribed_bosses[G.GAME.round_resets.ante] then 
          local ret_boss = G.GAME.perscribed_bosses[G.GAME.round_resets.ante] 
          G.GAME.perscribed_bosses[G.GAME.round_resets.ante] = nil
-@@ -2400,20 +2485,11 @@
+@@ -2400,20 +2486,11 @@
      local eligible_bosses = {}
      for k, v in pairs(G.P_BLINDS) do
          if not v.boss then

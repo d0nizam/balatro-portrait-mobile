@@ -52,16 +52,27 @@ PORTRAIT_PIXEL_LINE = 1.0 * 0.83 -- m6x11: height per point x its TEXT_HEIGHT_SC
 --A short room (a tablet, an opened foldable) has the width for larger text but
 --not the height: there the panels and the bar stop growing earlier. From the height
 --where a layout fits only as it is, to the one where it can grow whole.
+--A language whose words need a second line can need more: what does not fit once it is
+--placed gives up some of that growth (portrait_place_areas).
 local GROWS_FROM, GROWS_WHOLE = {classic = 20, one_thumb = 22.3, focus = 20.8}, 26
+local growth, growth_for = 1, nil
 local function room_for(size, most)
   local h, least = G.ROOM and G.ROOM.T and G.ROOM.T.h or 27, GROWS_FROM[portrait_layout()]
-  return math.min(size, 1 + (most - 1) * math.max(0, math.min(1, (h - least) / (GROWS_WHOLE - least))))
+  local sizes = portrait_sizes()
+  local now = table.concat({portrait_layout(), h, G.SETTINGS.language, sizes.table, sizes.buttons, tostring(G.F_SWIPE_ONLY)}, ' ')
+  if now ~= growth_for then growth_for, growth = now, 1 end
+  return math.min(size, 1 + growth * (most - 1) * math.max(0, math.min(1, (h - least) / (GROWS_WHOLE - least))))
 end
 
 --Play and Discard of each bar, with the row under them in One-Thumb.
 local BAR_H = {classic = 2.2, one_thumb = 1.7 + 0.72, focus = 1.55}
 function portrait_button_size()
   return room_for(portrait_size('buttons'), 1.6)
+end
+
+--The panels' size, as far as the layout has height for it.
+function portrait_table_size()
+  return G.F_PORTRAIT and room_for(portrait_size('table'), 1.25) or math.min(portrait_size('table'), 1.25)
 end
 
 local function fit_label_scale()
@@ -75,16 +86,24 @@ local function fit_label_scale()
     if per_point > PORTRAIT_PIXEL_LINE * 1.05 then EN_K = math.max(0.75, PORTRAIT_PIXEL_LINE / per_point) end
   end
   local label = L_BASE * EN_K * math.max(1, math.min(1.2, line(en) / line(font)))
-  T = room_for(portrait_size('table'), 1.25)
+  T = portrait_table_size()
   L, V = label * T, V_BASE * EN_K * T
   B = label * portrait_button_size()
 end
 
---How much taller than normal the bar is, which the hand moves up by.
+--How far under the hand its bar starts: past the count, "8/8". Swipe Only's row begins with
+--its cue, level with the count.
+local BAR_GAP = 0.3
+function portrait_bar_gap()
+  if G.F_PORTRAIT and G.F_SWIPE_ONLY then return 0.02 end
+  return (G.F_PORTRAIT or G.F_MOBILE_UI) and math.max(BAR_GAP, portrait_count_height()) or BAR_GAP
+end
+
+--How much taller than normal the bar is, with the count over it. The hand moves up by that.
 function portrait_bar_growth()
   local h = BAR_H[portrait_layout()]
-  if G.F_SWIPE_ONLY then h = 0.72 end
-  return h * (portrait_button_size() - 1)
+  if G.F_SWIPE_ONLY then return 0.72 * (portrait_button_size() - 1) end
+  return h * (portrait_button_size() - 1) + portrait_bar_gap() - BAR_GAP
 end
 
 --Where every builder starts: the frame, and the label size for the language.
@@ -522,6 +541,38 @@ function create_UIBox_hand_preview()
       meter('hand_preview_mult', 'mult_text', G.C.UI_MULT),
     }}
   }}
+end
+
+--A text element's words in lines, one under another in its middle.
+function portrait_set_lines(c)
+  if not c.portrait_lines then return end
+  local font = c.lang.font
+  font.FONT:setLineHeight(font.TEXT_HEIGHT_SCALE)
+  c.text_drawable:setf({G.C.WHITE, c.text}, font.FONT:getWidth(c.text), 'center')
+end
+
+--A boss's rule, in the panel's two lines. Where one is too long for its width ("the cards are
+--drawn face down" was a millimetre high), the words go into three lower ones.
+local THREE = 0.92
+local rule, rule_of = {'', '', scale = 1}, nil
+function portrait_blind_rule(room, scale)
+  local lines = G.GAME.blind and G.GAME.blind.loc_debuff_lines or {}
+  local first, second = portrait_flatten_blind_line(lines[1], lines.vars), portrait_flatten_blind_line(lines[2], lines.vars)
+  local of = table.concat({first, second, tostring(room), scale, G.SETTINGS.language}, '|')
+  if of ~= rule_of then
+    rule_of, rule = of, {first, second, scale = 1}
+    if room and THREE * math.max(text_w(first, scale), text_w(second, scale)) > room then
+      -- As even as they go into three.
+      for part = 0.6, 1, 0.05 do
+        local three = portrait_wrap_text(first .. ' ' .. second, THREE * scale, part * room)
+        if #three == 3 then
+          rule = {three[1], three[2] .. '\n' .. three[3], scale = THREE, lines = 2}
+          break
+        end
+      end
+    end
+  end
+  return rule
 end
 
 --Plain-text mirror of the boss debuff lines, as in create_UIBox_HUD_blind.
@@ -1143,8 +1194,6 @@ end
 -- Placing the card areas
 -- ===========================================================================
 
-local AREA_LABEL_H = 0.4 -- the "0/5" counters under the shelves
-
 --Moveable:align_to_major works out a box's offset from its major once, when
 --the alignment changes, not when the major is resized. After the areas
 --change width, everything hung off them (button bar, score line, hand
@@ -1184,6 +1233,11 @@ function portrait_set_hand_height()
   end
 end
 
+--While cards are chosen the hand stands higher, by as much as is free over it. On a short screen
+--it goes down further while they are scored, into the place of the buttons, which are away then:
+--the played cards had no room between it and the jokers.
+local RISES, rises, sinks = 3, 3, 0
+
 --Card areas in the frame: consumables and deck on one shelf, jokers on the
 --next, the stage for played cards, then the hand with what hangs off it. The
 --spare height is shared evenly between the gaps.
@@ -1208,13 +1262,30 @@ function portrait_place_areas()
   end
   local stage_bottom = G.hand.T.y - above_hand - 0.15
   local hud_bottom = (G.HUD and not G.HUD.REMOVED and G.HUD.T) and (G.HUD.T.y + G.HUD.T.h) or 4
-  local shelf_h = G.consumeables.T.h + AREA_LABEL_H
-  local jokers_h = G.jokers.T.h + AREA_LABEL_H
+  local count_h = math.max(0.4, portrait_count_height())
+  local shelf_h = G.consumeables.T.h + count_h
+  local jokers_h = G.jokers.T.h + count_h
   -- Even gaps, up to a point: past it the shelves stay with the HUD and the
   -- stage takes the middle of what is left, so the screen reads as two
   -- groups (what you have, what you play) rather than loose rows.
   local spare = stage_bottom - hud_bottom - shelf_h - jokers_h - G.play.T.h
-  local gap = math.max(0.1, math.min(0.75, spare / 4))
+  sinks = G.F_SWIPE_ONLY and 0 or math.max(0, math.min(0.4 - spare, get_hand_base_offset() - count_h - 0.3))
+  stage_bottom, spare = stage_bottom + sinks, spare + sinks
+  -- Over a hand that is up are One-Thumb's score line or Classic's strip; under it, its bar.
+  local up = portrait_layout() == 'classic' and 1.9 or above_hand
+  local over_hand = G.hand.T.y + pc.bottom_margin - up - hud_bottom - shelf_h - jokers_h - 0.2
+  local K = portrait_button_size()
+  local bar = portrait_bar_gap() + (G.F_SWIPE_ONLY and 0.46 + 0.72 * K or BAR_H[portrait_layout()] * K) + 0.1
+  if G.SETTINGS.portrait_picker then bar = bar + 1.4 end
+  local least = math.max(0.4, room_h - get_hand_base_offset() + bar + 0.15 - portrait_screen_bottom())
+  rises = math.max(math.min(least, RISES), math.min(over_hand, RISES))
+  if math.min(spare, over_hand - rises) < -0.02 and growth > 0 and G.STAGE == G.STAGES.RUN and G.HUD_blind and G.buttons and G.GAME.blind then
+    growth = math.max(0, growth - 0.25)
+    portrait_rebuild_HUD()
+    rebuild_buttons_uibox()
+    return portrait_place_areas()
+  end
+  local gap = math.max(0.1, math.min(0.75, spare / 4, 0.1 + (over_hand - rises) / 2))
   local stage_gap = math.max(gap, (spare - 2 * gap) / 2)
 
   local y = hud_bottom + gap
@@ -1344,29 +1415,28 @@ function portrait_screen_bottom()
   return love.graphics.getHeight() / (G.TILESCALE * G.TILESIZE) - G.ROOM.T.y
 end
 
---The shop's place under the hand: its top kept under the joker shelf. On a
---short room (a tablet in Focus) that left its packs off the bottom of the
---screen, so there the gap under the shelf gives up to 0.3 first.
+--The shop's place under the hand: at the bottom, its top under the joker shelf.
 function portrait_shop_offset()
-  local floor_y = portrait_shelf_floor()
-  local y = math.max(-5.3 + portrait_panel_drop(), floor_y and (floor_y - G.hand.T.y) or -99)
-  if G.shop and G.shop.T and G.ROOM and floor_y then
-    local fits = portrait_screen_bottom() - 0.05 - G.shop.T.h - G.hand.T.y
-    y = math.min(y, math.max(fits, floor_y - 0.3 - G.hand.T.y))
+  if not G.F_PORTRAIT then return -5.3 end -- the game's own
+  local floor_y = portrait_shelf_floor() - G.hand.T.y
+  local y = math.max(-5.3 + portrait_panel_drop(), floor_y)
+  if G.shop and G.shop.T then
+    y = math.min(y, math.max(portrait_screen_bottom() - 0.05 - G.shop.T.h - G.hand.T.y, floor_y))
   end
   return y
 end
 
 --Blind select's place: its top a little under the joker shelf, so Select stays
---tappable, and, like the shop, its bottom on the screen (Japanese text, taller,
---took it 12 px past a tablet's edge). It is bottom-aligned in the hand.
+--tappable, where its last line is still on the screen. It is bottom-aligned in the
+--hand, and its columns run on under the screen.
 function portrait_blind_select_offset()
-  if not G.F_PORTRAIT then return 0.8 - (G.hand.T.y - G.jokers.T.y) + G.blind_select.T.h end -- the game's own
-  local box = G.blind_select
-  local hand_bottom = G.hand.T.y + G.hand.T.h
-  local under_shelf = portrait_shelf_floor() - hand_bottom + box.T.h
-  local fits = portrait_screen_bottom() - hand_bottom
-  return math.min(under_shelf + 0.3, math.max(fits, under_shelf - 0.25))
+  if not G.F_PORTRAIT then
+    -- The game's own; on a phone the count under the jokers is larger.
+    return 0.8 - (G.hand.T.y - G.jokers.T.y) + G.blind_select.T.h + (G.F_MOBILE_UI and math.max(0, portrait_count_height() - 0.3) or 0)
+  end
+  local box, floor_y = G.blind_select, portrait_shelf_floor()
+  local top = math.min(floor_y + 0.3, math.max(floor_y, portrait_screen_bottom() - 0.1 - portrait_panel_height(box)))
+  return top + box.T.h - G.hand.T.y - G.hand.T.h
 end
 
 --How tall a blind's column may be. Its background runs down off the bottom of the
@@ -1395,8 +1465,8 @@ end
 --Where the hand comes to rest in the current state.
 function portrait_hand_rest_y()
   local room_h = (G.ROOM and G.ROOM.T and G.ROOM.T.h) or G.TILE_H or 10
-  local slide_offset = 3*((not G.deck_preview and (G.STATE == G.STATES.SELECTING_HAND or G.STATE == G.STATES.DRAW_TO_HAND)) and 1 or 0)
-  return room_h - G.hand.T.h - get_hand_base_offset() - slide_offset
+  local slide_offset = rises*((not G.deck_preview and (G.STATE == G.STATES.SELECTING_HAND or G.STATE == G.STATES.DRAW_TO_HAND)) and 1 or 0)
+  return room_h - G.hand.T.h - get_hand_base_offset() - slide_offset + (G.STATE == G.STATES.HAND_PLAYED and sinks or 0)
 end
 
 --After a style switch the hand has moved; put an open shop or blind select
@@ -1535,6 +1605,18 @@ end
 --character back by that much. Worked out from the step's own place every frame, so
 --a longer bubble or the next step starts afresh.
 local TUTORIAL_MARGIN = 0.3
+--Lying down Skip is at the end of a row as wide as the table, where it lay under the last of the
+--blinds: on a phone it goes on into the empty strip beside the table.
+function portrait_tutorial_width()
+  local past = G.F_PORTRAIT and 0 or portrait_screen_edges() - 0.3 - G.ROOM.T.w
+  return G.ROOM.T.w + (G.F_MOBILE_UI and 2 * math.max(0, past) or 0)
+end
+function portrait_tutorial_skip(size)
+  local label, scale = localize('b_skip') .. ' >', 0.5 * size
+  return UIBox_button{label = {label}, button = 'skip_tutorial_section', scale = scale, minh = 0.9 * size, colour = G.C.GREY, shadow = true,
+    minw = portrait_text_width(label, scale) * portrait_small_letters() + 0.6}
+end
+
 local function keep_tutorial_on_screen(ot)
   local J = ot.Jimbo
   local a, major = J and J.alignment, J and J.role and J.role.major
@@ -1548,7 +1630,7 @@ local function keep_tutorial_on_screen(ot)
 
   -- The whole of it, measured from the character.
   local x1, y1, x2, y2 = 0, 0, J.T.w, J.T.h
-  for _, box in pairs({J.children.speech_bubble or false, J.children.button or false, ot.content or false}) do
+  for _, box in pairs({J.children.speech_bubble or false, J.children.button or false, J.children.skip or false, ot.content or false}) do
     local x, y, at = 0, 0, box
     while at and at ~= J and at.role do
       x, y, at = x + at.role.offset.x, y + at.role.offset.y, at.role.major
@@ -1585,8 +1667,8 @@ function Game:update(dt)
       ot.UIRoot.config.minw = math.max(ot.T.w, G.ROOM.T.w + 4)
       ot:recalculate()
     end
-    -- The game's own holds Skip in a row as wide as the room: flush with the edge
-    -- of the screen, where the CRT curve took its end.
+    -- A mod's Skip in a row as wide as the room is flush with the edge of the screen,
+    -- where the CRT curve took its end.
     local row = ot.UIRoot.children[1]
     if row and row.config.minw == G.ROOM.T.w then
       row.config.minw = G.ROOM.T.w - 2*TUTORIAL_MARGIN
@@ -1785,9 +1867,17 @@ local function count_read(bytes)
 end
 
 local function read_when_shown(inject, atlas)
-  local newImageData, newImage = image.newImageData, graphics.newImage
-  local picture
+  local newFileData, newImageData, newImage = NFS.newFileData, image.newImageData, graphics.newImage
+  local own, picture
+  -- Only the atlas's own file waits: another mod may read or make a picture meanwhile. A file
+  -- from a zipped mod has another name than the path it is asked for by.
+  NFS.newFileData = function(path, ...)
+    local file, err = newFileData(path, ...)
+    if path == atlas.full_path then own = file end
+    return file, err
+  end
   image.newImageData = function(file, ...)
+    if file ~= own then return newImageData(file, ...) end
     local w, h = png_size(file)
     local bytes = w and w * h * 4 or 0
     if bytes <= SMALL or (at_start + bytes <= READ_AT_START and not too_wide(w, h)) then
@@ -1804,7 +1894,7 @@ local function read_when_shown(inject, atlas)
     return picture
   end
   local ok, err = pcall(inject, atlas)
-  image.newImageData, graphics.newImage = newImageData, newImage
+  NFS.newFileData, image.newImageData, graphics.newImage = newFileData, newImageData, newImage
   if not ok then error(err, 0) end
   atlas.portrait_picture = picture
   if not picture then return end

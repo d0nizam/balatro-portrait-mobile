@@ -53,5 +53,5 @@ for _, page in ipairs({ 'Continue', 'New Run' }) do
         love.filesystem.remove(G.SETTINGS.profile .. '/save.jkr')
     end
 end
-small_text_check()
+clean_check()
 done()

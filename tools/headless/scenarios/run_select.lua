@@ -25,5 +25,5 @@ check(SMODS.RunSelect.Internals.current_page == #pages, 'the button leads to the
 tap_node(find({ id = 'next_selection' }))
 wait_state('BLIND_SELECT', 40)
 check(true, 'and starts the run')
-small_text_check()
+clean_check()
 done()

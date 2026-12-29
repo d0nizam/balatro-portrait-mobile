@@ -971,13 +971,7 @@ end
 --portrait run.
 function portrait_shelf_floor()
     if not (G and G.F_PORTRAIT and G.jokers and G.jokers.T) then return nil end
-    local floor_y = G.jokers.T.y + G.jokers.T.h + (PORTRAIT_CONFIG.panel_shelf_gap or 0.45)
-    -- The count under the shelf is taller in some languages. Only a little: a count
-    -- box built this frame has not reached the shelf yet, and pushed the blinds off
-    -- a tablet.
-    local count = G.jokers.children and G.jokers.children.area_uibox
-    if count and count.T then floor_y = math.max(floor_y, math.min(count.T.y + count.T.h + 0.02, floor_y + 0.15)) end
-    return floor_y
+    return G.jokers.T.y + G.jokers.T.h + math.max(PORTRAIT_CONFIG.panel_shelf_gap or 0.45, portrait_count_height())
 end
 
 --Layout styles, picked in Options > Settings > Game > Layout and applied on
@@ -1018,6 +1012,12 @@ function portrait_hand_scale()
         return PORTRAIT_CONFIG.swipe_only.hand_card_scale or 1
     end
     return 1
+end
+
+--A finger that was lifted leaves the game's cursor where it was, on the deck: what shows while
+--the deck is held stayed until the next touch.
+function portrait_finger_up()
+    return G.CONTROLLER.HID.touch and not G.CONTROLLER.is_cursor_down
 end
 
 --How far Swipe Only's cards sit above the middle of their area. The cue and the

@@ -7,12 +7,12 @@
 --such strip, over the hand. Upright they are at the bottom of the screen, under Play and Discard.
 --The jokers' are under their row, but for that strip.
 
-local LIFT, FRAME = 0.1, 0.1 -- the hand's card, of its height; the frame's width, in tiles
+local FRAME = 0.1 -- its width, in tiles
 local LEAST, GAP = 0.9, 0.25 -- the buttons' height on a short screen, and how far from Play they are
 local HOLD, AGAIN = 0.45, 0.14 -- seconds an arrow is held until it repeats, and between two steps
 
 local picker, made_for -- the buttons, and what they were made for
-local hand_card, index -- the card of the hand they are on, and its place, for when it is played
+local index -- where in the hand the card they are on was, for when it is played
 local moving = false
 
 local function place_of(card, area)
@@ -33,9 +33,9 @@ local function current()
   end
   if G.STATE ~= G.STATES.SELECTING_HAND or #G.hand.cards == 0 or not G.buttons then return end
   -- Once the card is gone, the one that has come in its place.
-  index = place_of(hand_card, G.hand) or math.max(1, math.min(index or math.ceil(#G.hand.cards / 2), #G.hand.cards))
-  hand_card = G.hand.cards[index]
-  return G.hand, hand_card
+  index = place_of(G.hand.portrait_picked, G.hand) or math.max(1, math.min(index or math.ceil(#G.hand.cards / 2), #G.hand.cards))
+  G.hand.portrait_picked = G.hand.cards[index]
+  return G.hand, G.hand.portrait_picked
 end
 
 --A tap leaves a joker's description open, and so do the buttons.
@@ -55,7 +55,7 @@ local function step(by)
   else
     card = area.cards[to]
     if area == G.hand then
-      hand_card = card
+      G.hand.portrait_picked = card
     else
       area:unhighlight_all()
       area:add_to_highlighted(card, true)
@@ -92,14 +92,14 @@ G.FUNCS.portrait_pick_colour = function(e)
 end
 G.FUNCS.portrait_move_colour = function(e) e.config.colour = moving and G.C.GREEN or G.C.BLUE end
 
---Over the hand: past its card that is chosen and the one the buttons are on.
+--Over the hand: past its card that is chosen.
 local function over_hand()
   local card = G.hand.cards[1].T.h
-  return (card - G.hand.T.h) / 2 + 0.35 + G.HIGHLIGHT_H + LIFT * card
+  return (card - G.hand.T.h) / 2 + 0.35 + G.HIGHLIGHT_H
 end
 
 --The edges of the screen, inside a camera or a phone's own line, in the room's units.
-local function edges()
+function portrait_screen_edges()
   local x, y, w, h = love.window.getSafeArea()
   local unit = G.TILESCALE * G.TILESIZE
   return (x + w) / unit - G.ROOM.T.x, (y + h) / unit - G.ROOM.T.y
@@ -107,7 +107,7 @@ end
 
 --Upright, the height under the bar.
 local function room_under_bar()
-  local _, bottom = edges()
+  local _, bottom = portrait_screen_edges()
   local bar = portrait_hand_rest_y() + G.buttons.T.y + G.buttons.T.h - G.hand.T.y -- once it has come in
   return bottom - bar - GAP - 0.15
 end
@@ -116,7 +116,7 @@ end
 --to the tags.
 local function strip()
   if G.F_PORTRAIT then return end
-  local right, bottom = edges()
+  local right, bottom = portrait_screen_edges()
   local x, y = G.consumeables.T.x + G.consumeables.T.w + 0.25, G.consumeables.T.y + G.consumeables.T.h + 0.6
   for _, tag in ipairs(G.HUD_tags or {}) do bottom = math.min(bottom, tag.T.y) end
   local w = math.min(3.6, right - x - 0.15)
@@ -213,20 +213,17 @@ function Game:update(dt)
   if picker then repeat_held(G.TIMERS.REAL) end
 end
 
-local align_cards = CardArea.align_cards
-function CardArea:align_cards()
-  align_cards(self)
-  if self ~= G.hand then return end
-  local area, card = current()
-  if area == self and not card.states.drag.is then card.T.y, card.T.r = card.T.y - LIFT * card.T.h, 0 end
-end
-
+--Drawn once more, over the others. The sway every card has, and the lean to a finger on it,
+--bend its picture and not the frame around it, so this one is held still.
 local draw = CardArea.draw
 function CardArea:draw()
-  draw(self)
   local area, card = current()
-  if area ~= self or card == G.CONTROLLER.dragging.target then return end
+  if area ~= self or card == G.CONTROLLER.dragging.target then return draw(self) end
+  local sway, hover = card.ambient_tilt, card.states.hover.is
+  card.ambient_tilt, card.states.hover.is = 0, false
+  draw(self)
   card:draw('card')
+  card.ambient_tilt, card.states.hover.is = sway, hover
   prep_draw(card, 1)
   love.graphics.setColor(moving and G.C.GREEN or G.C.ORANGE)
   love.graphics.setLineWidth(FRAME)

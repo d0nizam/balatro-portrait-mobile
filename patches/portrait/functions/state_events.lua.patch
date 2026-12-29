@@ -91,7 +91,7 @@
              G.SETTINGS.tutorial_progress.section = 'shop'
              G.FUNCS.tutorial_part('shop_1')
              G.SETTINGS.tutorial_progress.completed_parts['shop_1']  = true
-@@ -1281,6 +1305,35 @@
+@@ -1281,6 +1305,36 @@
  G.FUNCS.tutorial_part = function(_part)
      local step = 1
      G.SETTINGS.paused = true
@@ -124,10 +124,11 @@
 +        local object = blind_choice_object(key, fallback_index)
 +        return object and object.get_UIE_by_ID and object:get_UIE_by_ID(id) or nil
 +    end
++    local OVER_SHOP = 2 -- upright, for what he points at on the shelves
      if _part == 'small_blind' then 
          step = tutorial_info({
              text_key = 'sb_1',
-@@ -1316,60 +1369,61 @@
+@@ -1316,60 +1370,61 @@
              button_listen = 'select_blind'
          })
      elseif _part == 'big_blind' then 
@@ -217,7 +218,7 @@
              button_listen = 'select_blind'
          })
      elseif _part == 'first_hand' then
-@@ -1398,6 +1452,9 @@
+@@ -1398,6 +1453,9 @@
              step = step,
          })
      elseif _part == 'first_hand_2' then
@@ -227,7 +228,7 @@
          step = tutorial_info({
              hard_set = true,
              text_key = 'fh_4',
-@@ -1405,7 +1462,7 @@
+@@ -1405,7 +1463,7 @@
                  G.hand,
                  G.HUD:get_UIE_by_ID('run_info_button')
              },
@@ -236,7 +237,7 @@
              snap_to = function() return G.hand.cards[1] end,
              step = step,
          })
-@@ -1416,12 +1473,15 @@
+@@ -1416,12 +1474,15 @@
                  G.buttons:get_UIE_by_ID('play_button'),
                  G.HUD:get_UIE_by_ID('run_info_button')
              },
@@ -253,7 +254,7 @@
          step = tutorial_info({
              hard_set = true,
              text_key = 'fh_6',
-@@ -1430,7 +1490,7 @@
+@@ -1430,7 +1491,7 @@
                  G.buttons:get_UIE_by_ID('discard_button'),
                  G.HUD:get_UIE_by_ID('run_info_button')
              },
@@ -262,7 +263,7 @@
              no_button = true,
              button_listen = 'discard_cards_from_highlighted',
              step = step,
-@@ -1496,7 +1556,7 @@
+@@ -1496,7 +1557,7 @@
                  G.SHOP_SIGN,
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent
              },
@@ -271,70 +272,70 @@
              step = step,
          })
          step = tutorial_info({
-@@ -1507,7 +1567,7 @@
+@@ -1507,7 +1568,7 @@
                  G.shop_jokers.cards[2],
              },
              snap_to = function() return G.shop_jokers.cards[2] end,
 -            attach = {major = G.shop, type = 'tr', offset = {x = -0.5, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tr', offset = {x = -0.5, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tr', offset = {x = -0.5, y = 6}}, -5), -- the card comes up when it is chosen
              no_button = true,
              button_listen = 'buy_from_shop',
              step = step,
-@@ -1520,7 +1580,7 @@
+@@ -1520,7 +1581,7 @@
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent,
                  G.jokers.cards[1],
              } end,
 -            attach = {major = G.shop, type = 'tm', offset = {x = 0, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}, OVER_SHOP),
              step = step,
          })
          step = tutorial_info({
-@@ -1530,7 +1590,7 @@
+@@ -1530,7 +1591,7 @@
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent,
                  G.jokers.cards[1],
              } end,
 -            attach = {major = G.shop, type = 'tm', offset = {x = 0, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}, OVER_SHOP),
              step = step,
          })
          step = tutorial_info({
-@@ -1540,7 +1600,7 @@
+@@ -1540,7 +1601,7 @@
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent,
                  G.jokers,
              } end,
 -            attach = {major = G.shop, type = 'tm', offset = {x = 0, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}, OVER_SHOP),
              step = step,
          })
          step = tutorial_info({
-@@ -1553,7 +1613,7 @@
+@@ -1553,7 +1614,7 @@
              snap_to = function() return G.shop_jokers.cards[1] end,
              no_button = true,
              button_listen = 'buy_from_shop',
 -            attach = {major = G.shop, type = 'tr', offset = {x = -0.5, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tr', offset = {x = -0.5, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tr', offset = {x = -0.5, y = 6}}, -5), -- the card comes up when it is chosen
              step = step,
          })
          step = tutorial_info({
-@@ -1563,7 +1623,7 @@
+@@ -1563,7 +1624,7 @@
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent,
                  G.consumeables.cards[#G.consumeables.cards],
              } end,
 -            attach = {major = G.shop, type = 'tm', offset = {x = 0, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}, OVER_SHOP),
              step = step,
          })
          step = tutorial_info({
-@@ -1573,7 +1633,7 @@
+@@ -1573,7 +1634,7 @@
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent,
                  G.consumeables
              } end,
 -            attach = {major = G.shop, type = 'tm', offset = {x = 0, y = 6}},
-+            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}),
++            attach = portrait_attach({major = G.shop, type = 'tm', offset = {x = 0, y = 6}}, OVER_SHOP),
              step = step,
          })
          step = tutorial_info({
-@@ -1584,7 +1644,7 @@
+@@ -1584,7 +1645,7 @@
                  G.shop_vouchers,
              } end,
              snap_to = function() return G.shop_vouchers.cards[1] end,
@@ -343,7 +344,7 @@
              step = step,
          })
          step = tutorial_info({
-@@ -1594,7 +1654,7 @@
+@@ -1594,7 +1655,7 @@
                  G.HUD:get_UIE_by_ID('dollar_text_UI').parent.parent.parent,
                  G.shop_vouchers,
              } end,
@@ -352,7 +353,7 @@
              step = step,
          })
          step = tutorial_info({
-@@ -1605,7 +1665,7 @@
+@@ -1605,7 +1666,7 @@
                  G.shop_booster,
              } end,
              snap_to = function() return G.shop_booster.cards[1] end,
@@ -361,7 +362,7 @@
              step = step,
          })
          step = tutorial_info({
-@@ -1616,7 +1676,7 @@
+@@ -1616,7 +1677,7 @@
              snap_to = function() if G.shop then return G.shop:get_UIE_by_ID('next_round_button') end end,
              no_button = true,
              button_listen = 'toggle_shop',
@@ -370,7 +371,7 @@
              step = step,
          })
      end
-@@ -1626,16 +1686,19 @@
+@@ -1626,16 +1687,19 @@
          blockable = false,
          timer = 'REAL',
          func = function()

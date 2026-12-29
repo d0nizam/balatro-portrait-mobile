@@ -227,7 +227,23 @@
  
          for k, v in pairs(self.I.CARD) do
              if (not v.parent and v ~= self.CONTROLLER.dragging.target and v ~= self.CONTROLLER.focused.target) then
-@@ -2931,9 +3015,10 @@
+@@ -2843,6 +2927,7 @@
+             love.graphics.pop()
+             
+             if self.OVERLAY_TUTORIAL.highlights then 
++                portrait_buttons_with_cards(true)
+                 for k, v in ipairs(self.OVERLAY_TUTORIAL.highlights) do
+                     love.graphics.push()
+                     v:translate_container()
+@@ -2853,6 +2938,7 @@
+                     end
+                     love.graphics.pop()
+                 end
++                portrait_buttons_with_cards(false)
+             end
+         end
+     end         
+@@ -2931,9 +3017,10 @@
  love.graphics.pop()
      
      love.graphics.setCanvas(G.AA_CANVAS)
@@ -239,7 +255,32 @@
          G.ARGS.eased_cursor_pos = G.ARGS.eased_cursor_pos or {x=G.CURSOR.T.x,y=G.CURSOR.T.y, sx = G.CONTROLLER.cursor_position.x, sy = G.CONTROLLER.cursor_position.y}
          G.screenwipe_amt = G.screenwipe_amt and (0.95*G.screenwipe_amt + 0.05*((self.screenwipe and 0.4 or self.screenglitch and 0.4) or 0)) or 1
          G.SETTINGS.GRAPHICS.crt = G.SETTINGS.GRAPHICS.crt*0.3
-@@ -3044,10 +3129,7 @@
+@@ -3009,20 +3096,21 @@
+ 
+ function Game:update_selecting_hand(dt)
+     if not self.deck_preview and not G.OVERLAY_MENU and (
+-        (self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and ((not self.deck.cards[1].states.drag.is) or self.CONTROLLER.HID.touch) and (not self.CONTROLLER.HID.controller)) or 
++        (self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and ((not self.deck.cards[1].states.drag.is) or self.CONTROLLER.HID.touch) and (not self.CONTROLLER.HID.controller) and not portrait_finger_up()) or 
+         G.CONTROLLER.held_buttons.triggerleft) then
+         if self.buttons then
+             self.buttons.states.visible = false
+         end
+         self.deck_preview = UIBox{
+-            definition = self.UIDEF.deck_preview(),
++            definition = portrait_deck_preview(self.UIDEF.deck_preview()),
+             config = {align='tm', offset = {x=0,y=-0.8},major = self.hand, bond = 'Weak'}
+         }
++        portrait_size_deck_preview(self.deck_preview)
+         self.E_MANAGER:add_event(Event({
+             blocking = false,
+             blockable = false,
+             func = function()
+-                if self.deck_preview and not (((self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and not self.CONTROLLER.HID.controller)) or G.CONTROLLER.held_buttons.triggerleft) then 
++                if self.deck_preview and not (((self.deck and self.deck.cards[1] and self.deck.cards[1].states.collide.is and not self.CONTROLLER.HID.controller and not portrait_finger_up())) or G.CONTROLLER.held_buttons.triggerleft) then 
+                     self.deck_preview:remove()
+                     self.deck_preview = nil
+                     local _card = G.CONTROLLER.focused.target
+@@ -3044,10 +3132,7 @@
          }))
      end
      if not self.buttons and not self.deck_preview then
@@ -251,7 +292,7 @@
      end
      if self.buttons and not self.buttons.states.visible and not self.deck_preview then
          self.buttons.states.visible = true
-@@ -3072,15 +3154,29 @@
+@@ -3072,15 +3157,29 @@
  function Game:update_shop(dt)
      if not G.STATE_COMPLETE then
          stop_use()
@@ -282,18 +323,18 @@
                      G.shop.alignment.offset.x = 0
                      G.E_MANAGER:add_event(Event({
                          trigger = 'after',
-@@ -3283,7 +3379,10 @@
+@@ -3283,7 +3382,10 @@
                      definition = create_UIBox_blind_select(),
                      config = {align="bmi", offset = {x=0,y=G.ROOM.T.y + 29},major = G.hand, bond = 'Weak'}
                  }
-+                portrait_size_panel(G.blind_select, G.jokers.T.y + G.hand.T.h + 0.4)
++                portrait_size_panel(G.blind_select, G.jokers.T.y + G.hand.T.h + 0.5)
                  G.blind_select.alignment.offset.y = 0.8-(G.hand.T.y - G.jokers.T.y) + G.blind_select.T.h
-+                -- Portrait: kept between the joker shelf and the screen's bottom.
-+                if G.F_PORTRAIT then G.blind_select.alignment.offset.y = portrait_blind_select_offset() end
++                -- Kept between the jokers' count and the screen's bottom.
++                if G.F_PORTRAIT or G.F_MOBILE_UI then G.blind_select.alignment.offset.y = portrait_blind_select_offset() end
                  G.ROOM.jiggle = G.ROOM.jiggle + 3
                  G.blind_select.alignment.offset.x = 0
                  G.CONTROLLER.lock_input = false
-@@ -3312,16 +3411,35 @@
+@@ -3312,16 +3414,35 @@
                  G.GAME.facing_blind = nil
                  save_run()
                  ease_background_colour_blind(G.STATES.ROUND_EVAL)

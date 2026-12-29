@@ -216,21 +216,7 @@
          --Any particles
          if self.children.particles then self.children.particles:draw() end
  
-@@ -4406,7 +4465,12 @@
-                 self.children.buy_button.states.visible = false
-             end
-         end
--        if self.children.use_button and self.highlighted then self.children.use_button:draw() end
-+        local portrait_tray_use = G.F_PORTRAIT and ((self.area == G.jokers) or (self.area == G.consumeables))
-+        if self.children.use_button and self.highlighted
-+            and not (G.F_PORTRAIT and self.ability.consumeable and self.area == G.pack_cards)
-+            and not portrait_tray_use then
-+            self.children.use_button:draw()
-+        end
- 
-         if self.vortex then
-             if self.facing == 'back' then 
-@@ -4447,7 +4511,7 @@
+@@ -4447,7 +4506,7 @@
              if self.ability.name == 'Invisible Joker' and (self.config.center.discovered or self.bypass_discovery_center) then
                  self.children.center:draw_shader('voucher', nil, self.ARGS.send_to_shader)
              end
@@ -239,7 +225,7 @@
              --If the card has any edition/seal, add that here
              if self.edition or self.seal or self.ability.eternal or self.ability.rental or self.ability.perishable or self.sticker or ((self.sticker_run and self.sticker_run ~= 'NONE') and G.SETTINGS.run_stake_stickers) or (self.ability.set == 'Spectral') or self.debuff or self.greyed or (self.ability.name == 'The Soul') or (self.ability.set == 'Voucher') or (self.ability.set == 'Booster') or self.config.center.soul_pos or self.config.center.demo then
                  
-@@ -4572,10 +4636,17 @@
+@@ -4572,7 +4631,7 @@
              if k ~= 'focused_ui' and k ~= "front" and k ~= "back" and k ~= "soul_parts" and k ~= "center" and k ~= 'floating_sprite' and k~= "shadow" and k~= "use_button" and k ~= 'buy_button' and k ~= 'buy_and_use_button' and k~= "debuff" and k ~= 'price' and k~= 'particles' and k ~= 'h_popup' then v:draw() end
          end
  
@@ -248,17 +234,7 @@
              if self.children.focused_ui then self.children.focused_ui:draw() end
          end
  
-+        -- Portrait pack buttons can overlap the selected card, so draw them
-+        -- after the front sprite instead of letting the card cover the button.
-+        if self.children.use_button and self.highlighted
-+            and G.F_PORTRAIT and self.ability.consumeable and self.area == G.pack_cards then
-+            self.children.use_button:draw()
-+        end
-+
-         add_to_drawhash(self)
-         self:draw_boundingrect()
-     end
-@@ -4589,19 +4660,36 @@
+@@ -4589,19 +4648,36 @@
  
  function Card:highlight(is_higlighted)
      self.highlighted = is_higlighted
@@ -299,7 +275,7 @@
          elseif self.children.use_button then
              self.children.use_button:remove()
              self.children.use_button = nil
-@@ -4630,86 +4718,6 @@
+@@ -4630,86 +4706,6 @@
      end
  end
  

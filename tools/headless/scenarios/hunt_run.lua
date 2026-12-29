@@ -226,5 +226,5 @@ step('winning', function()
     back()
 end)
 
-small_text_check()
+clean_check()
 done()

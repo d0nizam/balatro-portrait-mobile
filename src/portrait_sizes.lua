@@ -242,14 +242,15 @@ end
 --alone, which the space around it often takes. A panel that is only short of
 --height is widened: its text grows, and what holds it, sideways. The lowest line
 --is asked for last, and only as far as there is room. most: as large as it can get
---but for its words.
-local function size_box(box, want, over, widen, line, most)
+--but for its words. least: how small it may be made, where it did not fit as it was.
+local function size_box(box, want, over, widen, line, most, least)
   local size, words = widen and 1 or math.min(want, most or want), 1
+  least = math.min(want, least or 1)
   for _ = 1, 4 do
     apply(box, size, 1)
     local past = over(box)
-    if past <= 1.001 or size <= math.min(want, 1) then break end
-    size = math.max(math.min(want, 1), size / past * 0.995)
+    if past <= 1.001 or size <= least then break end
+    size = math.max(least, size / past * 0.995)
   end
   local past = over(box)
   if past > 1.001 and small_letters() > 1 then
@@ -439,6 +440,9 @@ local areas_drawn = false
 local function drawn_last(box)
   if areas_drawn then UIBox.draw(box) end
 end
+--What the tutorial points at is drawn once more over its dark sheet, a card's buttons with it:
+--without them the sheet took the tap on Buy.
+function portrait_buttons_with_cards(on) areas_drawn = on end
 
 function portrait_draw_card_buttons()
   if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return end
@@ -501,6 +505,7 @@ end
 --still shrunk a little. widest: the room of a row with no limit of its own, in a menu.
 --One longer than the screen made the whole menu smaller.
 local MOST_LINES = 3
+local break_line
 local function in_lines(row, widest)
   local c, nodes = row.config, row.nodes
   local most = c and (type(c.maxw) == 'number' and c.maxw or widest)
@@ -533,6 +538,16 @@ local function in_lines(row, widest)
   if w > 0.85 * MOST_LINES * room then
     for _, node in ipairs(nodes) do node.config.scale = (node.config.scale or 1) * math.max(0.5, 0.85 * MOST_LINES * room / w) end
   end
+  local lines = break_line(nodes, room)
+  if #lines == 1 or #lines > MOST_LINES then return end
+  row.nodes = {}
+  for k, pieces in ipairs(lines) do
+    row.nodes[k] = {n = G.UIT.R, config = {align = c.align or 'cm'}, nodes = pieces}
+  end
+end
+
+--Texts in a row, broken at their spaces into lines no wider than the room.
+break_line = function(nodes, room)
   local lines, line, line_w = {}, {}, 0
   for _, node in ipairs(nodes) do
     local t = node.config
@@ -555,12 +570,39 @@ local function in_lines(row, widest)
     end
   end
   lines[#lines + 1] = line
-  if #lines == 1 or #lines > MOST_LINES then return end
-  row.nodes = {}
-  for k, pieces in ipairs(lines) do
+  for _, pieces in ipairs(lines) do
     for _, piece in ipairs(pieces) do piece.of = nil end
-    row.nodes[k] = {n = G.UIT.R, config = {align = c.align or 'cm'}, nodes = pieces}
   end
+  return lines
+end
+
+--A boss's rule is written in lines for a computer's column. Where one of them is too long for a
+--phone's, all of it is broken anew: one by one they left a single word on a line of its own.
+function portrait_flow_lines(rows)
+  local all, long, room = {}, false, nil
+  for k, row in ipairs(rows) do
+    room = row.config.maxw / small_letters()
+    local w = 0
+    for _, node in pairs(row.nodes) do
+      local t = node.config
+      if node.n ~= G.UIT.T or type(t.text) ~= 'string' and not (k == 1 and t.func) then return rows end
+      if t.text then
+        w = w + portrait_text_width(t.text, t.scale or 1, t.lang)
+        all[#all + 1] = node
+      end
+    end
+    long = long or 0.87 * w > room
+    local last = all[#all]
+    if last and rows[k + 1] then last.config.text = last.config.text .. ' ' end
+  end
+  if not long then return rows end
+  local prefix = rows[1].nodes[1].config.func and rows[1].nodes[1]
+  local flowing = {}
+  for k, pieces in ipairs(break_line(all, room)) do
+    if k == 1 and prefix then table.insert(pieces, 1, prefix) end
+    flowing[k] = {n = G.UIT.R, config = {align = 'cm', maxw = rows[1].config.maxw}, nodes = pieces}
+  end
+  return flowing
 end
 
 --Hands and Discards at the side have the same width, enough for one of them: "Изхвърляния" was
@@ -628,6 +670,12 @@ end
 --What a box is made from, put right for a phone before it is made. The text of Play, Discard
 --and a pack's Skip is at the top of the button, to leave room for a gamepad's sign under it.
 local function put_right(def, widest)
+  local swatch, note = def.nodes and def.nodes[1], def.nodes and def.nodes[2]
+  if note and not def.nodes[3] and swatch and swatch.n == G.UIT.C and swatch.config.colour and not next(swatch.nodes or {}) and note.n == G.UIT.T then
+    -- What a colour stands for, beside a patch of it: one line, however long.
+    def.nodes[2] = {n = G.UIT.C, config = {minw = 0.2}, nodes = {}}
+    def.nodes[3] = {n = G.UIT.C, config = {align = 'cm', maxw = (widest or 9.4) - 1}, nodes = {note}}
+  end
   local c = def.config
   if c and c.button and c.align == 'tm' then c.align = 'cm' end
   if not G.F_PORTRAIT then
@@ -684,8 +732,10 @@ local function extent(box)
     left, right = math.min(left, node.T.x), math.max(right, node.T.x + node.T.w)
     top, bottom = math.min(top, node.T.y), math.max(bottom, node.T.y + node.T.h)
   end)
-  return right - left + 0.5, bottom - math.min(top, bottom)
+  return right - left + 0.5, bottom - math.min(top, bottom), bottom
 end
+--From the top of the panel to the end of what is in it.
+function portrait_panel_height(box) return select(3, extent(box)) - box.UIRoot.T.y end
 
 --The cards in a pack are what there is to read there, and upright they were the
 --size of those on the shelves, with half the screen empty: they take its width,
@@ -714,15 +764,15 @@ function portrait_size_panel(box, top)
   -- Lying down, from the score panel to the deck.
   local room_w = G.F_PORTRAIT and frame_w or G.hand.T.w + 0.4
   box.portrait_top = top or box.portrait_top
-  local room_h = G.F_PORTRAIT and portrait_screen_bottom() - portrait_shelf_floor()
+  local room_h = G.F_PORTRAIT and portrait_screen_bottom() - 0.1 - portrait_shelf_floor()
     or screen_h() - G.ROOM.T.y - box.portrait_top - 0.8
   box.portrait_made_w = box.portrait_made_w or extent(box)
   if G.F_PORTRAIT then want = math.max(want, room_w / box.portrait_made_w) end
   if want == 1 and not box.portrait_sized then return end
   size_box(box, want, function(b)
     local w, h = extent(b)
-    return math.max(w / room_w, h / room_h)
-  end, false, lowest_line('table'))
+    return math.max(w / room_w, (G.F_PORTRAIT and portrait_panel_height(b) or h) / room_h)
+  end, false, lowest_line('table'), nil, 0.8)
 end
 
 --Lying down the bar has the width of the hand, and what is left under it.
@@ -731,13 +781,58 @@ function portrait_size_bar(box)
   if want == 1 and not box.portrait_sized then return end
   -- As far as the deck on one side, and as much on the other.
   local room_w = 2 * (G.deck.T.x - 0.8 - G.hand.T.x - G.hand.T.w / 2)
-  local room_h = screen_h() - G.ROOM.T.y - (G.TILE_H - 1.6)
+  local room_h = screen_h() - G.ROOM.T.y - (G.TILE_H - 1.9 + portrait_bar_gap())
   size_box(box, want, function(b) return math.max(b.T.w / room_w, b.T.h / room_h) end)
 end
 
---"5/5" under a shelf.
+--What is left in the deck, while a finger is on it: numbers a millimetre and a half high in
+--thirteen columns. Upright it takes the whole width, its numbers more of their columns, and its
+--rows are as high as the suits' beside them.
+function portrait_deck_preview(def)
+  if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return def end
+  local panel = def.nodes[1]
+  local function larger(node, by)
+    local c = node.config
+    if node.n == G.UIT.T and c.scale < 0.35 then c.scale = by * c.scale end
+    for _, child in pairs(node.nodes or {}) do larger(child, by) end
+  end
+  for i, column in ipairs(panel.nodes[1].nodes) do
+    column.config.padding = 0.04
+    for k, row in ipairs(column.nodes) do
+      larger(row, (i == 2) == (k > 1) and 1.8 or 1.45)
+      row.config.minh = k == 1 and 1.1 or 0.68
+    end
+  end
+  -- Under them, why the numbers can be other ones.
+  for k = 2, 3 do
+    local note = panel.nodes[k] and panel.nodes[k].nodes
+    if note then larger(note[2], 1.45) end
+  end
+  return def
+end
+function portrait_size_deck_preview(box)
+  if not (G.F_PORTRAIT or G.F_MOBILE_UI) then return end
+  local want, _, room_w = portrait_size('table'), portrait_frame()
+  local bottom, top = G.hand.T.y - 0.8, G.jokers.T.y + G.jokers.T.h + 0.4
+  if G.F_PORTRAIT then
+    box.alignment.offset.y = -0.35
+    want, bottom, top = 2, portrait_hand_rest_y() - 0.35, portrait_shelf_floor()
+  end
+  apply(box, math.max(1, math.min(want, room_w / box.T.w, (bottom - top) / box.T.h)), 1)
+  settle(box)
+end
+
+--"5/5" under a row of cards. It grows as far as the score panel, and what is under the row
+--keeps clear of it (portrait_count_height).
+local function count_line() return lowest_line('table') * portrait_table_size() / portrait_size('table') end
 function portrait_size_count(box)
-  if G.F_MOBILE_UI then apply(box, 1, portrait_size('table'), 1, 0.9 * lowest_line('table')) end
+  if G.F_MOBILE_UI then apply(box, 1, portrait_table_size(), 1, count_line()) end
+end
+function portrait_count_height()
+  local font = G.LANG and G.LANG.font
+  if not (font and font.FONT) then return 0.4 end
+  local h = (G.F_PORTRAIT and 0.42 or 0.3) * line_height(font) -- as cardarea.lua has it
+  return 0.08 + (G.F_MOBILE_UI and math.max(h * portrait_table_size() * small_letters(), count_line()) or h)
 end
 
 --A row of the round's end has its words on the left and its dollars on the right.
@@ -750,7 +845,7 @@ function portrait_eval_size() return math.min(portrait_size('table') * (G.F_PORT
 local function size_score_panel(box, room_w, room_h, want)
   each_node(box.UIRoot, function(node)
     local c = node.config
-    if node.UIT == G.UIT.O or node.UIT == G.UIT.T and (c.func or c.ref_value) then c.portrait_own_size = true end
+    if node.UIT == G.UIT.O or node.UIT == G.UIT.T and (c.func and c.func ~= 'set_button_pip' or c.ref_value) then c.portrait_own_size = true end
   end)
   return size_box(box, want, function(b)
     -- The panel itself is as high as the screen, whatever is in it.
@@ -890,7 +985,8 @@ function portrait_accessibility_tab()
     size_slider('buttons'),
     size_slider('table'),
     create_toggle({label = portrait_text('readable'), ref_table = G.SETTINGS, ref_value = 'readabletro', callback = G.FUNCS.portrait_readable_changed}),
-    create_toggle({label = portrait_text('picker'), ref_table = G.SETTINGS, ref_value = 'portrait_picker'}),
+    create_toggle({label = portrait_text('picker'), ref_table = G.SETTINGS, ref_value = 'portrait_picker',
+      callback = function() if G.F_PORTRAIT then portrait_sizes_changed() end end}), -- the hand makes room for them
     create_toggle({label = localize('b_high_contrast_cards'), ref_table = G.SETTINGS, ref_value = 'colourblind_option', callback = G.FUNCS.refresh_contrast_mode}),
     create_toggle({label = localize('b_reduced_motion'), ref_table = G.SETTINGS, ref_value = 'reduced_motion'}),
   }}
