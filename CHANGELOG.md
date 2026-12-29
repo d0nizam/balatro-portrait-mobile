@@ -2,6 +2,13 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## v1.0.8-d0nizam.4
+
+- **Descriptions are right over their card again.** Upright, with Steamodded, they had moved a
+  fingertip away from it, and those of jokers and consumables hung under the card, beneath the hand
+  that holds it. Now they are as close as in the game itself, and go under the card only where there
+  is no room for all of the text over it. In the shop the price stays in sight.
+
 ## v1.0.8-d0nizam.3
 
 - **Options → Settings → Accessibility**, with four sizes set by a slider, from 80 to 200, apart

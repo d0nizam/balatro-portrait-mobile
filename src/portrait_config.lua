@@ -1,7 +1,7 @@
 PORTRAIT_CONFIG = {
     -- Single source of truth for the mod version: build.py parses it from
     -- here. Bump this and the CHANGELOG together.
-    version = "1.0.8-d0nizam.3",
+    version = "1.0.8-d0nizam.4",
     scale_factor = 0.63,
     bottom_margin = 0.35,
     splash_scale_mult = 10 / 13,
@@ -72,10 +72,6 @@ PORTRAIT_CONFIG = {
     -- (64px at density 640, so 16dp, about half a tile) with a little over it.
     menu_bottom_gap_android = 1.15,
     tooltip_screen_padding = 0.12,
-    -- Gap in room tiles between a card and its tooltip on touch. Large enough
-    -- that a thumb on the card does not cover the text; raise it if a bigger
-    -- hand still reaches the popup.
-    tooltip_card_gap = 0.9,
     tooltip_touch_gap = 1.6,
     -- How far a selected booster-pack card lifts (fraction of card height) so its
     -- USE button has clear room to appear beneath it instead of overlapping art.
@@ -1553,6 +1549,24 @@ local function place_bubbles(m, i, direction)
     end
     local y = between(m.y, top, bottom - i.h - INFOTIP_GAP - m.h)
     return x, y, info_x, y + m.h + INFOTIP_GAP
+end
+
+--Upright a card's description is right over it, where the finger on the card and the hand under
+--it leave it in sight, and under the card only where there is no room for all of it above. From
+--there it goes back over the card with room to spare: a held card sways, and it jumped between the
+--two. Also returns how much the price of a card for sale takes over it.
+function portrait_description_side(card)
+    local box, price = card.children.h_popup, card.children.price
+    local tag = price and math.max(0, -price.role.offset.y) or 0
+    if not box then return 'tm', tag end
+    local left, top, right, bottom = popup_bounds(PORTRAIT_CONFIG.tooltip_screen_padding)
+    local info, need = box.portrait_infotip, box.T.h
+    if info and not info.REMOVED then
+        local side_by_side = box.T.w + INFOTIP_GAP + info.T.w <= right - left
+        need = side_by_side and math.max(need, info.T.h) or need + INFOTIP_GAP + info.T.h
+    end
+    local above = card.T.y - tag - top - (box.alignment.type == 'bm' and 0.4 or 0)
+    return (need + 0.13 <= above or above >= bottom - card.T.y - card.T.h) and 'tm' or 'bm', tag
 end
 
 --Puts a box at a place in the room, by its alignment: what it holds follows that.
