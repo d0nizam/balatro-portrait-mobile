@@ -763,8 +763,8 @@ local function no_wider(def, room)
   end
 end
 
---Buttons a mod hangs over the row of jokers (Hide and Zoom of Cartomancer, over many) were a
---fifth of a finger. Upright they are as large as the gap between the deck and the consumables, lying
+--Buttons a mod hangs over the row of jokers (Hide and Zoom of Cartomancer, over many) were too
+--small for a finger. Upright they are as large as the gap between the deck and the consumables, lying
 --down as the strip beside the table. A slider among them gets a row of its own; upright that is
 --under them, between the counts, and it is there for it with no slider too: they stay in one place.
 local SLIDER_ROW = 1

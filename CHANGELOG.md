@@ -75,7 +75,7 @@ All notable changes to Balatro Portrait Mobile.
   word is cut where a syllable begins.
 - **Cartomancer plays as well as on a computer.** Upright its settings and its pages of blinds have
   their tabs over the page, two in a row, where a column of them left half of it empty. Hide and
-  Zoom over many jokers were a fifth of a finger: they are twice as large, clear of the deck and the
+  Zoom over many jokers were too small for a finger: they are up to twice as large, clear of the deck and the
   counts, with the slider under them, and lying down beside the table. Its switch for sorting and
   the best and last hand under the round's score are now in all three layouts, and in the deck the
   cards take the width of the page, so that the count of each stack can be read.
