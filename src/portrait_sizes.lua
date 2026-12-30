@@ -63,15 +63,24 @@ end
 -- Sizing a box
 -- ===========================================================================
 
---A card in an area that grows, and back to its own size in the next one.
+--A card in an area that grows, and back to its own size in the next one. What lies over a card (a
+--legendary joker's figure, a seal, a sticker, what mods add) is drawn by how large the card's own
+--picture was when it was made, whoever's the card or the pack is: that changes with it.
 function portrait_size_card(card, size)
   local made = card.portrait_made
   if size == 1 and not made then return end
   if not made then
-    made = {w = card.T.w, h = card.T.h}
+    made = {w = card.T.w, h = card.T.h, size = 1}
     card.portrait_made = made
   end
   card.T.w, card.T.h = made.w * size, made.h * size
+  for _, picture in pairs(card.children) do
+    if picture.scale_mag and picture.role.role_type == 'Glued' then
+      local mag = picture.portrait_mag or picture.scale_mag * made.size
+      picture.portrait_mag, picture.scale_mag = size ~= 1 and mag or nil, mag / size
+    end
+  end
+  made.size = size
   if size == 1 then card.portrait_made = nil end
 end
 
@@ -1002,6 +1011,12 @@ function portrait_count_height()
   if not (font and font.FONT) then return 0.4 end
   local h = (G.F_PORTRAIT and 0.42 or 0.3) * line_height(font) -- as cardarea.lua has it
   return 0.08 + (G.F_MOBILE_UI and math.max(h * portrait_table_size() * small_letters(), count_line()) or h)
+end
+
+--The words over a card, "+7" the largest of them, in one line.
+function portrait_popup_height()
+  local font = G.LANG and G.LANG.font
+  return portrait_size('popups') * (font and font.FONT and line_height(font) or 0.75) + 0.06
 end
 
 --A row of the round's end has its words on the left and its dollars on the right.

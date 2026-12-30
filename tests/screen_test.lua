@@ -430,7 +430,9 @@ for _, set in ipairs({"portrait", "portrait-mobile"}) do
     local env = setmetatable({}, {__index = _G})
     local saved
     env.love = {_os = "Android", filesystem = {read = function() return saved end, getIdentity = function() return "game" end, setIdentity = function() end}}
-    env.require = function() return {decompress = function(_, _, data) return assert(data:match("^packed:(.*)")) end} end
+    local output
+    local ffi = {cdef = function() end, C = {setenv = function(name, value) output = name .. "=" .. value end}}
+    env.require = function(name) return name == "ffi" and ffi or {decompress = function(_, _, data) return assert(data:match("^packed:(.*)")) end} end
     setfenv(assert(loadstring(cut(conf, "local function landscape_chosen()", "end") .. cut(conf, "function love.conf(t)", "end"))), env)()
     local function start(settings)
         saved, env.PORTRAIT_LANDSCAPE = settings, nil
@@ -446,6 +448,10 @@ for _, set in ipairs({"portrait", "portrait-mobile"}) do
     starts("landscape chosen", 'packed:return {["portrait_layout"]=2,["portrait_screen"]=2,}', true)
     starts("portrait chosen", 'packed:return {["portrait_screen"]=1,["portrait_fps"]=2,}', false)
     starts("settings that cannot be read", "junk", false)
+    -- A screen recording takes AAudio's stream away and OpenAL never hears of it.
+    check(set .. ", sound: through OpenSL ES, or another where that does not open", output == "ALSOFT_DRIVERS=opensl,", output)
+    ffi.C.setenv = function() error("not on this phone") end
+    starts("without a choice of the sound's output", nil, false)
 
     -- The game's window code, up to the canvas.
     local main = patched(set, "main.lua")
