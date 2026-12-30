@@ -1236,14 +1236,14 @@ end
 
 --Another size for a text that is up already. Made again, its letters forget that
 --they were typing themselves out, and those not out yet never came: a description's
---title stayed empty.
+--title stayed empty. One that keeps changing (Misprint's) forgot to, and stood still.
 function portrait_rescale_text(text, scale)
-    local pop_in, created = text.config.pop_in, text.created_time
+    local pop_in, pop_out, created = text.config.pop_in, text.config.pop_out, text.created_time
     text.scale = scale
     text.text_offset.x = text.font.TEXT_OFFSET.x*scale + (text.config.x_offset or 0)
     text.text_offset.y = text.font.TEXT_OFFSET.y*scale + (text.config.y_offset or 0)
     text:update_text(true)
-    text.config.pop_in, text.created_time = pop_in, created
+    text.config.pop_in, text.config.pop_out, text.created_time = pop_in, pop_out, created
     text.T.w, text.T.h = text.config.W, text.config.H
     text:align_letters()
 end

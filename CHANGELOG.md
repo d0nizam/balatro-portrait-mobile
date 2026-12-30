@@ -11,6 +11,8 @@ All notable changes to Balatro Portrait Mobile.
 - **+7, +10 Mult and X1.25 no longer stand on the cards.** Upright, while a hand is counted, the
   played cards and the hand go down by as much as the words between them and the jokers need, larger
   ones too, and then back where they were. Everywhere else the table is as it was.
+- **Misprint's description changes again.** Since .3, where descriptions got a size, a text that keeps
+  changing stood still at its first words, +0 and rand(); mods' too.
 - **The sound stays when a screen recording starts.** Android took the sound's stream away then, and
   the game was silent until it was closed. It now plays through one that Android moves along.
 

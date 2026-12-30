@@ -72,6 +72,7 @@ its page and measures what it changes (run it with `--gamespeed 1`), and `contin
 saves with New Run open and continues. `fold` opens and closes a foldable on every screen.
 `counting` plays a hand in each layout and fails on a pop-up over a card, and `card_pictures`
 compares what is drawn over a card in a pack, the shop, the hand and among the jokers.
+`changing_text` waits for Misprint's description to change at four sizes.
 `description_place` holds a finger on every kind of card and looks where its description lies.
 `cartomancer` and `amulet` try what these two mods put on the screen, with a finger; give them the
 mod with `--mods`.
