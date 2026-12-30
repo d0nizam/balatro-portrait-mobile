@@ -119,7 +119,7 @@
  function love.conf(t)
  	t.console = not _RELEASE_MODE
  	t.title = 'Balatro'
-@@ -8,4 +120,38 @@
+@@ -8,4 +120,40 @@
      t.window.height = 0
  	t.window.minwidth = 100
  	t.window.minheight = 100
@@ -149,10 +149,12 @@
 +		-- elsewhere: when a screen recording starts, for one. This OpenAL never hears of it, so the
 +		-- game stayed silent until it was closed. A stream of OpenSL ES is moved along by Android
 +		-- itself. OpenAL reads this when love.audio is loaded, after this file; the comma leaves
-+		-- it the others, should this one not open.
-+		local ffi = require 'ffi'
-+		ffi.cdef 'int setenv(const char *name, const char *value, int overwrite);'
-+		ffi.C.setenv('ALSOFT_DRIVERS', 'opensl,', 1)
++		-- it the others, should this one not open. Whatever goes wrong here, the game starts.
++		pcall(function()
++			local ffi = require 'ffi'
++			ffi.cdef 'int setenv(const char *name, const char *value, int overwrite);'
++			ffi.C.setenv('ALSOFT_DRIVERS', 'opensl,', 1)
++		end)
 +
 +		PORTRAIT_LANDSCAPE = landscape_chosen()
 +		t.window.width, t.window.height = 720, 1280
