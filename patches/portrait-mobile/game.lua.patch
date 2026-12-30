@@ -1500,16 +1500,55 @@
  
          if G.STATE ~= G.ACC_state then G.ACC = 0 end
          G.ACC_state = G.STATE
-@@ -2758,7 +2599,7 @@
-                     }}, 
-                     config = {
-                         align = 'cm',
+@@ -2745,23 +2586,31 @@
+                     timer_checkpoint('e_manager', 'update')
+ 
+         if G.GAME.blind and G.boss_throw_hand and self.STATE == self.STATES.SELECTING_HAND then
+-            if not self.boss_warning_text then 
+-                self.boss_warning_text = UIBox{
+-                    definition = 
+-                      {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.2}, nodes={
+-                        {n=G.UIT.R, config = {align = 'cm', maxw = 1}, nodes={
+-                            {n=G.UIT.O, config={object = DynaText({scale = 0.7, string = localize('ph_unscored_hand'), maxw = 9, colours = {G.C.WHITE},float = true, shadow = true, silent = true, pop_in = 0, pop_in_rate = 6})}},
+-                        }},
+-                        {n=G.UIT.R, config = {align = 'cm', maxw = 1}, nodes={
+-                            {n=G.UIT.O, config={object = DynaText({scale = 0.6, string = G.GAME.blind:get_loc_debuff_text(), maxw = 9, colours = {G.C.WHITE},float = true, shadow = true, silent = true, pop_in = 0, pop_in_rate = 6})}},
++            if not self.boss_warning_text and portrait_table_is_clear() then
++                local middle, room, width = portrait_open_table()
++                local function warning(size)
++                    local rows = {}
++                    local function row(text, scale)
++                        rows[#rows+1] = {n=G.UIT.R, config = {align = 'cm'}, nodes={
++                            {n=G.UIT.O, config={object = DynaText({scale = scale, string = text, maxw = width, colours = {G.C.WHITE},float = true, shadow = true, silent = true, pop_in = 0, pop_in_rate = 6})}},
+                         }}
+-                    }}, 
+-                    config = {
+-                        align = 'cm',
 -                        offset ={x=0,y=-2.1}, 
-+                        offset ={x=0,y=-3.1}, 
-                         major = G.play,
-                       }
-                   }
-@@ -2786,17 +2627,7 @@
+-                        major = G.play,
+-                      }
+-                  }
++                    end
++                    row(localize('ph_unscored_hand'), 0.7*size)
++                    local rule, more = portrait_two_lines(G.GAME.blind:get_loc_debuff_text(), 0.6*size, width)
++                    row(rule, 0.6*size)
++                    if more then row(more, 0.6*size) end
++                    return UIBox{
++                        definition = {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.05}, nodes=rows},
++                        config = {align = 'cm', offset = {x = 0, y = middle - G.play.T.y - G.play.T.h/2}, major = G.play}
++                    }
++                end
++                local size = portrait_size('popups')
++                self.boss_warning_text = warning(size)
++                while self.boss_warning_text.T.h > room and size > 0.5 do
++                    size = size*0.95
++                    self.boss_warning_text:remove()
++                    self.boss_warning_text = warning(size)
++                end
+                   self.boss_warning_text.attention_text = true
+                   self.boss_warning_text.states.collide.can = false
+                   G.GAME.blind.children.animatedSprite:juice_up(0.05, 0.02)
+@@ -2786,17 +2635,7 @@
          end
  
          if self.STATE == self.STATES.SHOP then 
@@ -1528,7 +1567,7 @@
          end
  
          if self.STATE == self.STATES.PLAY_TAROT then 
-@@ -2850,15 +2681,6 @@
+@@ -2850,15 +2689,6 @@
          if self.STATE == self.STATES.MENU then
              self:update_menu(dt)
          end
@@ -1544,7 +1583,7 @@
                      timer_checkpoint('states', 'update')
          --animate all animated objects
          remove_nils(self.ANIMATIONS)
-@@ -2915,160 +2737,68 @@
+@@ -2915,160 +2745,68 @@
              G.STEAM.send_control.last_sent_time = G.TIMERS.UPTIME
              G.STEAM.send_control.update_queued = false
          else
@@ -1735,7 +1774,7 @@
              G.FILE_HANDLER.progress = nil
              G.FILE_HANDLER.metrics = nil
              G.FILE_HANDLER.run = nil
-@@ -3101,10 +2831,6 @@
+@@ -3101,10 +2839,6 @@
  
      if not G.debug_UI_toggle then 
  
@@ -1746,7 +1785,7 @@
      for k, v in pairs(self.I.NODE) do
          if not v.parent then 
              love.graphics.push()
-@@ -3159,6 +2885,7 @@
+@@ -3159,6 +2893,7 @@
                  love.graphics.pop()
              end
          end
@@ -1754,7 +1793,7 @@
  
          for k, v in pairs(self.I.CARD) do
              if (not v.parent and v ~= self.CONTROLLER.dragging.target and v ~= self.CONTROLLER.focused.target) then
-@@ -3193,6 +2920,7 @@
+@@ -3193,6 +2928,7 @@
              love.graphics.pop()
              
              if self.OVERLAY_TUTORIAL.highlights then 
@@ -1762,7 +1801,7 @@
                  for k, v in ipairs(self.OVERLAY_TUTORIAL.highlights) do
                      love.graphics.push()
                      v:translate_container()
-@@ -3203,9 +2931,8 @@
+@@ -3203,9 +2939,8 @@
                      end
                      love.graphics.pop()
                  end
@@ -1773,7 +1812,7 @@
          end
      end         
      if (self.OVERLAY_MENU) or (not self.F_HIDE_BG) then
-@@ -3283,19 +3010,19 @@
+@@ -3283,19 +3018,19 @@
  love.graphics.pop()
      
      love.graphics.setCanvas(G.AA_CANVAS)
@@ -1797,7 +1836,7 @@
          G.SHADERS['CRT']:send('crt_intensity', 0.16*G.SETTINGS.GRAPHICS.crt/100)
          G.SHADERS['CRT']:send('glitch_intensity', 0)--0.1*G.SETTINGS.GRAPHICS.crt/100 + (G.screenwipe_amt) + 1)
          G.SHADERS['CRT']:send('scanlines', G.CANVAS:getPixelHeight()*0.75/G.CANV_SCALE)
-@@ -3305,7 +3032,7 @@
+@@ -3305,7 +3040,7 @@
          love.graphics.setShader( G.SHADERS['CRT'])
          G.SETTINGS.GRAPHICS.crt = G.SETTINGS.GRAPHICS.crt/0.3
      end
@@ -1806,7 +1845,7 @@
          love.graphics.draw(self.CANVAS, 0, 0)
      love.graphics.pop()
  
-@@ -3321,20 +3048,12 @@
+@@ -3321,20 +3056,12 @@
  
      timer_checkpoint('canvas', 'draw')
  
@@ -1828,7 +1867,7 @@
          if G.check and G.SETTINGS.perf_mode then
              local section_h = 30
              local resolution = 60*section_h
-@@ -3370,20 +3089,21 @@
+@@ -3370,20 +3097,21 @@
  
  function Game:update_selecting_hand(dt)
      if not self.deck_preview and not G.OVERLAY_MENU and (
@@ -1853,7 +1892,7 @@
                      self.deck_preview:remove()
                      self.deck_preview = nil
                      local _card = G.CONTROLLER.focused.target
-@@ -3405,10 +3125,7 @@
+@@ -3405,10 +3133,7 @@
          }))
      end
      if not self.buttons and not self.deck_preview then
@@ -1865,7 +1904,7 @@
      end
      if self.buttons and not self.buttons.states.visible and not self.deck_preview then
          self.buttons.states.visible = true
-@@ -3433,15 +3150,18 @@
+@@ -3433,15 +3158,18 @@
  function Game:update_shop(dt)
      if not G.STATE_COMPLETE then
          stop_use()
@@ -1885,7 +1924,7 @@
                      G.shop.alignment.offset.x = 0
                      G.E_MANAGER:add_event(Event({
                          trigger = 'after',
-@@ -3473,9 +3193,7 @@
+@@ -3473,9 +3201,7 @@
                                              G.shop_jokers:emplace(create_card_for_shop(G.shop_jokers))
                                          end
                                      end
@@ -1896,7 +1935,7 @@
                                      if G.load_shop_vouchers then 
                                          nosave_shop = true
                                          G.shop_vouchers:load(G.load_shop_vouchers)
-@@ -3646,7 +3364,10 @@
+@@ -3646,7 +3372,10 @@
                      definition = create_UIBox_blind_select(),
                      config = {align="bmi", offset = {x=0,y=G.ROOM.T.y + 29},major = G.hand, bond = 'Weak'}
                  }
@@ -1907,7 +1946,7 @@
                  G.ROOM.jiggle = G.ROOM.jiggle + 3
                  G.blind_select.alignment.offset.x = 0
                  G.CONTROLLER.lock_input = false
-@@ -3675,16 +3396,35 @@
+@@ -3675,16 +3404,35 @@
                  G.GAME.facing_blind = nil
                  save_run()
                  ease_background_colour_blind(G.STATES.ROUND_EVAL)
@@ -1946,7 +1985,7 @@
                          else
                              if math.abs(G.round_eval.T.y - G.round_eval.VT.y) < 3 then
                                      G.ROOM.jiggle = G.ROOM.jiggle + 3
-@@ -3990,23 +3730,3 @@
+@@ -3990,23 +3738,3 @@
  
  function Game:update_menu(dt)
  end

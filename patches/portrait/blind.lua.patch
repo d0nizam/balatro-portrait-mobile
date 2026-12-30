@@ -1,6 +1,17 @@
 --- a/blind.lua
 +++ b/blind.lua
-@@ -251,8 +251,9 @@
+@@ -240,8 +240,9 @@
+                                 end
+                                 local hold_time = G.SETTINGS.GAMESPEED*(#self.loc_debuff_text*0.035 + 1.3)
+                                 local disp_text = self:get_loc_debuff_text()
++                                local middle, room, width = portrait_open_table()
+                                 attention_text({
+-                                    scale = 0.7, text = disp_text, maxw = 12, hold = hold_time, align = 'cm', offset = {x = 0,y = -1},major = G.play
++                                    scale = math.min(0.7, room/1.9/portrait_size('popups')), text = disp_text, maxw = width, hold = hold_time, align = 'cm', offset = {x = 0,y = middle - G.play.T.y - G.play.T.h/2},major = G.play
+                                 })
+                                 G.E_MANAGER:add_event(Event({
+                                     trigger = 'after',
+@@ -251,8 +252,9 @@
                                      func = (function()
                                          self.block_play = nil
                                          if G.buttons then

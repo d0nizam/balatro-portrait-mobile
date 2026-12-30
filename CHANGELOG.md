@@ -2,6 +2,17 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## v1.0.8-d0nizam.5
+
+- **What pops up stays on the screen**: No Room!, Again!, +4 Mult and the like. Upright they left it
+  wherever they came out of a card at the edge or were long in the language: in Bulgarian half of
+  those tried were cut off. Mods' own are kept in too, and lying down as well.
+- **Messages over Cards**, a fifth size in Settings → Accessibility, from 80 to 200, for those words.
+  Lying down the sizes are in two columns, larger and with room for all of them in every language.
+- **What a boss will not count is written on the empty table**, between the jokers and the hand.
+  Upright "Hand will not score" stood over the jokers, white on white. A rule too long for the screen
+  goes on in a second line instead of being shrunk to half its size.
+
 ## v1.0.8-d0nizam.4
 
 - **Descriptions are right over their card again.** Upright, with Steamodded, they had moved a
