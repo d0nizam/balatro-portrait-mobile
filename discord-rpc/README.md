@@ -19,24 +19,20 @@ When no status shows, **Options → Diagnostics** says why, in the line **Discor
 
 `src/portrait_discord.lua` reads the game and calls Discord's own library, the Discord Social
 SDK, through its C interface. The library hands the status to the Discord app on the same phone.
-There is no Discord password, user token or sign-in, and the Application ID
-(`1584301502133051394`) is public.
+There is no Discord password, user token or sign-in.
 
 `tools/discord_sdk.py` puts the library in the APK. Discord allows that as a part of an
 application, and does not allow handing the SDK out by itself, so it is not in this repository: a
 build takes the three files it needs out of the launcher of the latest release and checks their
 SHA-256. When they cannot be had, the APK is built without Discord. `--no-discord` leaves it out.
 
-**A new version of the SDK**: download it from the
-[Discord Developer Portal](https://discord.com/developers/applications) (Discord Social SDK →
+**A new version of the SDK**: download it from Discord's Developer Portal (Discord Social SDK →
 Downloads, for C++), put its `discord_partner_sdk.aar` in `balatro-mobile-maker/` and run
 `python build.py --launcher`. Attach that launcher to the release; later ones take it from there.
 
-**The pictures** are not in this repository. They are uploaded to the application the game uses
-(`1584301502133051394`) in the [Developer Portal](https://discord.com/developers/applications/1584301502133051394/rich-presence/assets),
-Rich Presence → Art Assets, under these names: `balatro_logo` (the large one), and the small ones
-`icon_joker` (a run), `icon_daily` (the daily challenge), `icon_win` and `icon_lose`. The game sends
-their ids, which are in `PICTURES` in `src/portrait_discord.lua`: a picture that is deleted and
-uploaded again gets a new one. The ids can be read at
-<https://discord.com/api/v9/oauth2/applications/1584301502133051394/assets>. One that is not there
-is replaced by the joker.
+**The pictures** are not in this repository. They belong to the Discord application whose
+`APPLICATION_ID` is in `src/portrait_discord.lua`, as its Rich Presence art assets, and the game
+sends their ids, which are in `PICTURES` beside it. A fork with an application of its own puts its
+own id and pictures there: `balatro_logo` (the large one), and the small ones `icon_joker` (a run),
+`icon_daily` (the daily challenge), `icon_win` and `icon_lose`. One that is not there is replaced by
+the joker.

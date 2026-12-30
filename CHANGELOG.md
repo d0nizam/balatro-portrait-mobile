@@ -12,6 +12,8 @@ All notable changes to Balatro Portrait Mobile.
 - **What a boss will not count is written on the empty table**, between the jokers and the hand.
   Upright "Hand will not score" stood over the jokers, white on white. A rule too long for the screen
   goes on in a second line instead of being shrunk to half its size.
+- Lying down a long blind name (Amber Acorn in Bulgarian) no longer makes its panel wider than the
+  score panel it is on.
 
 ## v1.0.8-d0nizam.4
 

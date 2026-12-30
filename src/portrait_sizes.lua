@@ -1033,7 +1033,11 @@ function portrait_size_HUD()
   hud:align_to_major()
   local sized = hud.portrait_sized
   G.HUD_blind.portrait_made_w = G.HUD_blind.portrait_made_w or G.HUD_blind.T.w
-  size_score_panel(G.HUD_blind, G.HUD_blind.portrait_made_w * sized.size * sized.wide, hud:get_UIE_by_ID('row_blind').T.h, sized.size * sized.words)
+  local place = hud:get_UIE_by_ID('row_blind')
+  size_score_panel(G.HUD_blind, G.HUD_blind.portrait_made_w * sized.size * sized.wide, place.T.h, sized.size * sized.words)
+  -- The next blind's name can be longer, and made its panel wider than the one it is on.
+  local name = G.HUD_blind:get_UIE_by_ID('HUD_blind_name')
+  if name then name.config.func, name.config.fit_w = 'portrait_fit_text', place.T.w - 0.3 end
 end
 
 -- ===========================================================================
