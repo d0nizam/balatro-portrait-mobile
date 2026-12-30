@@ -1,7 +1,7 @@
 PORTRAIT_CONFIG = {
     -- Single source of truth for the mod version: build.py parses it from
     -- here. Bump this and the CHANGELOG together.
-    version = "1.0.8-d0nizam.5",
+    version = "1.0.8-d0nizam.6",
     scale_factor = 0.63,
     bottom_margin = 0.35,
     splash_scale_mult = 10 / 13,

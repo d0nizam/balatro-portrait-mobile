@@ -2,6 +2,18 @@
 
 All notable changes to Balatro Portrait Mobile.
 
+## v1.0.8-d0nizam.6
+
+- **What is drawn over a card is as large as the card.** In an opened pack and in the shop cards are
+  larger than in your hand, but the figure of Hologram and of the legendary jokers, seals, stickers
+  and what mods add (Paperback's clips) stayed small on them. That goes by the card, not by the pack,
+  so it holds for mods' packs too, and back in the hand, played or among your jokers nothing changes.
+- **+7, +10 Mult and X1.25 no longer stand on the cards.** Upright, while a hand is counted, the
+  played cards and the hand go down by as much as the words between them and the jokers need, larger
+  ones too, and then back where they were. Everywhere else the table is as it was.
+- **The sound stays when a screen recording starts.** Android took the sound's stream away then, and
+  the game was silent until it was closed. It now plays through one that Android moves along.
+
 ## v1.0.8-d0nizam.5
 
 - **What pops up stays on the screen**: No Room!, Again!, +4 Mult and the like. Upright they left it
