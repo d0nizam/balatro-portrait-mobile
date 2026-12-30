@@ -1,7 +1,7 @@
 PORTRAIT_CONFIG = {
     -- Single source of truth for the mod version: build.py parses it from
     -- here. Bump this and the CHANGELOG together.
-    version = "1.0.8-d0nizam.4",
+    version = "1.0.8-d0nizam.5",
     scale_factor = 0.63,
     bottom_margin = 0.35,
     splash_scale_mult = 10 / 13,
@@ -17,7 +17,6 @@ PORTRAIT_CONFIG = {
     anti_jitter_threshold = 3.5,
     fps_cap = 'auto', -- 'auto' = match display refresh rate (90/120 Hz), or a number like 60
     disable_touch_tilt = true, -- kill the cursor-lean tilt on touch (root fix for sheared-card warp)
-    score_text_mult = 1.3, -- portrait multiplier for floating score/attention popups
     gestures = {
         min_swipe = 1.4, -- min vertical travel in game units to count as a flick
         max_dx_ratio = 0.6, -- horizontal drift allowed relative to vertical travel
@@ -1176,6 +1175,19 @@ function portrait_text_width(text, scale, lang)
     return font.FONT:getWidth(text)*font.squish*scale*font.FONTSCALE/G.TILESIZE
 end
 
+--What is much too wide for its place goes on in a second line, broken at the space nearest its
+--middle, and only a little too wide it is shrunk: a boss's rule came out half as large upright.
+function portrait_two_lines(text, scale, width)
+    if type(text) ~= 'string' or portrait_text_width(text, scale) < 1.2*width then return text end
+    local best, gap = nil, math.huge
+    for at in text:gmatch('() ') do
+        local off = math.abs(portrait_text_width(text:sub(1, at - 1), 1) - portrait_text_width(text:sub(at + 1), 1))
+        if off < gap then best, gap = at, off end
+    end
+    if not best then return text end
+    return text:sub(1, best - 1), text:sub(best + 1)
+end
+
 --The names in a cycle of options share one size, at which the longest fits its button:
 --the game's have no limit, and a deck's long name lay over the arrows and widened the
 --menu until it left the screen. The button first grows by as much as a third. Returns
@@ -1467,10 +1479,43 @@ local function popup_bounds(padding)
     return padding, padding, right, bottom
 end
 
+--The words that pop up over a card or a counter keep this far from the edges: their letters bounce.
+local POPUP_PADDING = 0.25
+function portrait_popup_width()
+    if not (G.ROOM and G.ROOM.T) then return 100 end
+    local left, _, right = popup_bounds(POPUP_PADDING)
+    return right - left - 0.1
+end
+function portrait_popup_fit_delta(box)
+    local left, top, right, bottom = popup_bounds(POPUP_PADDING)
+    if box.T.w > right - left or box.T.h > bottom - top then return 0, 0 end -- no words: something of a mod's that fills the table
+    return get_portrait_room_fit_delta(box, {screen_padding = POPUP_PADDING})
+end
+
+--The empty table between the jokers and a hand that is being chosen, where a boss tells its rule:
+--the middle of it, its height and its width. It stood over the jokers upright, white on white.
+function portrait_open_table()
+    local top = G.jokers.T.y + G.jokers.T.h + 0.35
+    local bottom = G.hand.T.y - 0.65 -- a chosen card stands out of the row
+    local score = G.hand_text_area and G.hand_text_area.chips
+    if score and score.UIBox ~= G.HUD then bottom = math.min(bottom, score.UIBox.T.y - 0.1) end
+    -- Lying down the score panel is beside it, and the words are in the middle of the hand.
+    local beside = G.F_PORTRAIT and 100 or 2*(G.play.T.x + G.play.T.w/2 - G.HUD.T.x - G.HUD.T.w) - 0.2
+    return (top + bottom)/2, math.max(1.2, bottom - top), math.min(portrait_popup_width() - 0.4, beside)
+end
+
+--Whether nothing else is written there: a rule goes on for some seconds.
+function portrait_table_is_clear()
+    for _, box in pairs(G.I.UIBOX) do
+        if box.attention_text and box.config.major == G.play then return false end
+    end
+    return true
+end
+
 function get_portrait_room_fit_delta(box, opts)
     opts = opts or {}
 
-    if not (G and G.F_PORTRAIT and G.ROOM and G.ROOM.T and box and box.T) then
+    if not (G and G.ROOM and G.ROOM.T and box and box.T) then
         return 0, 0
     end
 

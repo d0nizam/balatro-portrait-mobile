@@ -1002,7 +1002,7 @@
        end
        ease_chips(0)
        if G.GAME.round_resets.blind_states.Boss == 'Defeated' then 
-@@ -3312,3 +3473,43 @@
+@@ -3312,3 +3473,44 @@
      end
    }))
  end
@@ -1021,6 +1021,7 @@
 +        -- One-Thumb's score line and Focus's HUD show the hand already; a
 +        -- second copy above the cards only repeated it.
 +        and portrait_layout() == 'classic'
++        and not G.boss_throw_hand -- it says so in the same place
 +    local was_visible = box.states.visible
 +    box.states.visible = not not show
 +    if not show then

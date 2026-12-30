@@ -2,6 +2,7 @@
 --
 --  menus    every window: Options, Settings, Run Info, the collection, mods' own
 --  texts    descriptions: a card's, a tag's, what an edition or a seal does
+--  popups   the words over a card or a counter: Again!, +4 Mult, No Room!
 --  buttons  Play, Discard and Sort, and a card's Buy, Use and Sell
 --  table    the score panel, the blinds, the shop and the round's end
 --
@@ -13,7 +14,7 @@
 --sized once they are built, by what they hold, and not one by one in the code.
 
 PORTRAIT_SIZE_MIN, PORTRAIT_SIZE_MAX = 80, 200
-local ON_A_PHONE = {menus = 150, texts = 130, buttons = 130, table = 120}
+local ON_A_PHONE = {menus = 150, texts = 130, popups = 130, buttons = 130, table = 120}
 
 local function sizes()
   local both = G.SETTINGS.portrait_sizes or {}
@@ -1141,21 +1142,29 @@ function portrait_accessibility_tab()
     return create_slider({label = portrait_text(name), label_scale = 0.4, w = 5, h = 0.5, ref_table = own, ref_value = name,
       min = PORTRAIT_SIZE_MIN, max = PORTRAIT_SIZE_MAX, callback = 'portrait_size_slides'})
   end
-  local tallest = SAMPLE * 1.5 * PORTRAIT_SIZE_MAX / 100
-  return {n=G.UIT.ROOT, config={align = "cm", padding = 0.05, colour = G.C.CLEAR}, nodes={
-    size_slider('menus'),
-    size_slider('texts'),
-    {n=G.UIT.R, config={align = "cm", minh = tallest}, nodes={
-      {n=G.UIT.C, config={align = "cm", padding = 0.08, r = 0.1, colour = G.C.UI.BACKGROUND_WHITE}, nodes={
-        {n=G.UIT.T, config={text = '+4 ' .. localize('k_mult'), scale = 0.3, colour = G.C.UI.TEXT_DARK, func = 'portrait_sample', portrait_own_size = true}},
-      }},
+  local sample = {n=G.UIT.R, config={align = "cm", minh = SAMPLE * 1.5 * PORTRAIT_SIZE_MAX / 100}, nodes={
+    {n=G.UIT.C, config={align = "cm", padding = 0.08, r = 0.1, colour = G.C.UI.BACKGROUND_WHITE}, nodes={
+      {n=G.UIT.T, config={text = '+4 ' .. localize('k_mult'), scale = 0.3, colour = G.C.UI.TEXT_DARK, func = 'portrait_sample', portrait_own_size = true}},
     }},
-    size_slider('buttons'),
-    size_slider('table'),
+  }}
+  local toggles = {
     create_toggle({label = portrait_text('readable'), ref_table = G.SETTINGS, ref_value = 'readabletro', callback = G.FUNCS.portrait_readable_changed}),
     create_toggle({label = portrait_text('picker'), ref_table = G.SETTINGS, ref_value = 'portrait_picker',
       callback = function() if G.F_PORTRAIT then portrait_sizes_changed() end end}), -- the hand makes room for them
     create_toggle({label = localize('b_high_contrast_cards'), ref_table = G.SETTINGS, ref_value = 'colourblind_option', callback = G.FUNCS.refresh_contrast_mode}),
     create_toggle({label = localize('b_reduced_motion'), ref_table = G.SETTINGS, ref_value = 'reduced_motion'}),
-  }}
+  }
+  local rows = {size_slider('menus'), size_slider('texts'), size_slider('popups'), size_slider('buttons'), size_slider('table')}
+  if G.F_PORTRAIT then
+    table.insert(rows, 3, sample)
+    for _, toggle in ipairs(toggles) do rows[#rows + 1] = toggle end
+  else
+    -- Lying down there is no height for all of them in one column.
+    table.insert(toggles, 1, sample)
+    rows = {
+      {n=G.UIT.C, config={align = "cm", padding = 0.05}, nodes=rows},
+      {n=G.UIT.C, config={align = "cm", padding = 0.05}, nodes=toggles},
+    }
+  end
+  return {n=G.UIT.ROOT, config={align = "cm", padding = 0.05, colour = G.C.CLEAR}, nodes=rows}
 end

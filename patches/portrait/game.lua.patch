@@ -205,7 +205,55 @@
  
      G.E_MANAGER:add_event(Event({
          trigger = 'immediate',
-@@ -2809,6 +2885,7 @@
+@@ -2510,23 +2586,31 @@
+                     timer_checkpoint('e_manager', 'update')
+ 
+         if G.GAME.blind and G.boss_throw_hand and self.STATE == self.STATES.SELECTING_HAND then
+-            if not self.boss_warning_text then 
+-                self.boss_warning_text = UIBox{
+-                    definition = 
+-                      {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.2}, nodes={
+-                        {n=G.UIT.R, config = {align = 'cm', maxw = 1}, nodes={
+-                            {n=G.UIT.O, config={object = DynaText({scale = 0.7, string = localize('ph_unscored_hand'), maxw = 9, colours = {G.C.WHITE},float = true, shadow = true, silent = true, pop_in = 0, pop_in_rate = 6})}},
+-                        }},
+-                        {n=G.UIT.R, config = {align = 'cm', maxw = 1}, nodes={
+-                            {n=G.UIT.O, config={object = DynaText({scale = 0.6, string = G.GAME.blind:get_loc_debuff_text(), maxw = 9, colours = {G.C.WHITE},float = true, shadow = true, silent = true, pop_in = 0, pop_in_rate = 6})}},
++            if not self.boss_warning_text and portrait_table_is_clear() then
++                local middle, room, width = portrait_open_table()
++                local function warning(size)
++                    local rows = {}
++                    local function row(text, scale)
++                        rows[#rows+1] = {n=G.UIT.R, config = {align = 'cm'}, nodes={
++                            {n=G.UIT.O, config={object = DynaText({scale = scale, string = text, maxw = width, colours = {G.C.WHITE},float = true, shadow = true, silent = true, pop_in = 0, pop_in_rate = 6})}},
+                         }}
+-                    }}, 
+-                    config = {
+-                        align = 'cm',
+-                        offset ={x=0,y=-3.1}, 
+-                        major = G.play,
+-                      }
+-                  }
++                    end
++                    row(localize('ph_unscored_hand'), 0.7*size)
++                    local rule, more = portrait_two_lines(G.GAME.blind:get_loc_debuff_text(), 0.6*size, width)
++                    row(rule, 0.6*size)
++                    if more then row(more, 0.6*size) end
++                    return UIBox{
++                        definition = {n=G.UIT.ROOT, config = {align = 'cm', colour = G.C.CLEAR, padding = 0.05}, nodes=rows},
++                        config = {align = 'cm', offset = {x = 0, y = middle - G.play.T.y - G.play.T.h/2}, major = G.play}
++                    }
++                end
++                local size = portrait_size('popups')
++                self.boss_warning_text = warning(size)
++                while self.boss_warning_text.T.h > room and size > 0.5 do
++                    size = size*0.95
++                    self.boss_warning_text:remove()
++                    self.boss_warning_text = warning(size)
++                end
+                   self.boss_warning_text.attention_text = true
+                   self.boss_warning_text.states.collide.can = false
+                   G.GAME.blind.children.animatedSprite:juice_up(0.05, 0.02)
+@@ -2809,6 +2893,7 @@
                  love.graphics.pop()
              end
          end
@@ -213,7 +261,7 @@
  
          for k, v in pairs(self.I.CARD) do
              if (not v.parent and v ~= self.CONTROLLER.dragging.target and v ~= self.CONTROLLER.focused.target) then
-@@ -2843,6 +2920,7 @@
+@@ -2843,6 +2928,7 @@
              love.graphics.pop()
              
              if self.OVERLAY_TUTORIAL.highlights then 
@@ -221,7 +269,7 @@
                  for k, v in ipairs(self.OVERLAY_TUTORIAL.highlights) do
                      love.graphics.push()
                      v:translate_container()
-@@ -2853,6 +2931,7 @@
+@@ -2853,6 +2939,7 @@
                      end
                      love.graphics.pop()
                  end
@@ -229,7 +277,7 @@
              end
          end
      end         
-@@ -2931,9 +3010,10 @@
+@@ -2931,9 +3018,10 @@
  love.graphics.pop()
      
      love.graphics.setCanvas(G.AA_CANVAS)
@@ -241,7 +289,7 @@
          G.ARGS.eased_cursor_pos = G.ARGS.eased_cursor_pos or {x=G.CURSOR.T.x,y=G.CURSOR.T.y, sx = G.CONTROLLER.cursor_position.x, sy = G.CONTROLLER.cursor_position.y}
          G.screenwipe_amt = G.screenwipe_amt and (0.95*G.screenwipe_amt + 0.05*((self.screenwipe and 0.4 or self.screenglitch and 0.4) or 0)) or 1
          G.SETTINGS.GRAPHICS.crt = G.SETTINGS.GRAPHICS.crt*0.3
-@@ -3009,20 +3089,21 @@
+@@ -3009,20 +3097,21 @@
  
  function Game:update_selecting_hand(dt)
      if not self.deck_preview and not G.OVERLAY_MENU and (
@@ -266,7 +314,7 @@
                      self.deck_preview:remove()
                      self.deck_preview = nil
                      local _card = G.CONTROLLER.focused.target
-@@ -3044,10 +3125,7 @@
+@@ -3044,10 +3133,7 @@
          }))
      end
      if not self.buttons and not self.deck_preview then
@@ -278,7 +326,7 @@
      end
      if self.buttons and not self.buttons.states.visible and not self.deck_preview then
          self.buttons.states.visible = true
-@@ -3072,15 +3150,18 @@
+@@ -3072,15 +3158,18 @@
  function Game:update_shop(dt)
      if not G.STATE_COMPLETE then
          stop_use()
@@ -298,7 +346,7 @@
                      G.shop.alignment.offset.x = 0
                      G.E_MANAGER:add_event(Event({
                          trigger = 'after',
-@@ -3283,7 +3364,10 @@
+@@ -3283,7 +3372,10 @@
                      definition = create_UIBox_blind_select(),
                      config = {align="bmi", offset = {x=0,y=G.ROOM.T.y + 29},major = G.hand, bond = 'Weak'}
                  }
@@ -309,7 +357,7 @@
                  G.ROOM.jiggle = G.ROOM.jiggle + 3
                  G.blind_select.alignment.offset.x = 0
                  G.CONTROLLER.lock_input = false
-@@ -3312,16 +3396,35 @@
+@@ -3312,16 +3404,35 @@
                  G.GAME.facing_blind = nil
                  save_run()
                  ease_background_colour_blind(G.STATES.ROUND_EVAL)

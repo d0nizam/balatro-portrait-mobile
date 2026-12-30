@@ -635,7 +635,7 @@
          
          G.E_MANAGER:add_event(Event({blocking = false, trigger = 'after', delay = 0.5,func = function()
              G.CONTROLLER.locks.boss_reroll = nil
-@@ -3201,3 +3473,43 @@
+@@ -3201,3 +3473,44 @@
      end
    }))
  end
@@ -654,6 +654,7 @@
 +        -- One-Thumb's score line and Focus's HUD show the hand already; a
 +        -- second copy above the cards only repeated it.
 +        and portrait_layout() == 'classic'
++        and not G.boss_throw_hand -- it says so in the same place
 +    local was_visible = box.states.visible
 +    box.states.visible = not not show
 +    if not show then
