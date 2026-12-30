@@ -1292,6 +1292,15 @@ end
 --the played cards had no room between it and the jokers.
 local RISES, rises, sinks = 3, 3, 0
 
+--What each card and joker gives is written between the jokers and the played cards: it stood on
+--them, where it could not be read. While a hand is counted the played cards and the hand are lower
+--by what that takes, as far as the place of the buttons goes, and then back where they were.
+local counts, lowered = 0, 0
+function portrait_make_room_to_count()
+  local lower = G.STATE == G.STATES.HAND_PLAYED and counts or 0
+  G.play.T.y, lowered = G.play.T.y + lower - lowered, lower
+end
+
 --Card areas in the frame: consumables and deck on one shelf, jokers on the
 --next, the stage for played cards, then the hand with what hangs off it. The
 --spare height is shared evenly between the gaps.
@@ -1323,7 +1332,8 @@ function portrait_place_areas()
   -- stage takes the middle of what is left, so the screen reads as two
   -- groups (what you have, what you play) rather than loose rows.
   local spare = stage_bottom - hud_bottom - shelf_h - jokers_h - G.play.T.h
-  sinks = G.F_SWIPE_ONLY and 0 or math.max(0, math.min(0.4 - spare, get_hand_base_offset() - count_h - 0.3))
+  local under_hand = get_hand_base_offset() - count_h - 0.3
+  sinks = G.F_SWIPE_ONLY and 0 or math.max(0, math.min(0.4 - spare, under_hand))
   stage_bottom, spare = stage_bottom + sinks, spare + sinks
   -- Over a hand that is up are One-Thumb's score line or Classic's strip; under it, its bar.
   local up = portrait_layout() == 'classic' and 1.9 or above_hand
@@ -1361,9 +1371,13 @@ function portrait_place_areas()
   y = y + jokers_h + stage_gap
   G.play.T.x = x0 + (W - G.play.T.w) / 2
   G.play.T.y = math.min(y, stage_bottom - G.play.T.h)
+  -- A card that counts stands G.HIGHLIGHT_H over the others, and its words 0.05 of a card over it.
+  local over_play = G.play.T.y - G.jokers.T.y - G.jokers.T.h - G.HIGHLIGHT_H
+  counts = math.max(0, math.min(portrait_popup_height() + 0.12 * G.CARD_H - over_play, under_hand - sinks))
 
   G.discard.T.x = G.play.T.x + G.play.T.w + pc.discard_x_offset
   G.discard.T.y = G.play.T.y
+  G.play.T.y = G.play.T.y + lowered
   realign_area_boxes()
   portrait_arrange_tags()
 end
@@ -1520,7 +1534,7 @@ end
 function portrait_hand_rest_y()
   local room_h = (G.ROOM and G.ROOM.T and G.ROOM.T.h) or G.TILE_H or 10
   local slide_offset = rises*((not G.deck_preview and (G.STATE == G.STATES.SELECTING_HAND or G.STATE == G.STATES.DRAW_TO_HAND)) and 1 or 0)
-  return room_h - G.hand.T.h - get_hand_base_offset() - slide_offset + (G.STATE == G.STATES.HAND_PLAYED and sinks or 0)
+  return room_h - G.hand.T.h - get_hand_base_offset() - slide_offset + (G.STATE == G.STATES.HAND_PLAYED and sinks + counts or 0)
 end
 
 --After a style switch the hand has moved; put an open shop or blind select

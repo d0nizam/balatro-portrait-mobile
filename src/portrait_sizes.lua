@@ -1013,6 +1013,12 @@ function portrait_count_height()
   return 0.08 + (G.F_MOBILE_UI and math.max(h * portrait_table_size() * small_letters(), count_line()) or h)
 end
 
+--The words over a card, "+7" the largest of them, in one line.
+function portrait_popup_height()
+  local font = G.LANG and G.LANG.font
+  return portrait_size('popups') * (font and font.FONT and line_height(font) or 0.75) + 0.06
+end
+
 --A row of the round's end has its words on the left and its dollars on the right.
 --Upright its panel has the whole width and more height than it needs.
 function portrait_eval_size() return math.min(portrait_size('table') * (G.F_PORTRAIT and 1.2 or 1), 1.5) end
