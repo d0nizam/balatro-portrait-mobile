@@ -230,11 +230,14 @@ A fork of **[Balatro Portrait Mobile](https://github.com/LoreanXavier/balatro-po
 **LocalThunk** for Balatro · **LÖVE** for the engine ·
 **[ethangreen-dev](https://github.com/ethangreen-dev)** for Lovely ·
 **[WilsontheWolf](https://github.com/WilsontheWolf)** for Lovely Mobile Maker ·
+**[The Steamodded contributors](https://github.com/Steamodded/smods)** for Steamodded, which the launchers bring (GPL-3.0) ·
 **[bladeSk](https://github.com/bladeSk)** for Readabletro ·
 **[The Sofia Sans Project Authors](https://github.com/lettersoup/Sofia-Sans)** for its letters in Bulgarian ·
 **[blake502](https://github.com/blake502)** for the Balatro APK Maker ·
 **KtourzaJeremy** for pull requests ·
-[Balatro Overhaul](https://github.com/JupiterianSoul/Balatro-Overhaul) for the idea of a launcher on the phone
+[Balatro Overhaul](https://github.com/JupiterianSoul/Balatro-Overhaul) for the idea of a launcher on the phone ·
+[Balatro Discord Rich Presence](https://www.nexusmods.com/balatro/mods/847) by **PredatedElk6**, which the
+Discord status is modelled on: what it shows, the marks before the text and its small pictures
 
 ## License
 
